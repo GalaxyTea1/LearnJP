@@ -1,5 +1,37 @@
-import { defineConfig, loadEnv } from 'vite';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import path from 'path';
+
+// Emits sw/service-worker.js as /sw.js with the build's precache list and version.
+function serviceWorker(): Plugin {
+  const publicFiles = [
+    '/manifest.webmanifest',
+    '/favicon.svg',
+    '/icon-192.png',
+    '/icon-512.png',
+    '/icon-maskable-512.png',
+    '/apple-touch-icon.png',
+  ];
+  return {
+    name: 'learnjp-service-worker',
+    apply: 'build',
+    generateBundle(_options, bundle) {
+      const files = [
+        ...Object.keys(bundle)
+          .filter(name => /^assets\/.+\.(js|css)$/.test(name))
+          .map(name => '/' + name)
+          .sort(),
+        ...publicFiles,
+      ];
+      const version = createHash('sha256').update(files.join('\n')).digest('hex').slice(0, 12);
+      const source = readFileSync(path.resolve(__dirname, 'sw/service-worker.js'), 'utf8')
+        .replace('__BUILD_VERSION__', version)
+        .replace('__PRECACHE_FILES__', JSON.stringify(files));
+      this.emitFile({ type: 'asset', fileName: 'sw.js', source });
+    },
+  };
+}
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 
@@ -26,7 +58,7 @@ export default defineConfig(({ command, mode }) => {
         },
       },
     },
-    plugins: [react(), tailwindcss()],
+    plugins: [react(), tailwindcss(), serviceWorker()],
     resolve: {
       alias: {
         // Alias @ to the src directory
