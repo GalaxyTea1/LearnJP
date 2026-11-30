@@ -51,7 +51,7 @@ export default function AboutPage() {
             ? ' Nếu trang giúp ích cho bạn, bạn có thể ủng hộ để trang tiếp tục hoạt động.'
             : ' Cách đơn giản nhất để ủng hộ lúc này là giới thiệu trang cho người đang học tiếng Nhật.'}
         </p>
-        {donateUrl && (
+        {supportEnabled && donateUrl && (
           <a
             href={donateUrl}
             target="_blank"
@@ -61,7 +61,7 @@ export default function AboutPage() {
             <Heart size={16} /> Ủng hộ LearnJP
           </a>
         )}
-        {donateQr && (
+        {supportEnabled && donateQr && (
           <figure className="flex flex-col items-start gap-2">
             <img
               src={donateQr}
