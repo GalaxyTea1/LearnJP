@@ -1,0 +1,42 @@
+{
+  "packageId": "dev.learnjp.app",
+  "host": "learnjp.dev",
+  "name": "LearnJP — Học tiếng Nhật theo lộ trình JLPT",
+  "launcherName": "LearnJP",
+  "display": "standalone",
+  "orientation": "portrait",
+  "themeColor": "#1C1712",
+  "themeColorDark": "#1C1712",
+  "navigationColor": "#1C1712",
+  "navigationColorDark": "#1C1712",
+  "navigationDividerColor": "#1C1712",
+  "navigationDividerColorDark": "#1C1712",
+  "backgroundColor": "#F5F1E8",
+  "enableNotifications": false,
+  "startUrl": "/",
+  "iconUrl": "https://learnjp.dev/icon-512.png",
+  "maskableIconUrl": "https://learnjp.dev/icon-maskable-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "./learnjp-upload.keystore",
+    "alias": "upload"
+  },
+  "appVersionName": "1.0.0",
+  "appVersionCode": 1,
+  "shortcuts": [
+    { "name": "Ôn tập hôm nay", "shortName": "Ôn tập", "url": "https://learnjp.dev/review", "chosenIconUrl": "https://learnjp.dev/icon-192.png" },
+    { "name": "Bài học", "shortName": "Bài học", "url": "https://learnjp.dev/learning", "chosenIconUrl": "https://learnjp.dev/icon-192.png" },
+    { "name": "Đề thi thử", "shortName": "Thi thử", "url": "https://learnjp.dev/tests", "chosenIconUrl": "https://learnjp.dev/icon-192.png" }
+  ],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://learnjp.dev/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "features": {},
+  "alphaDependencies": { "enabled": false },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://learnjp.dev/",
+  "minSdkVersion": 24,
+  "fingerprints": []
+}

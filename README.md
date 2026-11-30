@@ -54,7 +54,8 @@ More in [docs/architecture.md](docs/architecture.md) and [docs/deployment.md](do
 
 ```
 backend/cloudflare/   Worker source and D1 migrations
-frontend/             React app
+frontend/             React app (installable PWA)
+android/              Play Store app (Trusted Web Activity), see docs/android.md
 content/              Course content (N4–N2 lessons, N5 review data and translations, mock tests)
 scripts/              Build, local database, tests and content tooling
 docs/                 Architecture, deployment, performance and content pipeline notes
