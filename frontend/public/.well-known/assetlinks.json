@@ -1,0 +1,13 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "dev.learnjp.app",
+      "sha256_cert_fingerprints": [
+        "42:FE:51:BA:0F:5F:9D:D8:AC:9B:A7:0A:D5:E5:9F:EB:FD:F4:15:FA:3C:AA:09:D3:14:71:85:AF:A9:60:53:C4",
+        "7F:1C:68:E6:36:9E:54:59:23:85:E9:82:5F:F9:C2:20:33:8D:84:11:2C:FD:81:D6:E1:FA:98:54:49:94:1D:44"
+      ]
+    }
+  }
+]

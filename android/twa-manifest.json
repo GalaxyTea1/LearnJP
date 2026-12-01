@@ -4,7 +4,6 @@
   "name": "LearnJP — Học tiếng Nhật theo lộ trình JLPT",
   "launcherName": "LearnJP",
   "display": "standalone",
-  "orientation": "portrait",
   "themeColor": "#1C1712",
   "themeColorDark": "#1C1712",
   "navigationColor": "#1C1712",
@@ -22,21 +21,52 @@
     "alias": "upload"
   },
   "appVersionName": "1.0.0",
-  "appVersionCode": 1,
+  "appVersionCode": 2,
   "shortcuts": [
-    { "name": "Ôn tập hôm nay", "shortName": "Ôn tập", "url": "https://learnjp.dev/review", "chosenIconUrl": "https://learnjp.dev/icon-192.png" },
-    { "name": "Bài học", "shortName": "Bài học", "url": "https://learnjp.dev/learning", "chosenIconUrl": "https://learnjp.dev/icon-192.png" },
-    { "name": "Đề thi thử", "shortName": "Thi thử", "url": "https://learnjp.dev/tests", "chosenIconUrl": "https://learnjp.dev/icon-192.png" }
+    {
+      "name": "Ôn tập hôm nay",
+      "shortName": "Ôn tập",
+      "url": "https://learnjp.dev/review",
+      "chosenIconUrl": "https://learnjp.dev/icon-192.png"
+    },
+    {
+      "name": "Bài học",
+      "shortName": "Bài học",
+      "url": "https://learnjp.dev/learning",
+      "chosenIconUrl": "https://learnjp.dev/icon-192.png"
+    },
+    {
+      "name": "Đề thi thử",
+      "shortName": "Thi thử",
+      "url": "https://learnjp.dev/tests",
+      "chosenIconUrl": "https://learnjp.dev/icon-192.png"
+    }
   ],
   "generatorApp": "bubblewrap-cli",
   "webManifestUrl": "https://learnjp.dev/manifest.webmanifest",
   "fallbackType": "customtabs",
   "features": {},
-  "alphaDependencies": { "enabled": false },
+  "alphaDependencies": {
+    "enabled": false
+  },
   "enableSiteSettingsShortcut": true,
   "isChromeOSOnly": false,
   "isMetaQuest": false,
   "fullScopeUrl": "https://learnjp.dev/",
   "minSdkVersion": 24,
-  "fingerprints": []
+  "orientation": "portrait",
+  "fingerprints": [
+    {
+      "name": "Play app signing",
+      "value": "42:FE:51:BA:0F:5F:9D:D8:AC:9B:A7:0A:D5:E5:9F:EB:FD:F4:15:FA:3C:AA:09:D3:14:71:85:AF:A9:60:53:C4"
+    },
+    {
+      "name": "Upload key",
+      "value": "7F:1C:68:E6:36:9E:54:59:23:85:E9:82:5F:F9:C2:20:33:8D:84:11:2C:FD:81:D6:E1:FA:98:54:49:94:1D:44"
+    }
+  ],
+  "additionalTrustedOrigins": [],
+  "retainedBundles": [],
+  "displayOverride": [],
+  "appVersion": "1.0.0"
 }
