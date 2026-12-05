@@ -281,9 +281,15 @@ export function ModuleStudyViewer({ moduleId, onBack }: ModuleStudyViewerProps) 
           )}
         </div>
         {unitCompleted && (
-          <p role="status" className="rounded-xl border border-green-300 bg-green-50 p-4 text-sm text-green-800">
-            Bạn đã đạt bài kiểm tra. Bài học đã được đánh dấu hoàn thành.
-          </p>
+          <div role="status" className="flex items-center gap-4 rounded-2xl border border-seal/30 bg-seal-soft/60 p-4">
+            <span className="hanko hanko-land h-14 w-14 shrink-0 text-2xl" lang="ja" aria-hidden="true">
+              済
+            </span>
+            <p className="text-sm">
+              <strong className="block text-base">Hoàn thành bài {moduleData.unitNumber}</strong>
+              Bạn đã đạt bài kiểm tra. Bài học đã được đóng dấu trong lộ trình.
+            </p>
+          </div>
         )}
         {/* Navigation Tabs Bar (Scrollable on mobile, horizontal pills on PC) */}
         <div className="bg-card border border-border p-1.5 rounded-2xl shadow-xs overflow-x-auto scrollbar-none flex items-center gap-1.5">

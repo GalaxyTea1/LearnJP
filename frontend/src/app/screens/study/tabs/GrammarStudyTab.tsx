@@ -85,7 +85,7 @@ export function GrammarStudyTab({
                   </span>
                   <div>
                     <h3
-                      className="text-xl sm:text-2xl font-bold text-foreground tracking-wide"
+                      className="text-xl sm:text-2xl font-bold text-foreground"
                       style={{ fontFamily: 'var(--font-jp)' }}
                     >
                       {pattern.pattern}
@@ -103,7 +103,7 @@ export function GrammarStudyTab({
               <div className="p-5 sm:p-6 flex flex-col gap-6">
                 {/* Explanation */}
                 <div className="p-4 bg-muted/30 border border-border/80 rounded-xl">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5 mb-2">
+                  <h4 className="text-xs font-bold text-muted-foreground flex items-center gap-1.5 mb-2">
                     <Lightbulb size={14} className="text-amber-500" /> Giải thích cấu trúc:
                   </h4>
                   <p className="text-sm text-foreground/90 leading-relaxed whitespace-pre-line">
@@ -114,7 +114,7 @@ export function GrammarStudyTab({
                 {/* Example Sentences */}
                 {pattern.examples && pattern.examples.length > 0 && (
                   <div>
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5 mb-3">
+                    <h4 className="text-xs font-bold text-muted-foreground flex items-center gap-1.5 mb-3">
                       <BookMarked size={14} className="text-accent" /> Các câu ví dụ ({pattern.examples.length}):
                     </h4>
 

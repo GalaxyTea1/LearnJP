@@ -20,7 +20,7 @@ const sources: { name: string; href: string; note: string }[] = [
   {
     name: 'Google Fonts',
     href: 'https://fonts.google.com/',
-    note: 'Phông chữ Be Vietnam Pro, Noto Sans JP, Noto Serif JP, Fraunces và JetBrains Mono, giấy phép SIL Open Font License.',
+    note: 'Phông chữ Be Vietnam Pro, Noto Sans JP và Noto Serif JP, giấy phép SIL Open Font License.',
   },
 ];
 
@@ -28,7 +28,6 @@ export default function AboutPage() {
   return (
     <article className="max-w-3xl mx-auto py-12 px-6 flex flex-col gap-8">
       <header className="flex flex-col gap-2">
-        <p className="text-xs tracking-widest uppercase text-accent font-medium">Giới thiệu</p>
         <h1 className="text-3xl md:text-4xl font-medium text-foreground">Về LearnJP</h1>
       </header>
       <section className="flex flex-col gap-3 text-foreground/80 leading-relaxed">

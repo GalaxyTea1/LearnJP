@@ -156,7 +156,6 @@ export default function TestsPage() {
   return (
     <section className="max-w-5xl mx-auto px-6 py-10 flex flex-col gap-8">
       <header className="flex flex-col gap-3">
-        <p className="text-xs uppercase tracking-widest text-accent font-semibold">Thi thử</p>
         <h1 className="text-3xl font-medium">Đề thi thử theo cấp độ</h1>
         <p className="text-sm text-muted-foreground leading-relaxed max-w-3xl">
           Mỗi đề gồm bốn phần như kỳ thi JLPT: từ vựng và Hán tự, ngữ pháp, đọc hiểu, nghe hiểu. Đề do LearnJP biên soạn
@@ -522,7 +521,7 @@ function ResultView({
   return (
     <section className="max-w-4xl mx-auto px-6 py-10 flex flex-col gap-8">
       <header className="flex flex-col gap-2">
-        <p className="text-xs uppercase tracking-widest text-accent font-semibold">Kết quả · {template.level}</p>
+        <p className="text-xs text-accent font-semibold">Kết quả · {template.level}</p>
         <h1 className="text-2xl font-medium">{template.title}</h1>
         <div className="flex flex-wrap items-end gap-4 mt-2">
           <span className="text-5xl font-semibold">{percent}%</span>
@@ -621,9 +620,9 @@ function ResultView({
                       >
                         <span style={{ fontFamily: 'var(--font-jp)' }}>{option}</span>
                         {correct ? (
-                          <span className="text-[10px] uppercase font-semibold text-green-700">Đáp án</span>
+                          <span className="text-[10px] font-semibold text-green-700">Đáp án</span>
                         ) : picked ? (
-                          <span className="text-[10px] uppercase font-semibold text-rose-700">Bạn chọn</span>
+                          <span className="text-[10px] font-semibold text-rose-700">Bạn chọn</span>
                         ) : null}
                       </span>
                     );

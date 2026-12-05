@@ -267,7 +267,7 @@ export function QuizStudyTab({ moduleId, quizQuestions, onCompleteTab, revision 
 
           <div>
             <span
-              className={`inline-block px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider mb-2 ${
+              className={`inline-block px-3 py-1 rounded-full text-xs font-bold mb-2 ${
                 result.passed
                   ? 'bg-green-100 text-green-700 dark:bg-green-950/60'
                   : 'bg-amber-100 text-amber-700 dark:bg-amber-950/60'
@@ -348,11 +348,9 @@ export function QuizStudyTab({ moduleId, quizQuestions, onCompleteTab, revision 
                           }`}
                         >
                           <span>{opt}</span>
-                          {isActualCorrect && (
-                            <span className="text-[10px] font-bold text-green-700 uppercase">Đúng</span>
-                          )}
+                          {isActualCorrect && <span className="text-[10px] font-bold text-green-700">Đúng</span>}
                           {isUserChoice && !isCorrect && (
-                            <span className="text-[10px] font-bold text-rose-700 uppercase">Đã chọn</span>
+                            <span className="text-[10px] font-bold text-rose-700">Đã chọn</span>
                           )}
                         </div>
                       );
@@ -399,7 +397,7 @@ export function QuizStudyTab({ moduleId, quizQuestions, onCompleteTab, revision 
 
           {/* Current Question */}
           <div className="py-2">
-            <span className="text-xs uppercase font-bold text-accent tracking-wider">
+            <span className="text-xs font-bold text-accent">
               Câu hỏi {currentIndex + 1} / {quizQuestions.length} ({currentQ.points || 10} điểm)
             </span>
             <h3

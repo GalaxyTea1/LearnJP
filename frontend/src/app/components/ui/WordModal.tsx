@@ -101,7 +101,7 @@ export default function WordModal({ word, onClose }: { word: WordDetail; onClose
 
             {/* Practice area */}
             <div className="w-full">
-              <p className="text-xs text-muted-foreground uppercase tracking-widest mb-2">Luyện viết</p>
+              <p className="text-xs text-muted-foreground mb-2">Luyện viết</p>
               <div className="relative bg-secondary border border-border" style={{ height: 120 }}>
                 <WritingGrid size={120} />
                 <div className="absolute inset-0 flex items-center justify-center opacity-10 select-none">
@@ -121,7 +121,7 @@ export default function WordModal({ word, onClose }: { word: WordDetail; onClose
           <div className="flex flex-1 min-w-0 flex-col gap-5 break-words">
             {/* Main reading */}
             <div>
-              <p className="text-xs text-muted-foreground uppercase tracking-widest mb-1">Cách đọc</p>
+              <p className="text-xs text-muted-foreground mb-1">Cách đọc</p>
               <p className="text-3xl text-foreground font-light mb-0.5" style={{ fontFamily: 'var(--font-jp)' }}>
                 {word.char}
               </p>
@@ -135,7 +135,7 @@ export default function WordModal({ word, onClose }: { word: WordDetail; onClose
             {/* Meaning */}
             {word.meaning && (
               <div>
-                <p className="text-xs text-muted-foreground uppercase tracking-widest mb-1">Nghĩa</p>
+                <p className="text-xs text-muted-foreground mb-1">Nghĩa</p>
                 <p className="text-foreground font-medium text-lg">{word.meaning}</p>
               </div>
             )}
@@ -163,7 +163,7 @@ export default function WordModal({ word, onClose }: { word: WordDetail; onClose
             {/* Mnemonic */}
             {word.mnemonic && (
               <div className="border-l-2 border-accent/40 pl-3">
-                <p className="text-xs text-muted-foreground uppercase tracking-widest mb-1">Mẹo ghi nhớ</p>
+                <p className="text-xs text-muted-foreground mb-1">Mẹo ghi nhớ</p>
                 <p className="text-sm text-foreground italic">{word.mnemonic}</p>
               </div>
             )}
@@ -171,7 +171,7 @@ export default function WordModal({ word, onClose }: { word: WordDetail; onClose
             {/* Examples */}
             {word.examples && word.examples.length > 0 && (
               <div>
-                <p className="text-xs text-muted-foreground uppercase tracking-widest mb-2">Ví dụ</p>
+                <p className="text-xs text-muted-foreground mb-2">Ví dụ</p>
                 <div className="space-y-2">
                   {word.examples.map((ex, i) => (
                     <div key={i} className="flex flex-col border-b border-border pb-2 last:border-0 last:pb-0">
@@ -200,7 +200,7 @@ export default function WordModal({ word, onClose }: { word: WordDetail; onClose
             {/* Related */}
             {word.related && word.related.length > 0 && (
               <div>
-                <p className="text-xs text-muted-foreground uppercase tracking-widest mb-2">Chữ liên quan</p>
+                <p className="text-xs text-muted-foreground mb-2">Chữ liên quan</p>
                 <div className="flex gap-2 flex-wrap">
                   {word.related.map(r => (
                     <div

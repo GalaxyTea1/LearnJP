@@ -11,7 +11,6 @@ export default function WritingPage() {
     <div className="max-w-6xl mx-auto py-12 px-6">
       {word && <WordModal word={word} onClose={close} />}
       <div className="mb-8">
-        <p className="text-xs tracking-widest uppercase text-accent font-medium mb-2">Luyện viết</p>
         <h1 className="text-3xl md:text-4xl font-medium text-foreground">Bảng chữ cái tiếng Nhật</h1>
       </div>
       <div className="flex gap-0 mb-8 border border-border w-fit">

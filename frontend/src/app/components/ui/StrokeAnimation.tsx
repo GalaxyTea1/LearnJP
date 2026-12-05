@@ -42,7 +42,7 @@ export default function StrokeAnimation({ char, strokes }: { char: string; strok
                   key={i}
                   d={d}
                   fill="none"
-                  stroke="#1C1712"
+                  stroke="#1A2230"
                   strokeWidth="4"
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -74,7 +74,7 @@ export default function StrokeAnimation({ char, strokes }: { char: string; strok
                     key={i}
                     d={d}
                     fill="none"
-                    stroke="#1C1712"
+                    stroke="#1A2230"
                     strokeWidth="4"
                     strokeLinecap="round"
                     strokeLinejoin="round"
@@ -101,7 +101,7 @@ export default function StrokeAnimation({ char, strokes }: { char: string; strok
                 className="text-8xl select-none"
                 style={{
                   fontFamily: 'var(--font-jp)',
-                  color: '#1C1712',
+                  color: '#1A2230',
                 }}
               >
                 {char}

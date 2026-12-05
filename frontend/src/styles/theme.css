@@ -2,41 +2,47 @@
 
 :root {
   --font-size: 16px;
-  --background: #f5f1e8;
-  --foreground: #1c1712;
-  --card: #fdfbf6;
-  --card-foreground: #1c1712;
-  --popover: #fdfbf6;
-  --popover-foreground: #1c1712;
-  --primary: #1c1712;
-  --primary-foreground: #f5f1e8;
-  --secondary: #eae4d5;
-  --secondary-foreground: #1c1712;
-  --muted: #e3ddd0;
-  --muted-foreground: #7a6e5f;
-  --accent: #c0392b;
-  --accent-foreground: #fdfbf6;
+  /* Washi paper, sumi ink, aizome indigo for actions, shu seal red only for stamps and the logo. */
+  --background: #f4f4ef;
+  --foreground: #1a2230;
+  --card: #ffffff;
+  --card-foreground: #1a2230;
+  --popover: #ffffff;
+  --popover-foreground: #1a2230;
+  --primary: #1a2230;
+  --primary-foreground: #f4f4ef;
+  --secondary: #e8e9e2;
+  --secondary-foreground: #1a2230;
+  --muted: #e6e7e0;
+  --muted-foreground: #5c6472;
+  --accent: #2b4c7e;
+  --accent-foreground: #ffffff;
+  --accent-soft: #e3e9f3;
+  --seal: #d2452b;
+  --seal-soft: #fbe6e1;
+  --success: #3f7a34;
+  --success-soft: #e4efdf;
   --destructive: #c0392b;
   --destructive-foreground: #ffffff;
-  --border: rgba(28, 23, 18, 0.12);
+  --border: rgba(26, 34, 48, 0.12);
   --input: transparent;
-  --input-background: #eae4d5;
-  --switch-background: #c4bbaa;
+  --input-background: #e8e9e2;
+  --switch-background: #c3c6bd;
   --font-weight-medium: 500;
   --font-weight-normal: 400;
-  --ring: rgba(192, 57, 43, 0.4);
+  --ring: rgba(43, 76, 126, 0.45);
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
   --chart-4: oklch(0.828 0.189 84.429);
   --chart-5: oklch(0.769 0.188 70.08);
-  --radius: 0.625rem;
+  --radius: 0.75rem;
   /* Font families are loaded in index.html (preconnect + <link>). */
   --font-sans: 'Be Vietnam Pro', 'Noto Sans JP', system-ui, sans-serif;
   --font-jp: 'Be Vietnam Pro', 'Noto Sans JP', sans-serif;
   --font-display: 'Noto Serif JP', 'Be Vietnam Pro', serif;
-  --font-heading: 'Fraunces', 'Noto Serif JP', Georgia, serif;
-  --font-mono: 'JetBrains Mono', 'Be Vietnam Pro', 'Noto Sans JP', monospace;
+  --font-heading: 'Be Vietnam Pro', 'Noto Sans JP', system-ui, sans-serif;
+  --font-mono: ui-monospace, 'Cascadia Mono', 'Menlo', 'Be Vietnam Pro', monospace;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
@@ -103,6 +109,11 @@
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
+  --color-accent-soft: var(--accent-soft);
+  --color-seal: var(--seal);
+  --color-seal-soft: var(--seal-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
@@ -154,11 +165,12 @@
     text-wrap: balance;
   }
 
-  /* Vietnamese editorial serif for page and section titles; Noto Serif JP covers any kana/kanji in them. */
+  /* Titles stay in Be Vietnam Pro: bold and tight, so Vietnamese diacritics read cleanly at large sizes. */
   h1,
   h2 {
     font-family: var(--font-heading);
-    font-optical-sizing: auto;
+    font-weight: 700;
+    letter-spacing: -0.02em;
   }
 
   p {
@@ -198,13 +210,13 @@
 
   h1 {
     font-size: var(--text-2xl);
-    font-weight: var(--font-weight-medium);
+    font-weight: 700;
     line-height: 1.5;
   }
 
   h2 {
     font-size: var(--text-xl);
-    font-weight: var(--font-weight-medium);
+    font-weight: 700;
     line-height: 1.5;
   }
 
@@ -240,112 +252,74 @@
 }
 
 @layer components {
-  /*
-   * Hero buttons: a colour layer sweeps in from the left on hover (::before), the button lifts and
-   * the arrow slides forward. The sweep uses a gentle ease-in-out so it reads as smooth, not snappy.
-   */
+  /* Buttons: solid ink, indigo action, outline. A small lift on hover; the arrow nudges forward. */
   .btn-solid,
   .btn-accent,
   .btn-outline {
-    position: relative;
-    isolation: isolate;
-    overflow: hidden;
-    display: flex;
+    display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 0.5rem;
-    border-radius: var(--radius-md);
-    --sweep-ease: cubic-bezier(0.65, 0, 0.35, 1);
-    transition:
-      color 0.35s var(--sweep-ease),
-      border-color 0.35s var(--sweep-ease),
-      translate 0.35s var(--sweep-ease),
-      box-shadow 0.35s var(--sweep-ease),
-      scale 0.15s ease-out;
+    min-height: 2.75rem;
+    border-radius: 999px;
+    font-weight: 600;
   }
-  .btn-solid::before,
-  .btn-accent::before,
-  .btn-outline::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    translate: -101% 0;
-    transition: translate 0.45s var(--sweep-ease);
-  }
-  .btn-solid:not(:disabled):hover::before,
-  .btn-accent:not(:disabled):hover::before,
-  .btn-outline:not(:disabled):hover::before {
-    translate: 0 0;
-  }
-
   .btn-solid {
     background: var(--foreground);
     color: var(--background);
   }
-  .btn-solid::before {
-    background: var(--accent);
-  }
   .btn-solid:not(:disabled):hover {
-    color: var(--accent-foreground);
-    translate: 0 -2px;
-    box-shadow: 0 10px 24px -10px rgba(192, 57, 43, 0.6);
+    background: #2c3647;
   }
-
   .btn-accent {
     background: var(--accent);
     color: var(--accent-foreground);
-  }
-  .btn-accent::before {
-    background: #8f2a20;
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.15) inset,
+      0 6px 16px -8px rgba(43, 76, 126, 0.7);
   }
   .btn-accent:not(:disabled):hover {
-    translate: 0 -2px;
-    box-shadow: 0 10px 24px -10px rgba(192, 57, 43, 0.7);
+    background: #213c66;
+    translate: 0 -1px;
   }
-
   .btn-outline {
-    border: 1px solid var(--foreground);
+    border: 1px solid color-mix(in srgb, var(--foreground) 25%, transparent);
     color: var(--foreground);
-  }
-  .btn-outline::before {
-    background: var(--accent);
+    background: var(--card);
   }
   .btn-outline:not(:disabled):hover {
-    color: var(--accent-foreground);
-    border-color: var(--accent);
-    translate: 0 -2px;
-    box-shadow: 0 10px 24px -10px rgba(192, 57, 43, 0.6);
+    border-color: var(--foreground);
+  }
+  .btn-solid svg:last-child,
+  .btn-accent svg:last-child {
+    transition: translate 0.25s var(--ease-out);
+  }
+  .btn-solid:not(:disabled):hover svg:last-child,
+  .btn-accent:not(:disabled):hover svg:last-child {
+    translate: 3px 0;
   }
 
-  .btn-solid svg,
-  .btn-accent svg,
-  .btn-outline svg {
-    transition: translate 0.35s var(--sweep-ease);
-  }
-  .btn-solid:hover svg:last-child,
-  .btn-accent:hover svg:last-child {
-    translate: 4px 0;
-  }
-
-  /* Clickable card: lifts, accent border, icon pops. */
+  /* Clickable card: border darkens and it lifts a little. */
   .card-hover {
     background: var(--card);
     border-radius: var(--radius-lg);
     transition:
-      translate 0.25s var(--ease-out),
-      box-shadow 0.25s var(--ease-out),
-      border-color 0.25s var(--ease-out);
+      translate 0.2s var(--ease-out),
+      box-shadow 0.2s var(--ease-out),
+      border-color 0.2s var(--ease-out);
   }
   .card-hover:hover {
-    translate: 0 -4px;
-    border-color: var(--accent);
-    box-shadow: 0 14px 30px -14px rgba(28, 23, 18, 0.35);
+    translate: 0 -2px;
+    border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+    box-shadow: 0 12px 28px -18px rgba(26, 34, 48, 0.45);
   }
-  .card-hover svg {
-    transition: transform 0.25s var(--ease-out);
+
+  /* Horizontal strips (tabs) scroll by swipe without showing a desktop scrollbar. */
+  .scrollbar-none {
+    scrollbar-width: none;
   }
-  .card-hover:hover svg {
-    transform: scale(1.15) rotate(-4deg);
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
   }
 
   /* Text link-style button with an animated underline. */
@@ -360,17 +334,62 @@
     background-size: 100% 1px;
   }
 
-  /* Staggered entrance for page sections. */
+  /* Large Japanese display text: serif, and never broken inside a word. */
+  .jp-display {
+    font-family: var(--font-display);
+    font-weight: 700;
+    line-height: 1.15;
+  }
+  .jp-nowrap {
+    word-break: keep-all;
+    line-break: strict;
+    overflow-wrap: anywhere;
+  }
+
+  /*
+   * Hanko stamp: a red seal ring used to mark a finished lesson. The stamp lands with a short press
+   * when it first appears; that is the one decorative motion in the app.
+   */
+  .hanko {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    border: 2px solid var(--seal);
+    color: var(--seal);
+    font-family: var(--font-display);
+    font-weight: 700;
+    rotate: -8deg;
+    box-shadow:
+      0 0 0 2px var(--card) inset,
+      0 0 0 3px color-mix(in srgb, var(--seal) 35%, transparent) inset;
+    background: color-mix(in srgb, var(--seal) 6%, var(--card));
+  }
+  .hanko-land {
+    animation: hanko-land 0.45s var(--ease-out) both;
+  }
+
+  /* Pages entering: one short fade, no per-section stagger. */
   .fade-up {
-    animation: fade-up 0.6s var(--ease-out) both;
-    animation-delay: calc(var(--i, 0) * 80ms);
+    animation: fade-up 0.4s var(--ease-out) both;
+  }
+}
+
+@keyframes hanko-land {
+  from {
+    opacity: 0;
+    scale: 1.5;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
   }
 }
 
 @keyframes fade-up {
   from {
     opacity: 0;
-    transform: translateY(14px);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;

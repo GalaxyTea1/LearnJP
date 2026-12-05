@@ -113,9 +113,9 @@ export function KanjiStudyTab({ kanjiList, onCompleteTab, isCompleted, progressR
             <div className="lg:col-span-8 flex flex-col gap-6">
               {/* Meaning Header */}
               <div>
-                <span className="text-xs uppercase tracking-widest text-accent font-semibold">Ý nghĩa chính</span>
+                <span className="text-xs text-accent font-semibold">Ý nghĩa chính</span>
                 {hanVietChar(selectedKanji.character) && (
-                  <p className="mt-1 text-sm font-semibold tracking-widest text-accent" title="Âm Hán Việt">
+                  <p className="mt-1 text-sm font-semibold text-accent" title="Âm Hán Việt">
                     {hanVietChar(selectedKanji.character)}
                   </p>
                 )}
@@ -126,7 +126,7 @@ export function KanjiStudyTab({ kanjiList, onCompleteTab, isCompleted, progressR
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="p-4 bg-background border border-border rounded-xl">
                   <div className="flex items-center justify-between mb-1.5">
-                    <span className="text-xs font-semibold uppercase tracking-wider text-rose-600 dark:text-rose-400">
+                    <span className="text-xs font-semibold text-rose-600 dark:text-rose-400">
                       Âm On (Onyomi - 音読み)
                     </span>
                     <button
@@ -145,7 +145,7 @@ export function KanjiStudyTab({ kanjiList, onCompleteTab, isCompleted, progressR
 
                 <div className="p-4 bg-background border border-border rounded-xl">
                   <div className="flex items-center justify-between mb-1.5">
-                    <span className="text-xs font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                    <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
                       Âm Kun (Kunyomi - 訓読み)
                     </span>
                     <button
@@ -168,7 +168,7 @@ export function KanjiStudyTab({ kanjiList, onCompleteTab, isCompleted, progressR
               {/* Example Words (Từ ghép thực tế) */}
               {selectedKanji.exampleWords && selectedKanji.exampleWords.length > 0 && (
                 <div>
-                  <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3 flex items-center gap-1.5">
+                  <h4 className="text-xs font-semibold text-muted-foreground mb-3 flex items-center gap-1.5">
                     <BookOpen size={14} /> Từ vựng chứa chữ này ({selectedKanji.exampleWords.length}):
                   </h4>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -224,7 +224,7 @@ export function KanjiStudyTab({ kanjiList, onCompleteTab, isCompleted, progressR
                 <span className="text-xs text-muted-foreground font-mono">{item.strokeCount} nét</span>
               </div>
               {hanVietChar(item.character) && (
-                <p className="text-xs font-semibold tracking-widest text-accent">{hanVietChar(item.character)}</p>
+                <p className="text-xs font-semibold text-accent">{hanVietChar(item.character)}</p>
               )}
               <p className="text-sm font-semibold text-foreground line-clamp-1">{item.meaning}</p>
               <div className="mt-2 text-xs text-muted-foreground flex flex-col gap-0.5">

@@ -59,7 +59,6 @@ export default function TranslatePage() {
   return (
     <div className="max-w-3xl mx-auto py-12 px-6">
       <div className="mb-8">
-        <p className="text-xs tracking-widest uppercase text-accent font-medium mb-2">Translate</p>
         <h2 className="text-4xl text-foreground mb-2" style={{ fontFamily: 'var(--font-jp)', fontWeight: 300 }}>
           Japanese ↔ English
         </h2>
@@ -171,7 +170,7 @@ export default function TranslatePage() {
       </div>
 
       <div className="mt-10">
-        <p className="text-xs text-muted-foreground uppercase tracking-widest mb-4">Quick phrases</p>
+        <p className="text-xs text-muted-foreground mb-4">Quick phrases</p>
         <div className="flex flex-wrap gap-2">
           {['hello', 'thank you', 'excuse me', 'i love you', 'delicious', 'beautiful', 'help'].map(p => (
             <button
