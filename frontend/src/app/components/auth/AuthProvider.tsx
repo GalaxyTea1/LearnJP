@@ -423,11 +423,14 @@ export function GuestNotice() {
   const { user, checking, openLogin } = useAuth();
   if (user || checking) return null;
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-border bg-muted/40 p-4 sm:flex-row sm:items-center sm:justify-between">
-      <p className="text-sm leading-relaxed">
-        Đăng nhập để lưu tiến độ, nộp bài kiểm tra và học tiếp trên thiết bị khác.
+    <div className="flex items-center gap-3 rounded-xl border border-border bg-card px-4 py-2.5">
+      <p className="flex-1 min-w-0 text-sm leading-relaxed text-muted-foreground">
+        Đăng nhập để lưu tiến độ và học tiếp trên thiết bị khác.
       </p>
-      <button onClick={openLogin} className="btn-accent min-h-11 shrink-0 px-4 text-sm font-medium">
+      <button
+        onClick={openLogin}
+        className="min-h-11 shrink-0 px-2 -mr-2 text-sm font-semibold text-accent link-underline"
+      >
         Đăng nhập
       </button>
     </div>

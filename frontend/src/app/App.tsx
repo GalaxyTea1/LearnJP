@@ -82,6 +82,16 @@ function AppContent() {
       : []),
   ];
 
+  // Phone/tablet tab bar: the four places a learner returns to daily. The lesson viewer has its own bottom bar.
+  const studying = moduleFromUrl(href) !== null;
+  const tabLinks: { label: string; page: Page; icon: React.ReactNode }[] = [
+    { label: 'Trang chủ', page: 'home', icon: <Home size={20} /> },
+    { label: 'Bài học', page: 'learning', icon: <Map size={20} /> },
+    { label: 'Ôn tập', page: 'review', icon: <Layers size={20} /> },
+    { label: 'Thi thử', page: 'tests', icon: <ClipboardCheck size={20} /> },
+    { label: 'Từ điển', page: 'dictionary', icon: <Search size={20} /> },
+  ];
+
   const navigate = (nextPage: Page) => {
     setMenuOpen(false);
     navigateUrl(pathFor(nextPage));
@@ -100,21 +110,16 @@ function AppContent() {
             className="group flex items-center gap-2.5"
             aria-label="Về trang chủ"
           >
-            <span
-              className="text-accent font-bold text-xl transition-transform duration-300 group-hover:rotate-12 group-hover:scale-110"
-              style={{ fontFamily: 'var(--font-jp)' }}
-            >
-              日
-            </span>
-            <span className="text-sm font-medium tracking-widest uppercase text-foreground/70">LearnJP</span>
+            <LogoMark />
+            <span className="text-[15px] font-bold tracking-tight text-foreground">LearnJP</span>
           </button>
-          <div className="hidden lg:flex items-center gap-1">
+          <div className="hidden lg:flex items-center gap-0.5">
             {navLinks.map(link => (
               <button
                 key={link.page}
                 onClick={() => navigate(link.page)}
                 aria-current={page === link.page ? 'page' : undefined}
-                className={`relative flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-md after:absolute after:left-3 after:right-3 after:-bottom-0.5 after:h-0.5 after:bg-accent after:origin-left after:transition-transform after:duration-300 ${page === link.page ? 'text-accent after:scale-x-100' : 'text-muted-foreground hover:text-foreground hover:bg-muted/60 after:scale-x-0 hover:after:scale-x-100'}`}
+                className={`flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-full whitespace-nowrap ${page === link.page ? 'bg-accent-soft text-accent font-semibold' : 'text-muted-foreground hover:text-foreground hover:bg-muted/70'}`}
               >
                 {link.icon} {link.label}
               </button>
@@ -136,14 +141,14 @@ function AppContent() {
         {menuOpen && (
           <div
             id="mobile-navigation"
-            className="lg:hidden bg-background border-t border-border px-6 py-4 flex flex-wrap gap-2"
+            className="lg:hidden bg-background border-t border-border px-4 sm:px-6 py-3 flex flex-wrap gap-1"
           >
             {navLinks.map(link => (
               <button
                 key={link.page}
                 onClick={() => navigate(link.page)}
                 aria-current={page === link.page ? 'page' : undefined}
-                className={`flex basis-[calc(50%-0.25rem)] min-h-11 items-center gap-2 text-sm py-2 ${page === link.page ? 'text-accent font-medium' : 'text-muted-foreground hover:text-foreground'}`}
+                className={`flex basis-[calc(50%-0.125rem)] min-h-11 items-center gap-2.5 text-sm px-3 rounded-lg ${page === link.page ? 'bg-accent-soft text-accent font-semibold' : 'text-foreground/80 hover:bg-muted/70'}`}
               >
                 {link.icon} {link.label}
               </button>
@@ -151,6 +156,34 @@ function AppContent() {
           </div>
         )}
       </nav>
+
+      {!studying && (
+        <nav
+          className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-card/95 backdrop-blur-md border-t border-border pb-[env(safe-area-inset-bottom)]"
+          aria-label="Điều hướng nhanh"
+        >
+          <div className="max-w-xl mx-auto flex">
+            {tabLinks.map(link => {
+              const active = page === link.page;
+              return (
+                <button
+                  key={link.page}
+                  onClick={() => navigate(link.page)}
+                  aria-current={active ? 'page' : undefined}
+                  className={`flex-1 min-w-0 flex flex-col items-center gap-0.5 pt-2 pb-1.5 text-[11px] ${active ? 'text-accent font-semibold' : 'text-muted-foreground'}`}
+                >
+                  <span
+                    className={`flex items-center justify-center h-7 w-12 rounded-full transition-colors ${active ? 'bg-accent-soft' : ''}`}
+                  >
+                    {link.icon}
+                  </span>
+                  <span className="truncate max-w-full">{link.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </nav>
+      )}
 
       <main className="pt-14 flex-1" id="main-content">
         <Suspense
@@ -184,13 +217,11 @@ function AppContent() {
         </Suspense>
       </main>
 
-      <footer className="border-t border-border py-8 px-6">
+      <footer className={`border-t border-border py-8 px-6 ${studying ? '' : 'mb-16 lg:mb-0'}`}>
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2">
-            <span className="text-accent font-bold text-lg" style={{ fontFamily: 'var(--font-jp)' }}>
-              日
-            </span>
-            <span className="text-sm text-muted-foreground">LearnJP · Học tiếng Nhật theo lộ trình JLPT</span>
+            <LogoMark small />
+            <span className="text-sm text-muted-foreground">LearnJP, học tiếng Nhật theo lộ trình JLPT</span>
           </div>
           <p className="text-xs text-muted-foreground/50">頑張ってください — Hãy tiếp tục cố gắng nhé.</p>
           <nav className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm" aria-label="Thông tin">
@@ -224,5 +255,18 @@ function AppContent() {
         </div>
       </footer>
     </div>
+  );
+}
+
+// A small square seal (落款印) carrying 日, the site's mark.
+function LogoMark({ small = false }: { small?: boolean }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`inline-flex items-center justify-center rounded-[6px] bg-seal text-white font-bold leading-none transition-transform duration-300 group-hover:-rotate-6 ${small ? 'h-6 w-6 text-[13px]' : 'h-8 w-8 text-base'}`}
+      style={{ fontFamily: 'var(--font-display)' }}
+    >
+      日
+    </span>
   );
 }

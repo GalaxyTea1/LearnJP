@@ -26,13 +26,13 @@ def twaManifest = [
     launchUrl: '/', // The start path for the TWA. Must be relative to the domain.
     name: 'LearnJP — Học tiếng Nhật theo lộ trình JLPT', // The application name.
     launcherName: 'LearnJP', // The name shown on the Android Launcher.
-    themeColor: '#1C1712', // The color used for the status bar.
-    themeColorDark: '#1C1712', // The color used for the dark status bar.
-    navigationColor: '#1C1712', // The color used for the navigation bar.
-    navigationColorDark: '#1C1712', // The color used for the dark navbar.
-    navigationDividerColor: '#1C1712', // The navbar divider color.
-    navigationDividerColorDark: '#1C1712', // The dark navbar divider color.
-    backgroundColor: '#F5F1E8', // The color used for the splash screen background.
+    themeColor: '#F4F4EF', // The color used for the status bar.
+    themeColorDark: '#F4F4EF', // The color used for the dark status bar.
+    navigationColor: '#FFFFFF', // The color used for the navigation bar.
+    navigationColorDark: '#FFFFFF', // The color used for the dark navbar.
+    navigationDividerColor: '#E3E4DE', // The navbar divider color.
+    navigationDividerColorDark: '#E3E4DE', // The dark navbar divider color.
+    backgroundColor: '#F4F4EF', // The color used for the splash screen background.
     enableNotifications: false, // Set to true to enable notification delegation.
     // Every shortcut must include the following fields:
     // - name: String that will show up in the shortcut.

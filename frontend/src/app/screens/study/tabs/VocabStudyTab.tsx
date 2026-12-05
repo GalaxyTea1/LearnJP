@@ -206,13 +206,11 @@ export function VocabStudyTab({
                   {/* FRONT */}
                   {!isFlipped ? (
                     <div className="absolute inset-0 p-8 flex flex-col justify-between items-center text-center">
-                      <span className="text-xs uppercase tracking-widest text-muted-foreground">
-                        {vocabularyTypeLabel(currentCard.type)}
-                      </span>
+                      <span className="text-xs text-muted-foreground">{vocabularyTypeLabel(currentCard.type)}</span>
 
                       <div className="flex flex-col items-center gap-3 my-auto">
                         <h2
-                          className="text-4xl sm:text-5xl font-medium text-foreground tracking-wide"
+                          className="text-4xl sm:text-5xl font-medium text-foreground jp-nowrap"
                           style={{ fontFamily: 'var(--font-jp)' }}
                         >
                           {currentCard.japanese}
@@ -240,15 +238,13 @@ export function VocabStudyTab({
                   ) : (
                     /* BACK */
                     <div className="absolute inset-0 p-8 flex flex-col justify-between items-center text-center bg-accent/5 rounded-2xl">
-                      <span className="text-xs uppercase tracking-widest text-accent font-semibold">
-                        Ý nghĩa & Ví dụ
-                      </span>
+                      <span className="text-xs text-accent font-semibold">Ý nghĩa & Ví dụ</span>
 
                       <div className="flex flex-col items-center gap-4 my-auto max-w-sm">
                         <div>
                           <p className="text-sm font-mono text-muted-foreground mb-1">{currentCard.romaji}</p>
                           {hanVietOf(currentCard.japanese) && (
-                            <p className="text-xs font-semibold tracking-widest text-accent mb-1" title="Âm Hán Việt">
+                            <p className="text-xs font-semibold text-accent mb-1" title="Âm Hán Việt">
                               {hanVietOf(currentCard.japanese)}
                             </p>
                           )}
@@ -258,7 +254,7 @@ export function VocabStudyTab({
                         {currentCard.exampleJp && (
                           <div className="mt-2 p-3.5 bg-background/80 border border-border rounded-xl text-left w-full text-xs">
                             <div className="flex items-center justify-between gap-2 mb-1">
-                              <span className="font-semibold text-accent text-[11px] uppercase">Ví dụ:</span>
+                              <span className="font-semibold text-accent text-[11px]">Ví dụ:</span>
                               <button
                                 type="button"
                                 onClick={e => {
@@ -328,7 +324,7 @@ export function VocabStudyTab({
                   <div>
                     {/* Header: Term & Actions */}
                     <div className="flex items-start justify-between gap-2 mb-2">
-                      <div>
+                      <div className="min-w-0">
                         <div className="flex items-center gap-1.5 mb-1">
                           <span className="text-[10px] text-muted-foreground font-mono bg-muted/60 px-1.5 py-0.5 rounded-sm">
                             #{index + 1}
@@ -338,7 +334,7 @@ export function VocabStudyTab({
                           )}
                         </div>
                         <h4
-                          className="text-2xl font-bold text-foreground leading-tight"
+                          className={`${[...item.japanese].length > 7 ? 'text-xl' : 'text-2xl'} font-bold text-foreground leading-tight jp-nowrap`}
                           style={{ fontFamily: 'var(--font-jp)' }}
                         >
                           {item.japanese}
@@ -374,13 +370,13 @@ export function VocabStudyTab({
                     <div className="mb-3">
                       <p className="text-[11px] font-mono text-muted-foreground/80">{item.romaji}</p>
                       {hanVietOf(item.japanese) && (
-                        <p className="text-[11px] font-semibold tracking-wider text-accent" title="Âm Hán Việt">
+                        <p className="text-[11px] font-semibold text-accent" title="Âm Hán Việt">
                           {hanVietOf(item.japanese)}
                         </p>
                       )}
                       <p className="text-sm font-medium text-foreground mt-0.5">{item.english}</p>
                       {item.type && (
-                        <span className="inline-block mt-1 text-[10px] px-2 py-0.5 rounded-md bg-muted text-muted-foreground uppercase tracking-wider font-semibold">
+                        <span className="inline-block mt-1 text-[10px] px-2 py-0.5 rounded-md bg-muted text-muted-foreground font-semibold">
                           {vocabularyTypeLabel(item.type)}
                         </span>
                       )}

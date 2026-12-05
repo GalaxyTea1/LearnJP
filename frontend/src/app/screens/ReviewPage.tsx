@@ -110,7 +110,6 @@ export default function ReviewPage() {
   const header = (
     <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
       <div>
-        <p className="text-xs tracking-widest uppercase text-accent font-medium mb-2">Ôn tập hôm nay</p>
         <h1 className="text-3xl md:text-4xl font-medium text-foreground">Ôn đúng lúc sắp quên</h1>
       </div>
       {user && (
@@ -204,7 +203,7 @@ export default function ReviewPage() {
                   </p>
                 )}
                 {face.hanViet && (
-                  <p className="text-sm font-semibold tracking-widest text-accent" title="Âm Hán Việt">
+                  <p className="text-sm font-semibold text-accent" title="Âm Hán Việt">
                     {face.hanViet}
                   </p>
                 )}

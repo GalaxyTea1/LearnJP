@@ -428,7 +428,7 @@ export function DialogueStudyTab({
                 {/* Transcript & translation */}
                 {item.transcript && (
                   <div className="p-3 bg-card border border-border rounded-lg text-xs space-y-1">
-                    <p className="font-semibold text-muted-foreground text-[11px] uppercase">Lời thoại:</p>
+                    <p className="font-semibold text-muted-foreground text-[11px]">Lời thoại:</p>
                     <p
                       className="text-sm font-medium leading-relaxed whitespace-pre-wrap"
                       style={{ fontFamily: 'var(--font-jp)' }}

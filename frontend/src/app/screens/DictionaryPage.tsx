@@ -77,7 +77,6 @@ export default function DictionaryPage() {
     <div className="max-w-5xl mx-auto py-12 px-6">
       {word && <WordModal word={word} onClose={close} />}
       <div className="mb-8">
-        <p className="text-xs tracking-widest uppercase text-accent font-medium mb-2">Từ điển</p>
         <h1 className="text-3xl md:text-4xl font-medium text-foreground mb-2">Tra từ tiếng Nhật</h1>
         <p className="text-muted-foreground text-sm">
           Tìm bằng chữ Nhật, cách đọc, romaji hoặc nghĩa. Từ thường gặp có nghĩa tiếng Việt; các từ khác được tra trên
@@ -209,7 +208,7 @@ export default function DictionaryPage() {
                 </div>
                 {selected.example && (
                   <div className="border-t border-border pt-4">
-                    <p className="text-xs text-muted-foreground uppercase tracking-widest mb-2">Ví dụ</p>
+                    <p className="text-xs text-muted-foreground mb-2">Ví dụ</p>
                     <p className="text-foreground mb-1" style={{ fontFamily: 'var(--font-jp)' }}>
                       {selected.example}
                     </p>

@@ -106,9 +106,7 @@ export function ExerciseStudyTab({
                   {/* Questions under reading */}
                   {rp.exercises && rp.exercises.length > 0 && (
                     <div className="mt-5 pt-4 border-t border-border space-y-3">
-                      <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                        Câu hỏi đọc hiểu:
-                      </p>
+                      <p className="text-xs font-bold text-muted-foreground">Câu hỏi đọc hiểu:</p>
                       {rp.exercises.map((ex, exIdx) => {
                         const exKey = `reading-q-${ex.id || exIdx}`;
                         const isExRevealed = revealedAnswers[exKey];
@@ -188,7 +186,7 @@ export function ExerciseStudyTab({
                     <div className="flex items-start justify-between gap-2 mb-2">
                       <span className="text-xs font-mono text-muted-foreground">Câu {idx + 1}</span>
                       {ex.exerciseType && (
-                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground uppercase">
+                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground">
                           {exerciseTypeLabel(ex.exerciseType)}
                         </span>
                       )}
@@ -285,7 +283,7 @@ export function ExerciseStudyTab({
 
                   {isRevealed && wt.sampleAnswer && (
                     <div className="mt-3 p-4 bg-accent/5 border border-accent/20 rounded-xl text-xs space-y-1">
-                      <p className="font-bold text-accent uppercase text-[11px]">Bài viết mẫu:</p>
+                      <p className="font-bold text-accent text-[11px]">Bài viết mẫu:</p>
                       <p
                         className="text-sm font-medium text-foreground leading-relaxed whitespace-pre-wrap"
                         style={{ fontFamily: 'var(--font-jp)' }}
