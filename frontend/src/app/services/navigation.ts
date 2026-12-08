@@ -5,6 +5,7 @@ const navigationEvent = 'sumary:navigation';
 const pages: Page[] = [
   'home',
   'learning',
+  'minna',
   'review',
   'tests',
   'translate',
@@ -43,6 +44,14 @@ export function moduleFromUrl(href: string): number | null {
   if (!value || !/^[1-9]\d*$/.test(value)) return null;
   const id = Number(value);
   return Number.isSafeInteger(id) ? id : null;
+}
+/** Minna lesson number (1–25) from /minna?bai=N. */
+export function minnaLessonFromUrl(href: string): number | null {
+  if (pageFromUrl(href) !== 'minna') return null;
+  const value = new URL(href).searchParams.get('bai') || '';
+  if (!/^[1-9]\d?$/.test(value)) return null;
+  const lesson = Number(value);
+  return lesson <= 25 ? lesson : null;
 }
 export function navigateUrl(target: string, replace = false) {
   const next = new URL(target, currentUrl());

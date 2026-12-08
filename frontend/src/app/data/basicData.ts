@@ -591,6 +591,6 @@ const katakana = [
 ];
 
 type Page =
-  'home' | 'learning' | 'review' | 'tests' | 'translate' | 'dictionary' | 'writing' | 'admin' | 'about' | 'privacy';
+  'home' | 'learning' | 'minna' | 'review' | 'tests' | 'translate' | 'dictionary' | 'writing' | 'admin' | 'about' | 'privacy';
 export { hiraganaDetails, hiragana, katakana };
 export type { Page };

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { navigateUrl, openStudyModule } from '../services/navigation';
-import { ArrowRight, ClipboardCheck, Flame, Languages, Layers, PenTool, Search } from 'lucide-react';
+import { ArrowRight, BookMarked, ClipboardCheck, Flame, Languages, Layers, PenTool } from 'lucide-react';
 import { reviewApi } from '../services/api';
 import type { Page } from '../data/basicData';
 import { useAuth } from '../components/auth/AuthProvider';
@@ -212,7 +212,7 @@ export default function HomePage({ setPage }: { setPage: (p: Page) => void }) {
           {(
             [
               ['tests', ClipboardCheck, 'Thi thử', 'Đề bốn phần như JLPT, bấm giờ, có giải thích'],
-              ['dictionary', Search, 'Từ điển', 'Tra nghĩa, cách đọc và ví dụ'],
+              ['minna', BookMarked, 'Minna no Nihongo', '25 bài sơ cấp: từ vựng, ngữ pháp, hội thoại, nghe'],
               ['writing', PenTool, 'Luyện viết', 'Hiragana, Katakana theo thứ tự nét'],
               ['translate', Languages, 'Dịch văn bản', 'Tham khảo nghĩa của câu'],
             ] as const
