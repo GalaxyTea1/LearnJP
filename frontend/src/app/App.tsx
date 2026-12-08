@@ -1,17 +1,24 @@
 import React, { useEffect, useState, Suspense } from 'react';
 import {
   ArrowLeftRight,
+  BookMarked,
   ClipboardCheck,
   Home,
   Layers,
   Map,
   Menu,
   PenTool,
-  Search,
   Shield,
   Loader2,
 } from 'lucide-react';
-import { useBrowserUrl, pageFromUrl, moduleFromUrl, navigateUrl, pathFor } from './services/navigation';
+import {
+  useBrowserUrl,
+  pageFromUrl,
+  moduleFromUrl,
+  minnaLessonFromUrl,
+  navigateUrl,
+  pathFor,
+} from './services/navigation';
 import { Page } from './data/basicData';
 import { translationEnabled } from './services/features';
 import { AuthProvider, AccountButton, useAuth } from './components/auth/AuthProvider';
@@ -23,6 +30,7 @@ const DEFAULT_TITLE = 'LearnJP — Học tiếng Nhật theo lộ trình JLPT';
 const pageTitles: Partial<Record<Page, string>> = {
   learning: 'Lộ trình học tiếng Nhật theo JLPT — LearnJP',
   review: 'Ôn tập hôm nay — LearnJP',
+  minna: 'Minna no Nihongo sơ cấp 1: 25 bài từ vựng, ngữ pháp, hội thoại — LearnJP',
   tests: 'Đề thi thử JLPT N4, N3 có giải thích — LearnJP',
   translate: 'Dịch văn bản tiếng Nhật — LearnJP',
   dictionary: 'Từ điển Nhật – Việt: tra nghĩa, cách đọc, ví dụ — LearnJP',
@@ -34,6 +42,7 @@ const pageTitles: Partial<Record<Page, string>> = {
 
 const HomePage = lazyScreen(() => import('./screens/HomePage'));
 const LearningPage = lazyScreen(() => import('./screens/LearningPage'));
+const MinnaPage = lazyScreen(() => import('./screens/MinnaPage'));
 const ReviewPage = lazyScreen(() => import('./screens/ReviewPage'));
 const TestsPage = lazyScreen(() => import('./screens/TestsPage'));
 const TranslatePage = lazyScreen(() => import('./screens/TranslatePage'));
@@ -64,18 +73,18 @@ function AppContent() {
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
-    if (!moduleFromUrl(href)) document.title = pageTitles[page] ?? DEFAULT_TITLE;
+    if (!moduleFromUrl(href) && !minnaLessonFromUrl(href)) document.title = pageTitles[page] ?? DEFAULT_TITLE;
   }, [href]);
 
   const navLinks: { label: string; page: Page; icon: React.ReactNode }[] = [
     { label: 'Trang chủ', page: 'home', icon: <Home size={14} /> },
     { label: 'Lộ trình', page: 'learning', icon: <Map size={14} /> },
     { label: 'Ôn tập', page: 'review', icon: <Layers size={14} /> },
+    { label: 'Minna', page: 'minna', icon: <BookMarked size={14} /> },
     { label: 'Thi thử', page: 'tests', icon: <ClipboardCheck size={14} /> },
     ...(translationEnabled
       ? [{ label: 'Dịch văn bản', page: 'translate' as Page, icon: <ArrowLeftRight size={14} /> }]
       : []),
-    { label: 'Từ điển', page: 'dictionary', icon: <Search size={14} /> },
     { label: 'Luyện viết', page: 'writing', icon: <PenTool size={14} /> },
     ...(user?.role === 'ADMIN' || user?.role === 'MODERATOR'
       ? [{ label: 'Quản trị', page: 'admin' as Page, icon: <Shield size={14} /> }]
@@ -83,13 +92,13 @@ function AppContent() {
   ];
 
   // Phone/tablet tab bar: the four places a learner returns to daily. The lesson viewer has its own bottom bar.
-  const studying = moduleFromUrl(href) !== null;
+  const studying = moduleFromUrl(href) !== null || minnaLessonFromUrl(href) !== null;
   const tabLinks: { label: string; page: Page; icon: React.ReactNode }[] = [
     { label: 'Trang chủ', page: 'home', icon: <Home size={20} /> },
     { label: 'Bài học', page: 'learning', icon: <Map size={20} /> },
+    { label: 'Minna', page: 'minna', icon: <BookMarked size={20} /> },
     { label: 'Ôn tập', page: 'review', icon: <Layers size={20} /> },
     { label: 'Thi thử', page: 'tests', icon: <ClipboardCheck size={20} /> },
-    { label: 'Từ điển', page: 'dictionary', icon: <Search size={20} /> },
   ];
 
   const navigate = (nextPage: Page) => {
@@ -195,6 +204,7 @@ function AppContent() {
         >
           {page === 'home' && <HomePage setPage={navigate} />}
           {page === 'learning' && <LearningPage />}
+          {page === 'minna' && <MinnaPage />}
           {page === 'review' && <ReviewPage />}
           {page === 'tests' && <TestsPage />}
           {page === 'translate' &&

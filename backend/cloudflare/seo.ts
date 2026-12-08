@@ -20,6 +20,11 @@ interface Page {
 }
 
 const STATIC: Record<string, Omit<Page, 'path'>> = {
+  '/minna': {
+    title: 'Minna no Nihongo sơ cấp 1: 25 bài từ vựng, ngữ pháp, hội thoại — LearnJP',
+    description:
+      'Học 25 bài theo phạm vi ngữ pháp của giáo trình Minna no Nihongo sơ cấp 1 (N5): từ vựng, ngữ pháp giải thích tiếng Việt, hội thoại, luyện nghe và bài tập.',
+  },
   '/tests': {
     title: 'Đề thi thử JLPT N4, N3 có giải thích — LearnJP',
     description:
@@ -207,7 +212,7 @@ export function renderShell(shell: string, page: Page, origin: string) {
   return html;
 }
 
-const STATIC_SITEMAP = ['/', '/learning', '/tests', '/dictionary', '/writing', '/about', '/privacy'];
+const STATIC_SITEMAP = ['/', '/learning', '/minna', '/tests', '/dictionary', '/writing', '/about', '/privacy'];
 
 export async function serveSitemap(request: Request, env: Env, waitUntil: (p: Promise<unknown>) => void) {
   const url = new URL(request.url);
@@ -244,7 +249,7 @@ export async function serveSitemap(request: Request, env: Env, waitUntil: (p: Pr
   });
 }
 
-const PAGE_PATHS = /^\/(learning|tests|dictionary|writing|review|translate|admin|about|privacy)?\/?$/;
+const PAGE_PATHS = /^\/(learning|minna|tests|dictionary|writing|review|translate|admin|about|privacy)?\/?$/;
 
 // Returns null for anything that is not a page load (assets, API, unknown files).
 export async function servePage(request: Request, env: Env, waitUntil: (p: Promise<unknown>) => void) {
