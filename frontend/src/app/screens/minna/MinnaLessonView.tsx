@@ -10,7 +10,7 @@ import {
   PenTool,
   ScrollText,
 } from 'lucide-react';
-import { loadMinnaLesson, minnaLessons, MINNA_LESSON_COUNT } from '../../data/minna';
+import { loadMinnaLesson, minnaBookOf, minnaBooks, minnaLessons, MINNA_LESSON_COUNT } from '../../data/minna';
 import { minnaGrammar, minnaVocabulary } from '../../data/minna/study';
 import type { MinnaLesson } from '../../data/minna/types';
 import { GrammarStudyTab } from '../study/tabs/GrammarStudyTab';
@@ -92,7 +92,9 @@ export function MinnaLessonView({ n, onBack, onOpen }: Props) {
             <ArrowLeft size={18} />
           </button>
           <div className="flex-1 min-w-0">
-            <p className="text-xs text-muted-foreground">Minna no Nihongo Sơ cấp I · Bài {n}</p>
+            <p className="text-xs text-muted-foreground">
+              Minna no Nihongo {minnaBooks[minnaBookOf(n)].label} · Bài {n}
+            </p>
             <h1 className="text-base sm:text-lg font-bold truncate">
               {meta.title}{' '}
               <span lang="ja" className="font-medium text-muted-foreground" style={{ fontFamily: 'var(--font-jp)' }}>

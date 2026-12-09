@@ -45,13 +45,17 @@ export function moduleFromUrl(href: string): number | null {
   const id = Number(value);
   return Number.isSafeInteger(id) ? id : null;
 }
-/** Minna lesson number (1–25) from /minna?bai=N. */
+/** Minna lesson number (1–50) from /minna?bai=N. */
 export function minnaLessonFromUrl(href: string): number | null {
   if (pageFromUrl(href) !== 'minna') return null;
   const value = new URL(href).searchParams.get('bai') || '';
   if (!/^[1-9]\d?$/.test(value)) return null;
   const lesson = Number(value);
-  return lesson <= 25 ? lesson : null;
+  return lesson <= 50 ? lesson : null;
+}
+/** Which Minna book the lesson list shows: /minna?quyen=2 is Shokyu II. */
+export function minnaBookFromUrl(href: string): 1 | 2 {
+  return new URL(href).searchParams.get('quyen') === '2' ? 2 : 1;
 }
 export function navigateUrl(target: string, replace = false) {
   const next = new URL(target, currentUrl());

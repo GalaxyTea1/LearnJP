@@ -21,9 +21,9 @@ interface Page {
 
 const STATIC: Record<string, Omit<Page, 'path'>> = {
   '/minna': {
-    title: 'Minna no Nihongo sơ cấp 1: 25 bài từ vựng, ngữ pháp, hội thoại — LearnJP',
+    title: 'Minna no Nihongo sơ cấp 1 và 2: 50 bài từ vựng, ngữ pháp, hội thoại — LearnJP',
     description:
-      'Học 25 bài theo phạm vi ngữ pháp của giáo trình Minna no Nihongo sơ cấp 1 (N5): từ vựng, ngữ pháp giải thích tiếng Việt, hội thoại, luyện nghe và bài tập.',
+      'Học 50 bài theo phạm vi ngữ pháp của giáo trình Minna no Nihongo sơ cấp 1 (N5) và sơ cấp 2 (N4): từ vựng, ngữ pháp giải thích tiếng Việt, hội thoại, luyện nghe và bài tập.',
   },
   '/tests': {
     title: 'Đề thi thử JLPT N4, N3 có giải thích — LearnJP',
