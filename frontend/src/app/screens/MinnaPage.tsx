@@ -1,6 +1,6 @@
 import { ArrowRight, BookOpen, Headphones, MessageSquare, PenTool, Theater } from 'lucide-react';
-import { minnaLessons, MINNA_LESSON_COUNT } from '../data/minna';
-import { minnaLessonFromUrl, navigateUrl, useBrowserUrl } from '../services/navigation';
+import { minnaBookOf, minnaBooks, minnaLessons, type MinnaBook } from '../data/minna';
+import { minnaBookFromUrl, minnaLessonFromUrl, navigateUrl, useBrowserUrl } from '../services/navigation';
 import { MinnaLessonView } from './minna/MinnaLessonView';
 import { lessonProgress, useMinnaProgress } from './minna/progress';
 
@@ -8,12 +8,14 @@ const openLesson = (n: number) => {
   navigateUrl(`/minna?bai=${n}`);
   window.scrollTo({ top: 0, behavior: 'auto' });
 };
-const openList = () => navigateUrl('/minna');
+const listPath = (book: MinnaBook) => (book === 2 ? '/minna?quyen=2' : '/minna');
 
 export default function MinnaPage() {
-  const lesson = minnaLessonFromUrl(useBrowserUrl());
-  if (lesson) return <MinnaLessonView n={lesson} onBack={openList} onOpen={openLesson} />;
-  return <MinnaLessonList />;
+  const href = useBrowserUrl();
+  const lesson = minnaLessonFromUrl(href);
+  if (lesson)
+    return <MinnaLessonView n={lesson} onBack={() => navigateUrl(listPath(minnaBookOf(lesson)))} onOpen={openLesson} />;
+  return <MinnaLessonList book={minnaBookFromUrl(href)} />;
 }
 
 const features = [
@@ -23,22 +25,51 @@ const features = [
   [PenTool, 'Bài tập', 'Chấm ngay, đạt 70% được đóng dấu'],
 ] as const;
 
-function MinnaLessonList() {
+function MinnaLessonList({ book }: { book: MinnaBook }) {
   const { progress } = useMinnaProgress();
-  const stamped = minnaLessons.filter(m => lessonProgress(progress, m.n).stamped).length;
+  const info = minnaBooks[book];
+  const lessons = minnaLessons.filter(m => m.n >= info.first && m.n <= info.last);
+  const count = lessons.length;
+  const stamped = lessons.filter(m => lessonProgress(progress, m.n).stamped).length;
   const resume =
-    progress.last && !lessonProgress(progress, progress.last).stamped
+    progress.last && minnaBookOf(progress.last) === book && !lessonProgress(progress, progress.last).stamped
       ? progress.last
-      : (minnaLessons.find(m => !lessonProgress(progress, m.n).stamped)?.n ?? 1);
-  const started = Object.keys(progress.lessons).length > 0;
+      : (lessons.find(m => !lessonProgress(progress, m.n).stamped)?.n ?? info.first);
+  const started = lessons.some(m => progress.lessons[m.n]);
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12 flex flex-col gap-10 mb-16 lg:mb-0">
       <section className="flex flex-col lg:flex-row gap-8 lg:items-end">
         <div className="flex-1 min-w-0 flex flex-col gap-4">
+          <div
+            role="tablist"
+            aria-label="Chọn quyển"
+            className="self-start flex gap-1 rounded-xl border border-border bg-card p-1"
+          >
+            {([1, 2] as const).map(option => (
+              <button
+                key={option}
+                type="button"
+                role="tab"
+                aria-selected={book === option}
+                onClick={() => navigateUrl(listPath(option))}
+                className={`min-h-10 px-4 rounded-lg text-sm font-medium ${book === option ? 'bg-accent text-accent-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+              >
+                {minnaBooks[option].label} · {minnaBooks[option].level}
+              </button>
+            ))}
+          </div>
           <p className="text-sm font-semibold text-accent">Theo giáo trình Minna no Nihongo</p>
           <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">
-            Sơ cấp I: 25 bài, <span className="text-accent">từ số 0 đến N5</span>
+            {book === 1 ? (
+              <>
+                Sơ cấp I: bài 1–25, <span className="text-accent">từ số 0 đến N5</span>
+              </>
+            ) : (
+              <>
+                Sơ cấp II: bài 26–50, <span className="text-accent">từ N5 lên N4</span>
+              </>
+            )}
           </h1>
           <p className="text-muted-foreground max-w-2xl">
             Mỗi bài dạy đúng phần ngữ pháp của bài cùng số trong sách. Bạn có thể học song song với sách: đọc bài trong
@@ -50,17 +81,14 @@ function MinnaLessonList() {
               onClick={() => openLesson(resume)}
               className="min-h-12 px-6 rounded-xl bg-accent text-accent-foreground font-semibold flex items-center gap-2"
             >
-              {started ? `Học tiếp bài ${resume}` : 'Bắt đầu bài 1'} <ArrowRight size={18} />
+              {started ? `Học tiếp bài ${resume}` : `Bắt đầu bài ${info.first}`} <ArrowRight size={18} />
             </button>
             <span className="text-sm text-muted-foreground">
-              Đã đóng dấu <strong className="text-foreground">{stamped}</strong>/{MINNA_LESSON_COUNT} bài
+              Đã đóng dấu <strong className="text-foreground">{stamped}</strong>/{count} bài
             </span>
           </div>
           <div className="h-2 max-w-md rounded-full bg-muted overflow-hidden">
-            <div
-              className="h-full bg-seal transition-all"
-              style={{ width: `${(stamped / MINNA_LESSON_COUNT) * 100}%` }}
-            />
+            <div className="h-full bg-seal transition-all" style={{ width: `${(stamped / count) * 100}%` }} />
           </div>
         </div>
         <div className="flex flex-wrap gap-3 lg:w-[26rem]">
@@ -82,7 +110,7 @@ function MinnaLessonList() {
           <MessageSquare size={20} className="text-accent" /> Danh sách bài học
         </h2>
         <ol className="flex flex-wrap gap-3">
-          {minnaLessons.map(meta => {
+          {lessons.map(meta => {
             const state = lessonProgress(progress, meta.n);
             const parts = state.sections.length;
             return (
@@ -135,12 +163,9 @@ function MinnaLessonList() {
 
       <section className="rounded-2xl border border-dashed border-border p-5 text-sm text-muted-foreground flex flex-col gap-2">
         <p>
-          <strong className="text-foreground">Sơ cấp II (bài 26–50, tương đương N4)</strong> sẽ được bổ sung sau.
-        </p>
-        <p>
-          Nội dung do LearnJP tự biên soạn theo phạm vi ngữ pháp từng bài của giáo trình Minna no Nihongo Sơ cấp I. Hội
-          thoại, bài nghe và bài tập là bản viết riêng, không sao chép từ sách. LearnJP không liên kết với nhà xuất bản
-          3A Corporation. Tiến độ được lưu trên trình duyệt này.
+          Nội dung do LearnJP tự biên soạn theo phạm vi ngữ pháp từng bài của giáo trình Minna no Nihongo Sơ cấp I và
+          II. Hội thoại, bài nghe và bài tập là bản viết riêng, không sao chép từ sách. LearnJP không liên kết với nhà
+          xuất bản 3A Corporation. Tiến độ được lưu trên trình duyệt này.
         </p>
       </section>
     </div>

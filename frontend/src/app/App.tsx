@@ -30,7 +30,7 @@ const DEFAULT_TITLE = 'LearnJP — Học tiếng Nhật theo lộ trình JLPT';
 const pageTitles: Partial<Record<Page, string>> = {
   learning: 'Lộ trình học tiếng Nhật theo JLPT — LearnJP',
   review: 'Ôn tập hôm nay — LearnJP',
-  minna: 'Minna no Nihongo sơ cấp 1: 25 bài từ vựng, ngữ pháp, hội thoại — LearnJP',
+  minna: 'Minna no Nihongo sơ cấp 1 và 2: 50 bài từ vựng, ngữ pháp, hội thoại — LearnJP',
   tests: 'Đề thi thử JLPT N4, N3 có giải thích — LearnJP',
   translate: 'Dịch văn bản tiếng Nhật — LearnJP',
   dictionary: 'Từ điển Nhật – Việt: tra nghĩa, cách đọc, ví dụ — LearnJP',
