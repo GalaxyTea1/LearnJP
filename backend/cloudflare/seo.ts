@@ -6,6 +6,9 @@ import { Content } from './content';
 import { edgeCache } from './content-cache';
 import type { Row } from './learning-db';
 import hanVietTable from '../../frontend/src/app/data/hanViet.json';
+import { loadMinnaLesson, minnaBookOf, minnaBooks, minnaLessons } from '../../frontend/src/app/data/minna';
+import type { MinnaBook } from '../../frontend/src/app/data/minna';
+import { plainText } from '../../frontend/src/app/data/minna/text';
 
 const SITE = 'LearnJP';
 const DEFAULT_TITLE = 'LearnJP — Học tiếng Nhật theo lộ trình JLPT';
@@ -17,6 +20,7 @@ interface Page {
   body?: string;
   noindex?: boolean;
   status?: number;
+  jsonLd?: object[];
 }
 
 const STATIC: Record<string, Omit<Page, 'path'>> = {
@@ -138,8 +142,106 @@ function lessonDescription(lesson: Row) {
   );
 }
 
+// schema.org data. Addresses are written as paths; renderShell adds the site origin.
+const breadcrumbs = (...items: [name: string, path: string][]) => ({
+  '@type': 'BreadcrumbList',
+  itemListElement: items.map(([name, path], i) => ({ '@type': 'ListItem', position: i + 1, name, item: path })),
+});
+const learningResource = (name: string, description: string, level: string, path: string) => ({
+  '@type': 'LearningResource',
+  name,
+  description,
+  url: path,
+  educationalLevel: `JLPT ${level}`,
+  inLanguage: 'vi',
+  teaches: 'Tiếng Nhật',
+  isAccessibleForFree: true,
+});
+
+const minnaLessonPath = (n: number) => `/minna?bai=${n}`;
+const minnaBookPath = (book: MinnaBook) => (book === 1 ? '/minna' : '/minna?quyen=2');
+
+function minnaListPage(book: MinnaBook): Page {
+  const { label, level, first, last } = minnaBooks[book];
+  const other: MinnaBook = book === 1 ? 2 : 1;
+  const items = minnaLessons
+    .filter(m => minnaBookOf(m.n) === book)
+    .map(
+      m =>
+        `<li><a href="${minnaLessonPath(m.n)}">Bài ${m.n}: ${escape(m.title)}</a> — <span lang="ja">${escape(m.titleJp)}</span></li>`,
+    )
+    .join('');
+  const path = minnaBookPath(book);
+  return {
+    ...(book === 1
+      ? STATIC['/minna']
+      : {
+          title: `Minna no Nihongo ${label}: bài ${first}–${last} từ vựng, ngữ pháp (${level}) — ${SITE}`,
+          description: `Học bài ${first}–${last} theo phạm vi ngữ pháp Minna no Nihongo ${label} (${level}): từ vựng, ngữ pháp giải thích tiếng Việt, hội thoại, luyện nghe và bài tập.`,
+        }),
+    path,
+    body: `<h1>Minna no Nihongo ${label} (${level}): bài ${first}–${last}</h1><ul>${items}</ul><p><a href="${minnaBookPath(other)}">Xem ${minnaBooks[other].label}</a></p>`,
+    jsonLd: [breadcrumbs(['Trang chủ', '/'], [`Minna no Nihongo ${label}`, path])],
+  };
+}
+
+async function minnaLessonPage(n: number): Promise<Page | null> {
+  const meta = minnaLessons.find(m => m.n === n);
+  const lesson = meta && (await loadMinnaLesson(n));
+  if (!meta || !lesson) return null;
+  const book = minnaBookOf(n);
+  const { label, level } = minnaBooks[book];
+  const path = minnaLessonPath(n);
+  const name = `Minna no Nihongo bài ${n}: ${meta.title}`;
+  const description = clip(
+    `${name} (${level}). ${lesson.vocab.length} từ vựng, ${lesson.grammar.length} mẫu ngữ pháp (${meta.focus.slice(0, 2).join(', ')}), hội thoại, luyện nghe và bài tập. Miễn phí.`,
+  );
+  const ja = (text: string) => `<span lang="ja">${escape(plainText(text))}</span>`;
+  const grammar = lesson.grammar
+    .map(
+      g =>
+        `<li><h3>${escape(g.pattern)}</h3><p>${escape(g.meaning)}</p><p>${escape(g.explain)}</p><ul>${g.examples.map(([jp, vi]) => `<li>${ja(jp)} — ${escape(vi)}</li>`).join('')}</ul></li>`,
+    )
+    .join('');
+  const vocab = lesson.vocab
+    .map(
+      ([form, kana, meaning]) =>
+        `<li>${ja(form)}${kana ? ` (<span lang="ja">${escape(kana)}</span>)` : ''}${hanVietOf(form) ? ` [${escape(hanVietOf(form))}]` : ''}: ${escape(meaning)}</li>`,
+    )
+    .join('');
+  const kaiwa = lesson.kaiwa.lines.map(([who, jp, vi]) => `<li>${ja(who)}: ${ja(jp)} — ${escape(vi)}</li>`).join('');
+  const nav = [n - 1, n + 1]
+    .filter(m => minnaLessons.some(l => l.n === m))
+    .map(m => `<a href="${minnaLessonPath(m)}">Bài ${m}</a>`)
+    .join(' · ');
+  return {
+    title: `${name} — Từ vựng, ngữ pháp | ${SITE}`,
+    description,
+    path,
+    body: [
+      `<p><a href="${minnaBookPath(book)}">Minna no Nihongo ${label}</a> › Bài ${n}</p>`,
+      `<h1>${escape(name)}</h1>`,
+      `<p lang="ja">${escape(meta.titleJp)}</p>`,
+      `<section><h2>Ngữ pháp</h2><ul>${grammar}</ul></section>`,
+      `<section><h2>Từ vựng</h2><ul>${vocab}</ul></section>`,
+      `<section><h2>Hội thoại: ${escape(plainText(lesson.kaiwa.title))}</h2><ul>${kaiwa}</ul></section>`,
+      `<p>${nav}</p>`,
+    ].join(''),
+    jsonLd: [
+      learningResource(name, description, level, path),
+      breadcrumbs(['Trang chủ', '/'], [`Minna no Nihongo ${label}`, minnaBookPath(book)], [`Bài ${n}`, path]),
+    ],
+  };
+}
+
 export async function describePage(url: URL, content: Content): Promise<Page> {
   const path = url.pathname.replace(/\/+$/, '') || '/';
+  if (path === '/minna') {
+    const raw = url.searchParams.get('bai');
+    if (raw === null) return minnaListPage(url.searchParams.get('quyen') === '2' ? 2 : 1);
+    const lesson = /^[1-9]\d?$/.test(raw) ? await minnaLessonPage(Number(raw)) : null;
+    return lesson ?? { title: `Không tìm thấy bài học — ${SITE}`, description: '', path, noindex: true, status: 404 };
+  }
   if (path === '/learning') {
     const raw = url.searchParams.get('moduleId');
     if (raw !== null) {
@@ -151,6 +253,19 @@ export async function describePage(url: URL, content: Content): Promise<Page> {
           description: lessonDescription(lesson),
           path: lessonPath(lesson.id),
           body: lessonBody(lesson),
+          jsonLd: [
+            learningResource(
+              `${lesson.level?.level} Bài ${lesson.unitNumber}: ${lesson.title}`,
+              lessonDescription(lesson),
+              lesson.level?.level,
+              lessonPath(lesson.id),
+            ),
+            breadcrumbs(
+              ['Trang chủ', '/'],
+              ['Lộ trình', '/learning'],
+              [`Bài ${lesson.unitNumber}`, lessonPath(lesson.id)],
+            ),
+          ],
         };
       } catch {
         return { title: `Không tìm thấy bài học — ${SITE}`, description: '', path, noindex: true, status: 404 };
@@ -174,6 +289,7 @@ export async function describePage(url: URL, content: Content): Promise<Page> {
       description:
         'Học tiếng Nhật miễn phí theo lộ trình JLPT N5–N1: từ vựng, Hán tự, ngữ pháp, hội thoại, nghe, đọc, bài kiểm tra sau mỗi bài và đề thi thử. Không cần tài khoản.',
       path,
+      jsonLd: [{ '@type': 'WebSite', name: SITE, url: '/', inLanguage: 'vi' }],
       body: `<h1>Học tiếng Nhật theo lộ trình JLPT</h1><p>Miễn phí, không quảng cáo, học ngay không cần tài khoản.</p>${courseList(modules)}`,
     };
   }
@@ -204,6 +320,13 @@ export function renderShell(shell: string, page: Page, origin: string) {
       ? '<meta name="robots" content="noindex" />'
       : `<link rel="canonical" href="${escape(canonical)}" />`) + '\n  </head>';
   html = html.replace(/<\/head>/, head);
+  if (page.jsonLd) {
+    // A data block, not a script, so the CSP does not apply. "<" is escaped so text cannot close it.
+    const json = JSON.stringify({ '@context': 'https://schema.org', '@graph': page.jsonLd }, (key, value) =>
+      (key === 'url' || key === 'item') && typeof value === 'string' ? origin + value : value,
+    ).replace(/</g, '\\u003c');
+    html = html.replace(/<\/head>/, () => `<script type="application/ld+json">${json}</script>\n  </head>`);
+  }
   if (page.body)
     html = html.replace(
       /<div id="root"><\/div>/,
@@ -231,7 +354,9 @@ export async function serveSitemap(request: Request, env: Env, waitUntil: (p: Pr
     // Without the database the sitemap still lists the fixed pages.
   }
   const entries = [
-    ...STATIC_SITEMAP.map(path => `<url><loc>${origin}${path}</loc></url>`),
+    ...[...STATIC_SITEMAP, minnaBookPath(2), ...minnaLessons.map(m => minnaLessonPath(m.n))].map(
+      path => `<url><loc>${escape(origin + path)}</loc></url>`,
+    ),
     ...modules.map(m => {
       const updated = String(m.updatedAt || m.publishedAt || '').slice(0, 10);
       return `<url><loc>${escape(origin + lessonPath(m.id))}</loc>${/^\d{4}-\d{2}-\d{2}$/.test(updated) ? `<lastmod>${updated}</lastmod>` : ''}</url>`;

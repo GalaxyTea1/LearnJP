@@ -63,7 +63,7 @@ export function MinnaLessonView({ n, onBack, onOpen }: Props) {
   }, [n, attempt, visit]);
 
   useEffect(() => {
-    document.title = `Minna no Nihongo bài ${n}: ${meta.title} — LearnJP`;
+    document.title = `Minna no Nihongo bài ${n}: ${meta.title} — Từ vựng, ngữ pháp | LearnJP`;
   }, [n, meta.title]);
 
   const vocabulary = useMemo(() => (lesson ? minnaVocabulary(lesson) : []), [lesson]);
