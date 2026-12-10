@@ -20,7 +20,7 @@ const sections: { title: string; items: string[] }[] = [
     title: 'Dịch vụ bên thứ ba',
     items: [
       'Cloudflare: lưu trữ trang web và cơ sở dữ liệu, đồng thời ghi nhận số liệu truy cập ẩn danh (số lượt xem, trang được xem, quốc gia, loại thiết bị). Số liệu này không dùng cookie và không nhận diện từng người.',
-      'Google: phông chữ (Google Fonts) và đăng nhập bằng Google nếu bạn chọn cách này.',
+      'Google: đăng nhập bằng Google nếu bạn chọn cách này.',
       'Supabase: gửi email xác nhận và đặt lại mật khẩu khi bạn đăng ký bằng email.',
       'Jisho.org: từ bạn tra trong từ điển được máy chủ LearnJP gửi tới Jisho để lấy kết quả; Jisho không nhận được thông tin tài khoản hay địa chỉ IP của bạn.',
     ],

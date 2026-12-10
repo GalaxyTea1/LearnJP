@@ -62,6 +62,7 @@ export default function TestsPage() {
     template: MockTestTemplate;
     attempt: { id: number; startedAt: string };
     answers: Answers;
+    guest: boolean;
   } | null>(null);
   const [result, setResult] = useState<{ template: MockTestTemplate; data: MockTestResult; answers: Answers } | null>(
     null,
@@ -107,23 +108,21 @@ export default function TestsPage() {
   }, [user?.id, result]);
 
   const begin = async (templateId: number, resume?: Saved) => {
-    if (!user) {
-      openLogin();
-      return;
-    }
     setBusy(true);
     setError('');
     try {
       const template = (await testsApi.get(templateId)).data;
       let attempt = resume ? { id: resume.attemptId, startedAt: resume.startedAt } : null;
+      // Guests are timed in the page; the negative id only tells attempts apart.
+      if (!user) attempt = { id: -Date.now(), startedAt: new Date().toISOString() };
       if (!attempt) {
         const started = (await testsApi.start(templateId, crypto.randomUUID())).data;
         attempt = { id: started.id, startedAt: started.startedAt };
       }
       const answers = resume?.answers ?? {};
-      writeSaved(user.id, { templateId, attemptId: attempt.id, startedAt: attempt.startedAt, answers });
+      if (user) writeSaved(user.id, { templateId, attemptId: attempt.id, startedAt: attempt.startedAt, answers });
       setResult(null);
-      setExam({ template, attempt, answers });
+      setExam({ template, attempt, answers, guest: !user });
       window.scrollTo({ top: 0 });
     } catch (e) {
       setError(errorText(e));
@@ -132,14 +131,14 @@ export default function TestsPage() {
     }
   };
 
-  if (exam && user)
+  if (exam && (exam.guest || user))
     return (
       <ExamView
         key={exam.attempt.id}
         exam={exam}
-        userId={user.id}
+        userId={exam.guest ? null : user!.id}
         onFinished={(data, answers) => {
-          writeSaved(user.id, null);
+          if (!exam.guest && user) writeSaved(user.id, null);
           setExam(null);
           setResult({ template: exam.template, data, answers });
           window.scrollTo({ top: 0 });
@@ -149,7 +148,13 @@ export default function TestsPage() {
     );
   if (result)
     return (
-      <ResultView {...result} onBack={() => setResult(null)} onRetake={() => begin(result.template.id)} busy={busy} />
+      <ResultView
+        {...result}
+        onBack={() => setResult(null)}
+        onRetake={() => begin(result.template.id)}
+        onLogin={user ? undefined : openLogin}
+        busy={busy}
+      />
     );
 
   const shown = (templates ?? []).filter(t => t.level === level);
@@ -166,7 +171,9 @@ export default function TestsPage() {
       </header>
       {!checking && !user && (
         <div className="border border-border p-4 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
-          <p className="text-sm text-muted-foreground">Bạn cần đăng nhập để làm bài, lưu điểm và xem lại kết quả.</p>
+          <p className="text-sm text-muted-foreground">
+            Làm thử không cần tài khoản. Đăng nhập để lưu điểm và xem lại lịch sử làm bài.
+          </p>
           <button onClick={openLogin} className="btn-solid min-h-11 px-5 text-sm font-medium">
             Đăng nhập
           </button>
@@ -257,7 +264,7 @@ export default function TestsPage() {
                   className="btn-solid min-h-11 justify-center px-5 text-sm font-medium shrink-0 disabled:opacity-50"
                 >
                   {busy ? <Loader2 size={15} className="animate-spin" /> : <Play size={14} fill="currentColor" />}{' '}
-                  {user ? (done.length ? 'Làm lại' : 'Bắt đầu') : 'Đăng nhập để làm'}
+                  {!user ? 'Làm thử' : done.length ? 'Làm lại' : 'Bắt đầu'}
                 </button>
               </article>
             );
@@ -275,7 +282,7 @@ function ExamView({
   onQuit,
 }: {
   exam: { template: MockTestTemplate; attempt: { id: number; startedAt: string }; answers: Answers };
-  userId: number;
+  userId: number | null;
   onFinished: (data: MockTestResult, answers: Answers) => void;
   onQuit: () => void;
 }) {
@@ -304,7 +311,8 @@ function ExamView({
         questionId: Number(questionId),
         selectedAnswer,
       }));
-      onFinished((await testsApi.submit(attempt.id, payload)).data, answers);
+      const graded = userId === null ? testsApi.grade(template.id, payload) : testsApi.submit(attempt.id, payload);
+      onFinished((await graded).data, answers);
     } catch (e) {
       submitted.current = false;
       setError(errorText(e));
@@ -322,12 +330,13 @@ function ExamView({
     if (submitting) return;
     setAnswers(prev => {
       const next = { ...prev, [questionId]: option };
-      writeSaved(userId, {
-        templateId: template.id,
-        attemptId: attempt.id,
-        startedAt: attempt.startedAt,
-        answers: next,
-      });
+      if (userId !== null)
+        writeSaved(userId, {
+          templateId: template.id,
+          attemptId: attempt.id,
+          startedAt: attempt.startedAt,
+          answers: next,
+        });
       return next;
     });
   };
@@ -471,7 +480,7 @@ function ExamView({
             }}
             className="min-h-11 px-4 text-sm text-muted-foreground underline"
           >
-            Tạm dừng
+            {userId === null ? 'Thoát' : 'Tạm dừng'}
           </button>
           {confirm ? (
             <button
@@ -494,8 +503,10 @@ function ExamView({
         </div>
       </div>
       <p className="text-xs text-muted-foreground">
-        Hết giờ, bài sẽ được nộp tự động. Bấm “Tạm dừng” để quay lại danh sách; đồng hồ vẫn chạy và bạn có thể tiếp tục
-        trên trình duyệt này.
+        Hết giờ, bài sẽ được nộp tự động.{' '}
+        {userId === null
+          ? 'Bạn đang làm thử: rời trang hoặc bấm “Thoát” thì câu trả lời không được lưu.'
+          : 'Bấm “Tạm dừng” để quay lại danh sách; đồng hồ vẫn chạy và bạn có thể tiếp tục trên trình duyệt này.'}
       </p>
     </section>
   );
@@ -507,6 +518,7 @@ function ResultView({
   answers,
   onBack,
   onRetake,
+  onLogin,
   busy,
 }: {
   template: MockTestTemplate;
@@ -514,6 +526,8 @@ function ResultView({
   answers: Answers;
   onBack: () => void;
   onRetake: () => void;
+  /** Set for guests, whose score was not saved. */
+  onLogin?: () => void;
   busy: boolean;
 }) {
   const percent = Math.round((data.totalScore / Math.max(1, data.maxScore)) * 100);
@@ -544,7 +558,7 @@ function ResultView({
         <div className="flex flex-wrap items-end gap-4 mt-2">
           <span className="text-5xl font-semibold">{percent}%</span>
           <span className="text-sm text-muted-foreground pb-2">
-            {data.totalScore}/{data.maxScore} câu đúng · +{data.xpEarned} XP
+            {data.totalScore}/{data.maxScore} câu đúng{onLogin ? '' : ` · +${data.xpEarned} XP`}
           </span>
           <span
             className={`text-sm font-semibold pb-2 ${percent >= PASS_PERCENT ? 'text-green-700' : 'text-rose-700'}`}
@@ -553,6 +567,16 @@ function ResultView({
           </span>
         </div>
       </header>
+      {onLogin && (
+        <div className="border border-border p-4 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
+          <p className="text-sm text-muted-foreground">
+            Điểm này chưa được lưu. Đăng nhập để lưu điểm cho những lần làm sau.
+          </p>
+          <button onClick={onLogin} className="btn-solid min-h-11 px-5 text-sm font-medium">
+            Đăng nhập
+          </button>
+        </div>
+      )}
       <div className="flex flex-wrap border border-border">
         {template.sections.map(s => {
           const qs = s.questions ?? [],
