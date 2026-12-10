@@ -16,19 +16,35 @@ function serviceWorker(): Plugin {
   return {
     name: 'learnjp-service-worker',
     apply: 'build',
-    generateBundle(_options, bundle) {
-      const files = [
-        ...Object.keys(bundle)
-          .filter(name => /^assets\/.+\.(js|css)$/.test(name))
-          .map(name => '/' + name)
-          .sort(),
-        ...publicFiles,
-      ];
-      const version = createHash('sha256').update(files.join('\n')).digest('hex').slice(0, 12);
-      const source = readFileSync(path.resolve(__dirname, 'sw/service-worker.js'), 'utf8')
-        .replace('__BUILD_VERSION__', version)
-        .replace('__PRECACHE_FILES__', JSON.stringify(files));
-      this.emitFile({ type: 'asset', fileName: 'sw.js', source });
+    // After Vite has dropped the empty scripts of CSS-only chunks: listing a missing file makes
+    // the whole offline install fail.
+    generateBundle: {
+      order: 'post',
+      handler(_options, bundle) {
+        const files = [
+          ...Object.keys(bundle)
+            .filter(name => /^assets\/.+\.(js|css)$/.test(name))
+            .map(name => '/' + name)
+            .sort(),
+          ...publicFiles,
+        ];
+        const version = createHash('sha256').update(files.join('\n')).digest('hex').slice(0, 12);
+        const source = readFileSync(path.resolve(__dirname, 'sw/service-worker.js'), 'utf8')
+          .replace('__BUILD_VERSION__', version)
+          .replace('__PRECACHE_FILES__', JSON.stringify(files));
+        this.emitFile({ type: 'asset', fileName: 'sw.js', source });
+      },
+    },
+  };
+}
+// Every supported browser reads woff2, so the woff copies of the fonts are left out of the build.
+function woff2Only(): Plugin {
+  return {
+    name: 'learnjp-woff2-only',
+    enforce: 'pre',
+    transform(code, id) {
+      if (id.includes('@fontsource') && id.endsWith('.css'))
+        return { code: code.replace(/, url\([^)]+\.woff\) format\('woff'\)/g, ''), map: null };
     },
   };
 }
@@ -58,7 +74,9 @@ export default defineConfig(({ command, mode }) => {
         },
       },
     },
-    plugins: [react(), tailwindcss(), serviceWorker()],
+    plugins: [woff2Only(), react(), tailwindcss(), serviceWorker()],
+    // Fonts stay as files: inlining the small slices would put them all into the CSS.
+    build: { assetsInlineLimit: (file: string) => (file.endsWith('.woff2') ? false : undefined) },
     resolve: {
       alias: {
         // Alias @ to the src directory
