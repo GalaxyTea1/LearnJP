@@ -8,6 +8,7 @@ import {
   Play,
   RotateCcw,
   Send,
+  Share2,
   Square,
   XCircle,
 } from 'lucide-react';
@@ -517,6 +518,23 @@ function ResultView({
 }) {
   const percent = Math.round((data.totalScore / Math.max(1, data.maxScore)) * 100);
   const byId = useMemo(() => new Map((data.results ?? []).map(r => [r.questionId, r])), [data]);
+  const [shareStatus, setShareStatus] = useState('');
+  const share = async () => {
+    const text = `Mình đạt ${percent}% (${data.totalScore}/${data.maxScore} câu) ở đề "${template.title}" trên LearnJP.`;
+    const url = `${window.location.origin}/tests`;
+    setShareStatus('');
+    try {
+      if (navigator.share) await navigator.share({ text, url });
+      else {
+        await navigator.clipboard.writeText(`${text} ${url}`);
+        setShareStatus('Đã sao chép, dán vào nơi bạn muốn chia sẻ.');
+      }
+    } catch (e) {
+      // Closing the share sheet is not an error.
+      if (!(e instanceof DOMException && e.name === 'AbortError'))
+        setShareStatus('Không chia sẻ được trên trình duyệt này.');
+    }
+  };
   let number = 0;
   return (
     <section className="max-w-4xl mx-auto px-6 py-10 flex flex-col gap-8">
@@ -569,6 +587,15 @@ function ResultView({
         >
           <RotateCcw size={14} /> Làm lại đề này
         </button>
+        <button
+          onClick={share}
+          className="min-h-11 px-5 border border-border text-sm flex items-center gap-2 enabled:hover:bg-muted enabled:hover:border-foreground/40"
+        >
+          <Share2 size={14} /> Chia sẻ kết quả
+        </button>
+        <p className="w-full text-xs text-muted-foreground" role="status">
+          {shareStatus}
+        </p>
       </div>
       {template.sections.map(s => (
         <div key={s.id} className="flex flex-col gap-5">
