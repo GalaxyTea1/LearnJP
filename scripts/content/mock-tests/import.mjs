@@ -1,6 +1,8 @@
 // Mock tests import: node scripts/content/mock-tests/import.mjs local|staging|production [--apply|--publish]
-// Default: dry run (writes SQL only). --apply: insert the six tests unpublished. --publish: publish them and
-// update the N4/N3 level descriptions. IDs 50001–50999 in test_templates/test_sections/test_questions.
+// Default: dry run (writes SQL only). --apply: insert the tests that are not in the database yet, unpublished;
+// rows already there must match the package. --publish: publish every test and update the level descriptions.
+// IDs 50001–50999 in test_templates/test_sections/test_questions. New tests are appended to the package, so
+// the IDs of tests already live never change.
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -26,12 +28,14 @@ const tables = Object.keys(rows),
   inRange = `id BETWEEN ${firstId} AND ${lastId}`,
   outside = `id<${firstId} OR id>${lastId}`;
 const descriptions = {
+  N5: 'Đã mở N5-01 đến N5-12 và 3 đề thi thử.',
   N4: 'Đã mở N4-01 đến N4-14 và 3 đề thi thử. Bài 14 là bài tổng ôn có 50 mục từ lặp lại.',
   N3: 'Đã mở N3-01 đến N3-16 và 3 đề thi thử. Bài 16 là bài tổng ôn có 105 mục từ lặp lại.',
 };
 
 // The tests only use lessons that must already be live.
 for (const [level, n] of [
+  ['N5', 12],
   ['N4', 14],
   ['N3', 16],
 ])
@@ -46,18 +50,29 @@ for (const [level, n] of [
   );
 const before = {};
 for (const t of tables) before[t] = await one(`SELECT * FROM ${t} WHERE ${outside} ORDER BY id`);
+// Stored rows, with published tests compared as drafts: publishing only flips is_published.
+const stored = {},
+  asDraft = (t, r) => (t === 'test_templates' ? { ...r, is_published: 0 } : r);
+for (const t of tables) stored[t] = await one(`SELECT * FROM ${t} WHERE ${inRange} ORDER BY id`);
+for (const t of tables) {
+  const pkg = new Map(rows[t].map(r => [r.id, r]));
+  for (const r of stored[t])
+    assert.deepEqual(asDraft(t, r), pkg.get(r.id), `Stored row differs from the package: ${t} ${r.id}`);
+}
+const missing = Object.fromEntries(tables.map(t => [t, rows[t].filter(r => !stored[t].some(x => x.id === r.id))]));
 const queries = [];
 if (publish) {
-  for (const t of tables)
-    assert.deepEqual(await one(`SELECT * FROM ${t} WHERE ${inRange} ORDER BY id`), rows[t], `Draft changed: ${t}`);
+  for (const t of tables) assert.equal(missing[t].length, 0, `Import the drafts first: ${t}`);
   queries.push(`UPDATE test_templates SET is_published=1 WHERE ${inRange} AND is_published=0`);
   for (const [level, text] of Object.entries(descriptions))
     queries.push(`UPDATE jlpt_levels SET description=${literal(text)} WHERE level='${level}'`);
 } else {
+  assert.ok(
+    tables.some(t => missing[t].length),
+    'Every test in the package is already imported',
+  );
   for (const t of tables)
-    assert.equal((await one(`SELECT id FROM ${t} WHERE ${inRange}`)).length, 0, `Reserved IDs occupied: ${t}`);
-  for (const t of tables)
-    for (const r of rows[t])
+    for (const r of missing[t])
       queries.push(
         `INSERT INTO ${t} (${Object.keys(r).join(',')}) VALUES (${Object.values(r).map(literal).join(',')})`,
       );
@@ -70,6 +85,7 @@ if (!apply && !publish) {
       target,
       checksum: hash,
       counts: Object.fromEntries(tables.map(t => [t, rows[t].length])),
+      toInsert: Object.fromEntries(tables.map(t => [t, missing[t].length])),
     }),
   );
   await db.close();
@@ -84,7 +100,12 @@ for (const t of tables) {
     before[t],
     `Existing rows changed: ${t}`,
   );
-  const expected = publish && t === 'test_templates' ? rows[t].map(r => ({ ...r, is_published: 1 })) : rows[t];
+  // Tests already stored keep their state; new ones are drafts, and --publish publishes all of them.
+  const kept = new Map(stored[t].map(r => [r.id, r]));
+  const expected =
+    publish && t === 'test_templates'
+      ? rows[t].map(r => ({ ...r, is_published: 1 }))
+      : rows[t].map(r => kept.get(r.id) ?? r);
   assert.deepEqual(await one(`SELECT * FROM ${t} WHERE ${inRange} ORDER BY id`), expected, `Import mismatch: ${t}`);
 }
 assert.deepEqual(await one('PRAGMA foreign_key_check'), []);
