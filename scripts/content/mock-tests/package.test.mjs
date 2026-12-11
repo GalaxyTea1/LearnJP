@@ -1,19 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { getPlatformProxy } from 'wrangler';
-import { mockTestsPackage, firstId, lastId } from './package.mjs';
-import { mocks } from '../../../content/tests/mock-tests.mjs';
+import { mockTestsPackage, firstId, lastId, mocks } from './package.mjs';
 import { migrate, fixtures, load } from '../../test/learning-fixture.mjs';
 
-test('mock tests: structure, answer keys and the start/submit/review flow for N4 and N3', async () => {
+test('mock tests: structure, answer keys and the start/submit/review flow for N4, N3 and N5', async () => {
   const p = await mockTestsPackage();
-  // Three tests per level, four JLPT-style sections each.
+  // Three tests per level, four JLPT-style sections each. N5 comes last so the N4 and N3 rows keep their IDs.
   assert.deepEqual(
     p.test_templates.map(t => t.level),
-    ['N4', 'N4', 'N4', 'N3', 'N3', 'N3'],
+    ['N4', 'N4', 'N4', 'N3', 'N3', 'N3', 'N5', 'N5', 'N5'],
   );
-  assert.equal(p.test_sections.length, 24);
-  assert.equal(p.test_questions.length, 204);
+  assert.equal(p.test_sections.length, 36);
+  assert.equal(p.test_questions.length, 306);
   for (const t of [...p.test_templates, ...p.test_sections, ...p.test_questions])
     assert.ok(t.id >= firstId && t.id <= lastId);
   for (const t of p.test_templates) {
@@ -42,7 +41,7 @@ test('mock tests: structure, answer keys and the start/submit/review flow for N4
   for (const q of p.test_questions) positions[q.correct_answer]++;
   assert.ok(Math.max(...positions) - Math.min(...positions) <= 4);
   // Generated vocabulary questions never repeat a word across tests of the same level.
-  for (const level of ['N4', 'N3']) {
+  for (const level of ['N5', 'N4', 'N3']) {
     const ids = new Set(
       p.test_sections
         .filter(
@@ -94,6 +93,11 @@ test('mock tests: structure, answer keys and the start/submit/review flow for N4
     await db.prepare(`UPDATE test_templates SET is_published=1 WHERE id BETWEEN ${firstId} AND ${lastId}`).run();
     assert.equal((await content.templates(new URLSearchParams({ level: 'N4' }))).length, 3);
     assert.equal((await content.templates(new URLSearchParams({ level: 'N3' }))).length, 3);
+    // The shared fixture adds one N5 test of its own (ID 1).
+    assert.equal(
+      (await content.templates(new URLSearchParams({ level: 'N5' }))).filter(t => t.id >= firstId).length,
+      3,
+    );
     for (const t of p.test_templates) {
       const full = await content.templates(new URLSearchParams(), t.id);
       const questions = full.sections.flatMap(s => s.questions);
@@ -116,7 +120,7 @@ test('mock tests: structure, answer keys and the start/submit/review flow for N4
       assert.ok(result.results.every(r => r.explanation));
       assert.deepEqual(await assess.submitTest(attempt.id, { answers }), result);
     }
-    assert.equal((await assess.tests()).filter(a => a.status === 'COMPLETED').length, 6);
+    assert.equal((await assess.tests()).filter(a => a.status === 'COMPLETED').length, 9);
   } finally {
     await proxy.dispose();
   }

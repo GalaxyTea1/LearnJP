@@ -1,16 +1,50 @@
-// Mock tests (3 × N4, 3 × N3) as D1 rows in the reserved block 50001–50999.
+// Mock tests (3 × N4, 3 × N3, 3 × N5) as D1 rows in the reserved block 50001–50999.
 // Vocabulary/Kanji questions are generated from published lesson vocabulary; grammar, reading and listening
 // come from content/tests/mock-tests.mjs. Templates start unpublished (is_published=0).
 import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mocks } from '../../../content/tests/mock-tests.mjs';
+import { mocks as n4n3Mocks } from '../../../content/tests/mock-tests.mjs';
+import { n5Mocks } from '../../../content/tests/mock-tests-n5.mjs';
 import { encodeRow } from '../lib/encode-row.mjs';
 
 export const firstId = 50001,
   lastId = 50999;
+// N5 comes last, so the N4 and N3 tests already in production keep their row IDs.
+export const mocks = [...n4n3Mocks, ...n5Mocks];
+// Minutes for vocabulary, grammar, reading and listening.
+const sectionMinutes = { N5: [10, 15, 15, 10], N4: [15, 15, 20, 10], N3: [20, 20, 25, 10] };
 const pad = n => String(n).padStart(2, '0');
+// N5 was imported from the old database: the reviewed rows are in candidate.json and the Vietnamese
+// text, keyed by row ID, in content/n5/vi-XX.mjs. Only the 12 published lessons count.
+async function n5Vocab() {
+  const candidate = JSON.parse(
+    await readFile(new URL('../../../content/n5/review/candidate.json', import.meta.url), 'utf8'),
+  );
+  const vi = {};
+  for (let u = 1; u <= 12; u++)
+    Object.assign(vi, (await import(`../../../content/n5/vi-${pad(u)}.mjs`)).default.vocabulary);
+  const published = new Set(candidate.learning_modules.filter(m => m.contentStatus === 'PUBLISHED').map(m => m.id));
+  return (
+    candidate.vocabulary
+      .filter(v => published.has(v.moduleId) && vi[v.id]?.[1])
+      // Readings such as "ふん/ぷん" cannot be a single answer.
+      .filter(v => /^[ぁ-ゖー]+$/.test(v.hiragana))
+      // Some words appear in more than one lesson; keep the first, so no question offers one word twice.
+      .filter((v, i, all) => all.findIndex(w => w.japanese === v.japanese) === i)
+      .map(v => ({
+        japanese: v.japanese,
+        reading: v.hiragana,
+        meaning: vi[v.id][0],
+        type: v.type,
+        exampleJp: v.exampleJp,
+        exampleVi: vi[v.id][1],
+        unit: v.lesson,
+      }))
+  );
+}
 async function lessonVocab(level) {
+  if (level === 'N5') return n5Vocab();
   const units = level === 'N4' ? 13 : 15,
     dir = level === 'N4' ? 'n4' : 'n3',
     rows = [];
@@ -138,7 +172,7 @@ export async function mockTestsPackage() {
     rows[table].push(encodeRow(row, columns[table]));
     return row.id;
   };
-  const pools = { N4: await lessonVocab('N4'), N3: await lessonVocab('N3') };
+  const pools = { N5: await lessonVocab('N5'), N4: await lessonVocab('N4'), N3: await lessonVocab('N3') };
   let rotation = 0;
   const choices = q => {
     const [questionText, correct, ...rest] = q;
@@ -155,24 +189,25 @@ export async function mockTestsPackage() {
   };
   for (const m of mocks) {
     const vocabulary = vocabularySection(pools[m.level], m.number - 1);
+    const minutes = sectionMinutes[m.level];
     const sections = [
       [
         'VOCABULARY',
         '文字・語彙 — Từ vựng và Hán tự',
-        m.level === 'N4' ? 15 : 20,
+        minutes[0],
         vocabulary.map(q => ({ q, type: 'MULTIPLE_CHOICE' })),
       ],
-      ['GRAMMAR', '文法 — Ngữ pháp', m.level === 'N4' ? 15 : 20, m.grammar.map(q => ({ q, type: 'FILL_BLANK' }))],
+      ['GRAMMAR', '文法 — Ngữ pháp', minutes[1], m.grammar.map(q => ({ q, type: 'FILL_BLANK' }))],
       [
         'READING',
         '読解 — Đọc hiểu',
-        m.level === 'N4' ? 20 : 25,
+        minutes[2],
         m.reading.flatMap(r => r.questions.map(q => ({ q, type: 'READING_COMP', passage: r.passage }))),
       ],
       [
         'LISTENING',
         '聴解 — Nghe hiểu',
-        10,
+        minutes[3],
         m.listening.flatMap(l => l.questions.map(q => ({ q, type: 'LISTENING_COMP', passage: l.script }))),
       ],
     ];

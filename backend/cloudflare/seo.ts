@@ -30,7 +30,7 @@ const STATIC: Record<string, Omit<Page, 'path'>> = {
       'Học 50 bài theo phạm vi ngữ pháp của giáo trình Minna no Nihongo sơ cấp 1 (N5) và sơ cấp 2 (N4): từ vựng, ngữ pháp giải thích tiếng Việt, hội thoại, luyện nghe và bài tập.',
   },
   '/tests': {
-    title: 'Đề thi thử JLPT N4, N3 có giải thích — LearnJP',
+    title: 'Đề thi thử JLPT N5, N4, N3 có giải thích — LearnJP',
     description:
       'Làm đề thi thử JLPT miễn phí theo đúng bốn phần: từ vựng, ngữ pháp, đọc hiểu, nghe hiểu. Bấm giờ, chấm điểm và xem giải thích từng câu.',
   },

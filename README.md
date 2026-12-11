@@ -9,7 +9,7 @@ free tier.
 
 - 62 lessons (N5: 12, N4: 14, N3: 16, N2: 20) with vocabulary, kanji, grammar, dialogues, listening,
   reading, writing practice and a quiz at the end of every lesson
-- Timed mock tests for N4 and N3 in the four-section JLPT format, with explanations after
+- Timed mock tests for N5, N4 and N3 in the four-section JLPT format, with explanations after
   submission
 - Learn without an account; sign in with email or Google to sync progress across devices
 - Admin tools for editing and publishing lessons
