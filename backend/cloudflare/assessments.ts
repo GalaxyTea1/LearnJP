@@ -30,6 +30,17 @@ function validateAnswers(answers: Row[], questions: Row[], choiceKey: string) {
   }
   return submitted;
 }
+const testAnswers = z
+  .object({ answers: z.array(z.object({ questionId: id, selectedAnswer: choice }).strict()).max(1000) })
+  .strict();
+const testResults = (questions: Row[], submitted: Map<number, number>) =>
+  questions.map(q => ({
+    questionId: q.id,
+    selected: submitted.get(q.id) ?? null,
+    isCorrect: submitted.get(q.id) === q.correctAnswer,
+    correctAnswer: q.correctAnswer,
+    explanation: q.explanation ?? '',
+  }));
 
 export class Assessments extends LearningDB {
   constructor(
@@ -236,10 +247,7 @@ export class Assessments extends LearningDB {
     }
   }
   async submitTest(attemptId: number, input: unknown) {
-    const parsed = z
-      .object({ answers: z.array(z.object({ questionId: id, selectedAnswer: choice }).strict()).max(1000) })
-      .strict()
-      .safeParse(input);
+    const parsed = testAnswers.safeParse(input);
     if (!parsed.success) throw new HttpError(400, 'Invalid test answers');
     const answers = [...parsed.data.answers].sort((a, b) => a.questionId - b.questionId),
       hash = await digest(JSON.stringify(answers));
@@ -277,13 +285,7 @@ export class Assessments extends LearningDB {
     });
     // Answers and explanations are revealed only after the attempt is graded.
     const submitted = new Map(answers.map(a => [a.questionId, a.selectedAnswer]));
-    const results = questions.map(q => ({
-      questionId: q.id,
-      selected: submitted.get(q.id) ?? null,
-      isCorrect: submitted.get(q.id) === q.correctAnswer,
-      correctAnswer: q.correctAnswer,
-      explanation: q.explanation ?? '',
-    }));
+    const results = testResults(questions, submitted);
     const xpEarned = Math.min(150, Math.round((totalScore / Math.max(1, saved.max_score)) * 150));
     const stamp = utcNow(),
       attempt = decode('user_test_attempts', {
@@ -337,6 +339,25 @@ export class Assessments extends LearningDB {
       }
       throw e;
     }
+  }
+  // Guests get the same marking, but nothing is stored and no XP is awarded.
+  async gradeTest(templateId: number, input: unknown) {
+    const parsed = testAnswers.safeParse(input);
+    if (!parsed.success) throw new HttpError(400, 'Invalid test answers');
+    const rows = await this.sql(
+      "SELECT q.* FROM test_questions q JOIN test_sections s ON s.id=q.section_id JOIN test_templates t ON t.id=s.template_id WHERE t.id=? AND t.is_published=1 AND t.level IN ('N5','N4','N3','N2','N1') ORDER BY q.id",
+      templateId,
+    ).all<Row>();
+    const questions = rows.results.map(r => decode('test_questions', r));
+    if (!questions.length) throw new HttpError(404, 'Published test template not found');
+    const submitted = validateAnswers(parsed.data.answers, questions, 'selectedAnswer');
+    let totalScore = 0,
+      maxScore = 0;
+    for (const q of questions) {
+      maxScore += q.points;
+      if (submitted.get(q.id) === q.correctAnswer) totalScore += q.points;
+    }
+    return { totalScore, maxScore, xpEarned: 0, results: testResults(questions, submitted) };
   }
   async tests(templateId?: number) {
     const result = await this.sql(

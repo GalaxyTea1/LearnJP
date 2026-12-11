@@ -63,6 +63,31 @@ test('workerd HTTP learning flow: progress, quiz retry, SRS, tests, XP, check-in
     return payload;
   };
   try {
+    // Without a token a test is graded but not stored, so XP below counts only the signed-in attempt.
+    const guest = (
+      await request('/tests/templates/1/grade', 'POST', { answers: [{ questionId: 1, selectedAnswer: 0 }] })
+    ).data;
+    assert.equal(guest.totalScore, 1);
+    assert.equal(guest.maxScore, 3);
+    assert.equal(guest.xpEarned, 0);
+    assert.deepEqual(
+      guest.results.map(r => [r.selected, r.isCorrect]),
+      [
+        [0, true],
+        [null, false],
+      ],
+    );
+    const status = async (path, headers) =>
+      (
+        await fetch(`http://${server.address}:${server.port}/api/v1${path}`, {
+          method: 'POST',
+          signal: AbortSignal.timeout(15000),
+          headers: { 'Content-Type': 'application/json', ...headers },
+          body: JSON.stringify({ answers: [] }),
+        })
+      ).status;
+    assert.equal(await status('/tests/templates/99/grade', { 'X-Requested-With': 'SumaryJP' }), 404);
+    assert.equal(await status('/tests/templates/1/grade', {}), 403);
     token = learnerToken;
     await request('/progress/module/1/study', 'PATCH', {
       completedTabs: ['grammar'],

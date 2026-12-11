@@ -530,7 +530,8 @@ export interface MockTestAttempt {
   status: string;
 }
 export interface MockTestResult {
-  attempt: MockTestAttempt;
+  /** Absent for guests: their attempt is graded but not stored. */
+  attempt?: MockTestAttempt;
   totalScore: number;
   maxScore: number;
   xpEarned: number;
@@ -558,6 +559,12 @@ export const testsApi = {
   },
   submit(attemptId: number, answers: Array<{ questionId: number; selectedAnswer: number }>) {
     return timedApiFetch<MockTestResult>(`/tests/attempts/${attemptId}/submit`, {
+      method: 'POST',
+      body: JSON.stringify({ answers }),
+    });
+  },
+  grade(templateId: number, answers: Array<{ questionId: number; selectedAnswer: number }>) {
+    return timedApiFetch<MockTestResult>(`/tests/templates/${templateId}/grade`, {
       method: 'POST',
       body: JSON.stringify({ answers }),
     });

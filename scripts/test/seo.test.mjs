@@ -75,6 +75,33 @@ test('static pages, private pages and unknown paths', async () => {
   assert.equal(unknown.noindex, true);
 });
 
+test('each Minna lesson is its own indexable page with structured data', async () => {
+  for (const n of [1, 26, 50]) {
+    const p = await page(`/minna?bai=${n}`);
+    assert.match(p.title, new RegExp(`^Minna no Nihongo bài ${n}: `));
+    assert.ok(p.description.length <= 160);
+    assert.equal(p.path, `/minna?bai=${n}`);
+    assert.match(p.body, /<h2>Từ vựng<\/h2>/);
+    assert.doesNotMatch(p.body, /\{[^}]*\|/, 'readings markup is removed');
+    const html = renderShell(shell, p, origin);
+    assert.ok(html.includes(`<link rel="canonical" href="${origin}/minna?bai=${n}" />`));
+    const data = JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1]);
+    assert.equal(data['@graph'][0].url, `${origin}/minna?bai=${n}`);
+  }
+  assert.match((await page('/minna')).body, /href="\/minna\?bai=25"/);
+  assert.match((await page('/minna?quyen=2')).body, /href="\/minna\?bai=26"/);
+  for (const bad of ['0', '51', '1abc']) assert.equal((await page(`/minna?bai=${bad}`)).status, 404);
+});
+
+test('structured data cannot close its script tag', () => {
+  const html = renderShell(
+    shell,
+    { title: 't', description: 'd', path: '/', jsonLd: [{ name: '</script><b>' }] },
+    origin,
+  );
+  assert.doesNotMatch(html, /<\/script><b>/);
+});
+
 test('text from the database is escaped', () => {
   const html = renderShell(
     shell,
@@ -107,6 +134,8 @@ test('the sitemap lists fixed pages and published lessons only', async () => {
   assert.match(xml, /<loc>https:\/\/learnjp.dev\/tests<\/loc>/);
   assert.match(xml, /moduleId=1<\/loc>/);
   assert.doesNotMatch(xml, /moduleId=3/);
+  assert.match(xml, /\/minna\?bai=50<\/loc>/);
+  assert.match(xml, /\/minna\?quyen=2<\/loc>/);
   assert.doesNotMatch(xml, /\/review/);
   assert.equal(await serveSitemap(new Request(origin + '/other.xml'), env, () => {}), null);
 });

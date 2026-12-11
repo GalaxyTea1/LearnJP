@@ -55,6 +55,7 @@ export async function handleLearning(request: Request, env: Env, user?: AuthUser
     [/^\/api\/v1\/quizzes\/submit$/, ['POST']],
     [/^\/api\/v1\/flashcards\/(due|new|stats)$/, ['GET']],
     [/^\/api\/v1\/flashcards\/review$/, ['POST']],
+    [/^\/api\/v1\/tests\/templates\/[^/]+\/grade$/, ['POST']],
     [/^\/api\/v1\/tests\/attempts$/, ['GET', 'POST']],
     [/^\/api\/v1\/tests\/attempts\/[^/]+\/submit$/, ['POST']],
     [
@@ -71,7 +72,7 @@ export async function handleLearning(request: Request, env: Env, user?: AuthUser
   const route = routes.find(([r]) => r.test(path));
   if (!route) return null;
   if (!route[1].includes(method)) throw new HttpError(405, 'Method not allowed');
-  const publicRoute = path.endsWith('/leaderboard');
+  const publicRoute = path.endsWith('/leaderboard') || path.endsWith('/grade');
   if (!publicRoute && !user) throw new HttpError(401, 'Authentication required');
   const learner = new Learner(env.DB, user?.id || 0),
     study = new Study(env.DB, user?.id || 0),
@@ -109,6 +110,8 @@ export async function handleLearning(request: Request, env: Env, user?: AuthUser
     else if (path.endsWith('/flashcards/due')) data = await srs.due(filter(itemTypes, p.get('itemType')), limit());
     else if (path.endsWith('/flashcards/new')) data = await srs.fresh(limit());
     else if (path.endsWith('/flashcards/stats')) data = await srs.stats();
+    else if ((match = path.match(/\/tests\/templates\/([^/]+)\/grade$/)))
+      data = await assess.gradeTest(positive(match[1]), input);
     else if ((match = path.match(/\/tests\/attempts\/([^/]+)\/submit$/)))
       data = await studied(assess.submitTest(positive(match[1]), input));
     else if (path.endsWith('/tests/attempts')) {
