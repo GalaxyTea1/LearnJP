@@ -1,4 +1,4 @@
-// Renders a share image (1200×630) for every published lesson and every Minna lesson, in the style of
+// Renders a share image (1200×630) for every published lesson, Minna lesson and mock test, in the style of
 // og-image.mjs, and lists them in backend/cloudflare/og-images.json so the Worker only points at images
 // that exist. Lessons without an image keep the generic og-image.png.
 //
@@ -94,10 +94,15 @@ const render = (name, data) =>
     .png({ palette: true, quality: 90, compressionLevel: 9 })
     .toFile(new URL(name, outDir).pathname.replace(/^\/([A-Za-z]:)/, '$1'));
 
-const response = await fetch(`${site}/api/v1/modules`, { headers: { Accept: 'application/json' } });
-if (!response.ok) throw new Error(`${site}/api/v1/modules answered ${response.status}`);
-const modules = (await response.json()).data;
-if (!Array.isArray(modules) || !modules.length) throw new Error('No published lessons');
+async function api(path) {
+  const response = await fetch(site + path, { headers: { Accept: 'application/json' } });
+  if (!response.ok) throw new Error(`${site}${path} answered ${response.status}`);
+  const { data } = await response.json();
+  if (!Array.isArray(data) || !data.length) throw new Error(`${site}${path} returned nothing`);
+  return data;
+}
+const modules = await api('/api/v1/modules');
+const tests = await api('/api/v1/tests/templates');
 
 await mkdir(outDir, { recursive: true });
 // Start clean so images of lessons that were removed do not linger.
@@ -111,6 +116,14 @@ for (const m of modules)
     footer: `${m._count.vocabulary} từ vựng · ${m._count.kanji} Hán tự · ${m._count.grammarPatterns} mẫu ngữ pháp`,
     stamp: m.level.level,
   });
+for (const t of tests)
+  await render(`test-${t.id}.png`, {
+    eyebrow: `THI THỬ JLPT · ${t.sections.length} PHẦN NHƯ ĐỀ THẬT`,
+    title: t.title.replace(/^Đề thi thử (\S+) — Số (\d+)$/, 'Đề thi thử $1 số $2'),
+    titleJp: '',
+    footer: `${t.totalQuestions} câu · ${t.durationMinutes} phút · chấm điểm, giải thích từng câu`,
+    stamp: t.level,
+  });
 for (const m of minnaLessons) {
   const book = minnaBooks[minnaBookOf(m.n)];
   await render(`minna-${m.n}.png`, {
@@ -122,6 +135,9 @@ for (const m of minnaLessons) {
   });
 }
 
-const list = { lessons: modules.map(m => m.id).sort((a, b) => a - b), minna: minnaLessons.map(m => m.n) };
+const ids = rows => rows.map(r => r.id).sort((a, b) => a - b);
+const list = { lessons: ids(modules), minna: minnaLessons.map(m => m.n), tests: ids(tests) };
 await writeFile(manifest, JSON.stringify(list) + '\n');
-console.log(`${list.lessons.length} lesson and ${list.minna.length} Minna images from ${site}`);
+console.log(
+  `${list.lessons.length} lesson, ${list.minna.length} Minna and ${list.tests.length} test images from ${site}`,
+);

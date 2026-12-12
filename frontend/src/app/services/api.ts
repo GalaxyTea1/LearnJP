@@ -332,6 +332,16 @@ export const contentApi = {
   async getLevels() {
     return apiFetch('/levels');
   },
+  /** Every published grammar pattern or kanji once, in course order. */
+  async getReference(kind: 'grammar' | 'kanji') {
+    return apiFetch(`/reference/${kind}`);
+  },
+  async getGrammarById(id: number) {
+    return apiFetch(`/grammar/${id}`);
+  },
+  async getKanjiById(id: number) {
+    return apiFetch(`/kanji/${id}`);
+  },
 
   async getLevelByCode(levelCode: string) {
     return apiFetch(`/levels/${levelCode}`);

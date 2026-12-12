@@ -13,7 +13,8 @@ const bundle = await build({
 });
 const mod = { exports: {} };
 new Function('require', 'module', 'exports', bundle.outputFiles[0].text)(require, mod, mod.exports);
-const { pageFromUrl, moduleFromUrl, navigateUrl, openStudyModule, subscribeNavigation, pathFor } = mod.exports;
+const { pageFromUrl, moduleFromUrl, testFromUrl, navigateUrl, openStudyModule, subscribeNavigation, pathFor } =
+  mod.exports;
 test('home lives at the site root and /home still resolves to it', () => {
   assert.equal(pathFor('home'), '/');
   assert.equal(pathFor('learning'), '/learning');
@@ -70,4 +71,12 @@ test('Roadmap clears lesson query; Back/Forward restore URL; repeated navigation
   window.dispatchEvent(new Event('hashchange'));
   assert.equal(notifications, 4);
   delete global.window;
+});
+
+test('a shared test link names one test on the tests page only', () => {
+  assert.equal(testFromUrl('https://test/tests?de=50007'), 50007);
+  assert.equal(testFromUrl('https://test/tests'), null);
+  assert.equal(testFromUrl('https://test/learning?de=50007'), null);
+  for (const value of ['0', '-1', '5abc', '1.5', '12345678901'])
+    assert.equal(testFromUrl('https://test/tests?de=' + value), null);
 });

@@ -16,6 +16,7 @@ import { ApiError, testsApi, type MockTestAttempt, type MockTestResult, type Moc
 import { browserStorage } from '../services/browserStorage';
 import { useAuth } from '../components/auth/AuthProvider';
 import { JLPT_LEVELS } from '../services/courseSummary';
+import { testFromUrl, useBrowserUrl } from '../services/navigation';
 import { useJapaneseSpeech } from './study/useJapaneseSpeech';
 
 type Answers = Record<number, number>;
@@ -72,7 +73,14 @@ export default function TestsPage() {
   const saved = user ? readSaved(user.id) : null;
   // Level tabs follow the published tests; the easiest level is selected first.
   const levels = JLPT_LEVELS.filter(l => templates?.some(t => t.level === l));
-  const level = chosen ?? levels[0] ?? '';
+  // A shared link (/tests?de=N) opens on that test, shown first and marked.
+  const sharedId = testFromUrl(useBrowserUrl());
+  const shared = sharedId === null ? undefined : templates?.find(t => t.id === sharedId);
+  const level = chosen ?? shared?.level ?? levels[0] ?? '';
+  useEffect(() => {
+    // Match the title the server renders for this link.
+    if (shared) document.title = `${shared.title}: làm miễn phí, có giải thích | LearnJP`;
+  }, [shared]);
 
   useEffect(() => {
     let active = true;
@@ -157,7 +165,9 @@ export default function TestsPage() {
       />
     );
 
-  const shown = (templates ?? []).filter(t => t.level === level);
+  const shown = (templates ?? [])
+    .filter(t => t.level === level)
+    .sort((a, b) => Number(b.id === sharedId) - Number(a.id === sharedId));
   const resumable = saved && history.some(h => h.id === saved.attemptId && h.status === 'IN_PROGRESS') ? saved : null;
   return (
     <section className="max-w-5xl mx-auto px-6 py-10 flex flex-col gap-8">
@@ -212,6 +222,11 @@ export default function TestsPage() {
           {error}
         </p>
       )}
+      {templates && sharedId !== null && !shared && (
+        <p className="text-sm text-muted-foreground" role="status">
+          Không tìm thấy đề trong link được chia sẻ. Bạn có thể chọn một đề khác bên dưới.
+        </p>
+      )}
       {listError ? (
         <p className="text-sm text-rose-700">{listError}</p>
       ) : !templates ? (
@@ -233,9 +248,10 @@ export default function TestsPage() {
             return (
               <article
                 key={t.id}
-                className="border border-border p-5 flex flex-col md:flex-row gap-5 md:items-center justify-between"
+                className={`border p-5 flex flex-col md:flex-row gap-5 md:items-center justify-between ${t.id === sharedId ? 'border-accent bg-accent/5' : 'border-border'}`}
               >
                 <div className="flex flex-col gap-2 min-w-0">
+                  {t.id === sharedId && <p className="text-xs font-semibold text-accent">Đề được chia sẻ với bạn</p>}
                   <h2 className="text-lg font-semibold">{t.title}</h2>
                   <p className="text-sm text-muted-foreground leading-relaxed">{t.description}</p>
                   <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
@@ -535,7 +551,7 @@ function ResultView({
   const [shareStatus, setShareStatus] = useState('');
   const share = async () => {
     const text = `Mình đạt ${percent}% (${data.totalScore}/${data.maxScore} câu) ở đề "${template.title}" trên LearnJP.`;
-    const url = `${window.location.origin}/tests`;
+    const url = `${window.location.origin}/tests?de=${template.id}`;
     setShareStatus('');
     try {
       if (navigator.share) await navigator.share({ text, url });

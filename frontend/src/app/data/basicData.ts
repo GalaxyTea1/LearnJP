@@ -601,6 +601,8 @@ type Page =
   | 'writing'
   | 'admin'
   | 'about'
-  | 'privacy';
+  | 'privacy'
+  | 'ngu-phap'
+  | 'kanji';
 export { hiraganaDetails, hiragana, katakana };
 export type { Page };

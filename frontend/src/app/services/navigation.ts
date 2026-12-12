@@ -14,6 +14,8 @@ const pages: Page[] = [
   'admin',
   'about',
   'privacy',
+  'ngu-phap',
+  'kanji',
 ];
 const currentUrl = () => window.location.href;
 // The home page lives at the site root; every other page at /<page>.
@@ -52,6 +54,13 @@ export function minnaLessonFromUrl(href: string): number | null {
   if (!/^[1-9]\d?$/.test(value)) return null;
   const lesson = Number(value);
   return lesson <= 50 ? lesson : null;
+}
+/** Mock test id from a shared link, /tests?de=N. */
+export function testFromUrl(href: string): number | null {
+  if (pageFromUrl(href) !== 'tests') return null;
+  const value = new URL(href).searchParams.get('de') || '';
+  if (!/^[1-9]\d{0,9}$/.test(value)) return null;
+  return Number(value);
 }
 /** Which Minna book the lesson list shows: /minna?quyen=2 is Shokyu II. */
 export function minnaBookFromUrl(href: string): 1 | 2 {
