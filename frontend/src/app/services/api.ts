@@ -554,6 +554,19 @@ export interface MockTestResult {
   }>;
 }
 
+// Daily study reminders over Web Push; the server answers 404 while they are not set up.
+export const pushApi = {
+  key() {
+    return apiFetch<{ publicKey: string }>('/push/key');
+  },
+  subscribe(endpoint: string, hourUtc: number) {
+    return apiFetch('/push/subscribe', { method: 'POST', body: JSON.stringify({ endpoint, hourUtc }) });
+  },
+  unsubscribe(endpoint: string) {
+    return apiFetch('/push/unsubscribe', { method: 'POST', body: JSON.stringify({ endpoint }) });
+  },
+};
+
 export const testsApi = {
   list(level?: string) {
     return timedApiFetch<MockTestTemplate[]>(`/tests/templates${level ? `?level=${encodeURIComponent(level)}` : ''}`);

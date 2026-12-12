@@ -41,6 +41,32 @@ self.addEventListener('message', event => {
   if (event.data?.type === 'clear-user-data') event.waitUntil(caches.delete(API_CACHE));
 });
 
+// Daily study reminder. The push has no payload (backend/cloudflare/push.ts), so the text is fixed.
+self.addEventListener('push', event => {
+  event.waitUntil(
+    self.registration.showNotification('Đến giờ học tiếng Nhật rồi', {
+      body: 'Ôn lại thẻ hôm nay hoặc học tiếp bài đang dở. Chỉ cần 10 phút.',
+      icon: '/icon-192.png',
+      badge: '/icon-192.png',
+      tag: 'daily-reminder',
+      lang: 'vi',
+      data: { url: '/review' },
+    }),
+  );
+});
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const url = new URL(event.notification.data?.url || '/', self.location.origin).href;
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(windows => {
+      const open = windows.find(w => new URL(w.url).origin === self.location.origin);
+      if (open) return open.focus().then(w => w?.navigate?.(url) ?? w);
+      return self.clients.openWindow(url);
+    }),
+  );
+});
+
 self.addEventListener('fetch', event => {
   const request = event.request;
   if (request.method !== 'GET') return;

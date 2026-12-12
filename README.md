@@ -12,6 +12,7 @@ free tier.
 - Timed mock tests for N5, N4 and N3 in the four-section JLPT format, with explanations after
   submission
 - Learn without an account; sign in with email or Google to sync progress across devices
+- A page for every grammar pattern and kanji, and optional daily study reminders over Web Push
 - Admin tools for editing and publishing lessons
 
 ## Screenshots
