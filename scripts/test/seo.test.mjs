@@ -93,6 +93,27 @@ test('each Minna lesson is its own indexable page with structured data', async (
   for (const bad of ['0', '51', '1abc']) assert.equal((await page(`/minna?bai=${bad}`)).status, 404);
 });
 
+test('lessons with a share image use it and the others keep the generic one', async () => {
+  const ogImage = html => html.match(/<meta property="og:image" content="([^"]*)"/)[1];
+  const minna = renderShell(shell, await page('/minna?bai=26'), origin);
+  assert.equal(ogImage(minna), `${origin}/og/minna-26.png`);
+  // The fixture lesson has no image of its own.
+  assert.equal(
+    ogImage(renderShell(shell, await page('/learning?moduleId=1'), origin)),
+    'https://learnjp.dev/og-image.png',
+  );
+  assert.equal(ogImage(renderShell(shell, await page('/tests'), origin)), 'https://learnjp.dev/og-image.png');
+
+  const list = JSON.parse(await readFile(new URL('../../backend/cloudflare/og-images.json', import.meta.url), 'utf8'));
+  const files = [...list.lessons.map(id => `lesson-${id}`), ...list.minna.map(n => `minna-${n}`)];
+  assert.equal(list.minna.length, 50);
+  for (const name of files) {
+    const png = await readFile(new URL(`../../frontend/public/og/${name}.png`, import.meta.url));
+    assert.equal(png.readUInt32BE(16), 1200, `${name}.png width`);
+    assert.equal(png.readUInt32BE(20), 630, `${name}.png height`);
+  }
+});
+
 test('structured data cannot close its script tag', () => {
   const html = renderShell(
     shell,

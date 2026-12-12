@@ -9,6 +9,8 @@ import hanVietTable from '../../frontend/src/app/data/hanViet.json';
 import { loadMinnaLesson, minnaBookOf, minnaBooks, minnaLessons } from '../../frontend/src/app/data/minna';
 import type { MinnaBook } from '../../frontend/src/app/data/minna';
 import { plainText } from '../../frontend/src/app/data/minna/text';
+// Lessons that have a share image in frontend/public/og (written by scripts/tools/og-lessons.mjs).
+import ogImages from './og-images.json';
 
 const SITE = 'LearnJP';
 const DEFAULT_TITLE = 'LearnJP — Học tiếng Nhật theo lộ trình JLPT';
@@ -21,7 +23,12 @@ interface Page {
   noindex?: boolean;
   status?: number;
   jsonLd?: object[];
+  /** Share image path; the generic og-image.png when absent. */
+  image?: string;
 }
+
+const lessonImage = (id: number) => (ogImages.lessons.includes(id) ? `/og/lesson-${id}.png` : undefined);
+const minnaImage = (n: number) => (ogImages.minna.includes(n) ? `/og/minna-${n}.png` : undefined);
 
 const STATIC: Record<string, Omit<Page, 'path'>> = {
   '/minna': {
@@ -218,6 +225,7 @@ async function minnaLessonPage(n: number): Promise<Page | null> {
     title: `${name} — Từ vựng, ngữ pháp | ${SITE}`,
     description,
     path,
+    image: minnaImage(n),
     body: [
       `<p><a href="${minnaBookPath(book)}">Minna no Nihongo ${label}</a> › Bài ${n}</p>`,
       `<h1>${escape(name)}</h1>`,
@@ -252,6 +260,7 @@ export async function describePage(url: URL, content: Content): Promise<Page> {
           title: `${lesson.level?.level} Bài ${lesson.unitNumber}: ${lesson.title} — Từ vựng, ngữ pháp | ${SITE}`,
           description: lessonDescription(lesson),
           path: lessonPath(lesson.id),
+          image: lessonImage(lesson.id),
           body: lessonBody(lesson),
           jsonLd: [
             learningResource(
@@ -308,6 +317,7 @@ export function renderShell(shell: string, page: Page, origin: string) {
     meta(/(<meta\s+property="og:title"\s+content=")[^"]*(")/, title),
     meta(/(<meta\s+property="og:url"\s+content=")[^"]*(")/, escape(canonical)),
     meta(/(<meta\s+property="og:image:alt"\s+content=")[^"]*(")/, title),
+    ...(page.image ? [meta(/(<meta\s+property="og:image"\s+content=")[^"]*(")/, escape(origin + page.image))] : []),
     ...(page.description
       ? [
           meta(/(<meta\s+name="description"\s+content=")[^"]*(")/, description),
