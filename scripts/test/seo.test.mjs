@@ -93,6 +93,86 @@ test('each Minna lesson is its own indexable page with structured data', async (
   for (const bad of ['0', '51', '1abc']) assert.equal((await page(`/minna?bai=${bad}`)).status, 404);
 });
 
+test('lessons with a share image use it and the others keep the generic one', async () => {
+  const ogImage = html => html.match(/<meta property="og:image" content="([^"]*)"/)[1];
+  const minna = renderShell(shell, await page('/minna?bai=26'), origin);
+  assert.equal(ogImage(minna), `${origin}/og/minna-26.png`);
+  // The fixture lesson has no image of its own.
+  assert.equal(
+    ogImage(renderShell(shell, await page('/learning?moduleId=1'), origin)),
+    'https://learnjp.dev/og-image.png',
+  );
+  assert.equal(ogImage(renderShell(shell, await page('/tests'), origin)), 'https://learnjp.dev/og-image.png');
+
+  const list = JSON.parse(await readFile(new URL('../../backend/cloudflare/og-images.json', import.meta.url), 'utf8'));
+  const files = [...list.lessons.map(id => `lesson-${id}`), ...list.minna.map(n => `minna-${n}`)];
+  assert.equal(list.minna.length, 50);
+  files.push(...list.tests.map(id => `test-${id}`));
+  for (const name of files) {
+    const png = await readFile(new URL(`../../frontend/public/og/${name}.png`, import.meta.url));
+    assert.equal(png.readUInt32BE(16), 1200, `${name}.png width`);
+    assert.equal(png.readUInt32BE(20), 630, `${name}.png height`);
+  }
+});
+
+test('a shared test link has its own page; unknown tests are not indexed', async () => {
+  const p = await page('/tests?de=1');
+  assert.match(p.title, /^Fixture: làm miễn phí, có giải thích/);
+  assert.match(p.description, /^Fixture: 2 câu, 10 phút/);
+  assert.equal(p.path, '/tests?de=1');
+  assert.match(p.body, /<h1>Fixture<\/h1>/);
+  const html = renderShell(shell, p, origin);
+  assert.ok(html.includes(`<link rel="canonical" href="${origin}/tests?de=1" />`));
+  for (const bad of ['99', '0', 'abc']) {
+    const missing = await page(`/tests?de=${bad}`);
+    assert.equal(missing.status, 404);
+    assert.ok(missing.noindex);
+  }
+});
+
+test('every grammar pattern and kanji has a page; repeats point at the lesson that teaches it first', async () => {
+  await db.batch([
+    db.prepare(
+      "INSERT INTO grammar_patterns(id,module_id,pattern,meaning,explanation,level) VALUES (1,1,'A は B です','A là B','Câu khẳng định.','N5'),(2,2,'A は B です','A là B','Ôn lại.','N5'),(3,1,'～やすい／～にくい','Dễ làm / khó làm','Tính dễ hay khó.','N5'),(4,3,'Bản nháp','nháp','Chưa xuất bản.','N5')",
+    ),
+    db.prepare(
+      "INSERT INTO grammar_examples(grammar_pattern_id,japanese,romaji,english,sort_order) VALUES (1,'私は学生です。','watashi wa gakusei desu.','Tôi là sinh viên.',1)",
+    ),
+    db.prepare(
+      "INSERT INTO kanji(id,module_id,character,meaning,onyomi,kunyomi,level,stroke_count) VALUES (1,1,'日','NHẬT — mặt trời, ngày','ニチ','ひ','N5',4),(2,2,'考','consider / suy xét','コウ','かんがえる','N5',6),(3,3,'草','nháp','ソウ','くさ','N5',9)",
+    ),
+  ]);
+  const grammar = await page('/ngu-phap?mau=1');
+  assert.match(grammar.title, /^Ngữ pháp A は B です \(N5\): A là B — /);
+  assert.match(grammar.body, /私は学生です。/);
+  assert.match(grammar.body, /href="\/learning\?moduleId=1"/);
+  // The review copy shows the first lesson and names it as the canonical page.
+  const repeat = await page('/ngu-phap?mau=2');
+  assert.equal(repeat.path, '/ngu-phap?mau=1');
+  assert.match(repeat.body, /Câu khẳng định/);
+  assert.match((await page('/ngu-phap?mau=3')).title, /Dễ làm \/ khó làm/, 'Vietnamese alternatives stay whole');
+
+  const kanji = await page('/kanji?chu=' + encodeURIComponent('考'));
+  assert.match(kanji.title, /^Kanji 考 \(KHẢO\): suy xét — /);
+  assert.equal(kanji.path, '/kanji?chu=%E8%80%83');
+  assert.match((await page('/kanji?chu=日')).title, /^Kanji 日 \(NHẬT\): mặt trời, ngày/);
+
+  const list = await page('/ngu-phap');
+  assert.match(list.body, /href="\/ngu-phap\?mau=1"/);
+  assert.doesNotMatch(list.body, /mau=2"|mau=4"|Bản nháp/, 'repeats and drafts are not listed');
+  assert.match((await page('/kanji')).body, /href="\/kanji\?chu=%E6%97%A5"/);
+  for (const bad of ['/ngu-phap?mau=4', '/ngu-phap?mau=x', '/kanji?chu=草', '/kanji?chu=xy', '/ngu-phap?cap=N9'])
+    assert.equal((await page(bad)).status, 404, bad);
+
+  const env = { DB: db, QUIZ_REVISION_SECRET: 'x', FRONTEND_URL: origin };
+  const xml = await (await serveSitemap(new Request(origin + '/sitemap.xml'), env, () => {})).text();
+  assert.match(xml, /\/ngu-phap<\/loc>/);
+  assert.match(xml, /\/ngu-phap\?mau=1<\/loc>/);
+  assert.doesNotMatch(xml, /mau=2</);
+  assert.match(xml, /\/kanji\?chu=%E8%80%83<\/loc>/);
+  assert.doesNotMatch(xml, /chu=%E8%8D%89/, 'draft kanji are left out');
+});
+
 test('structured data cannot close its script tag', () => {
   const html = renderShell(
     shell,
@@ -123,6 +203,8 @@ test('Han-Viet readings cover every kanji of a word and skip kana', () => {
 test('meanings show their Vietnamese half', () => {
   assert.equal(vietnamese('move house / chuyển nhà'), 'chuyển nhà');
   assert.equal(vietnamese('chào buổi sáng'), 'chào buổi sáng');
+  assert.equal(vietnamese('Dễ làm / khó làm'), 'Dễ làm / khó làm', 'Vietnamese alternatives stay whole');
+  assert.equal(vietnamese('N2 của N1 / N2 thuộc về N1'), 'N2 của N1 / N2 thuộc về N1');
   assert.equal(vietnamese(null), '');
 });
 
@@ -136,6 +218,7 @@ test('the sitemap lists fixed pages and published lessons only', async () => {
   assert.doesNotMatch(xml, /moduleId=3/);
   assert.match(xml, /\/minna\?bai=50<\/loc>/);
   assert.match(xml, /\/minna\?quyen=2<\/loc>/);
+  assert.match(xml, /\/tests\?de=1<\/loc>/);
   assert.doesNotMatch(xml, /\/review/);
   assert.equal(await serveSitemap(new Request(origin + '/other.xml'), env, () => {}), null);
 });

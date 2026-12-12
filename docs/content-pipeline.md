@@ -67,6 +67,16 @@ N5 was first imported with English meanings. `scripts/content/n5/apply-vietnames
 applies the Vietnamese text in `content/n5/vi-01.mjs` … `vi-12.mjs` (keyed by row ID), refreshes
 the search index for changed rows and refuses to run if learner-facing English would remain.
 
+## Share images
+
+Each published lesson and each Minna lesson has its own share image in `frontend/public/og/`, listed in `backend/cloudflare/og-images.json`. Lessons not in that list use the generic `og-image.png`. After publishing or renaming lessons, deploy, then render the images again from the live site and commit them:
+
+```sh
+node --experimental-strip-types scripts/tools/og-lessons.mjs
+```
+
+The script uses fonts installed on the machine (Segoe UI, Noto Sans JP, Noto Serif JP), so run it on Windows with the Noto fonts installed.
+
 ## Lesson audio
 
 Dialogue lines and listening passages are read aloud by pre-recorded Azure neural voices instead

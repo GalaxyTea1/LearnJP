@@ -3,6 +3,7 @@ import { ArrowRight, Flame, Loader2, RotateCcw, Volume2 } from 'lucide-react';
 import { useAuth } from '../components/auth/AuthProvider';
 import { reviewApi, type ReviewStats } from '../services/api';
 import { navigateUrl } from '../services/navigation';
+import { ReminderCard } from '../components/ReminderCard';
 import { speak } from '../utils/helpers';
 import { answerCard, buildQueue, cardFace, GRADES, NEW_CARDS_PER_ROUND, type QueuedCard } from './review/reviewSession';
 
@@ -136,6 +137,9 @@ export default function ReviewPage() {
     return (
       <div className="max-w-3xl mx-auto py-12 px-6">
         {header}
+        <div className="mb-6">
+          <ReminderCard />
+        </div>
         <div className="border border-border bg-card p-6 md:p-8 rounded-lg flex flex-col gap-4">
           <p className="leading-relaxed">
             Mỗi ngày, LearnJP chọn ra những từ vựng và Hán tự bạn sắp quên từ các bài đã học, để bạn ôn trong khoảng 5
@@ -154,6 +158,9 @@ export default function ReviewPage() {
   return (
     <div className="max-w-3xl mx-auto py-12 px-6">
       {header}
+      <div className="mb-6">
+        <ReminderCard />
+      </div>
 
       {phase === 'loading' && (
         <div className="flex h-64 items-center justify-center">

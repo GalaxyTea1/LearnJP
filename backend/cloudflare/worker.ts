@@ -9,12 +9,16 @@ import { handleLearning } from './learning-routes';
 import { handleAdmin } from './admin-routes';
 import { servePage, serveSitemap } from './seo';
 import { supabaseKeepalive, type KeepaliveEnv } from './supabase-keepalive';
+import { handlePush, sendReminders, type PushEnv } from './push';
 
 export default {
   async scheduled(controller, env): Promise<void> {
     await Promise.all([
       cleanupExpiredAuth(env.DB),
       supabaseKeepalive(env as Env & KeepaliveEnv, controller.scheduledTime),
+      sendReminders(env as Env & PushEnv, controller.scheduledTime).catch(error =>
+        console.error('[push] reminders failed', error),
+      ),
     ]);
   },
   async fetch(request, env, ctx): Promise<Response> {
@@ -45,6 +49,8 @@ export default {
         if (email) return email;
         const auth = await handleAuth(request, env);
         if (auth) return auth;
+        const push = await handlePush(request, env as Env & PushEnv);
+        if (push) return push;
         const user = request.headers.has('authorization') ? await authenticate(request, env) : undefined;
         const learning = await handleLearning(request, env, user);
         if (learning) return learning;

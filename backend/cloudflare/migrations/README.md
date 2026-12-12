@@ -11,3 +11,5 @@ Use separate local/staging/production databases when remote environments are con
 0008_catalog_counts_cache.sql: trigger-maintained `module_content_counts` (catalog `_count`) and
 `content_cache_version` (key prefix for the public content edge cache). Apply BEFORE deploying the
 Worker that reads them: the catalog query joins `module_content_counts`.
+0009_push_subscriptions.sql: `push_subscriptions` for the daily reminders (endpoint, UTC hour, last send).
+Optional: the Worker only touches it once both VAPID secrets are set.

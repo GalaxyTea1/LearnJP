@@ -17,6 +17,10 @@ Set with `npx wrangler secret put <NAME> --config <config>`:
 
 - `JWT_SECRET`, `QUIZ_REVISION_SECRET`: random, at least 32 bytes, different per environment.
 - Public Supabase settings (`SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`) are plain vars in the config.
+- `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (optional): turn on the daily study reminders. Make a pair with
+  `node scripts/tools/vapid-keys.mjs`, one pair per environment, and keep it: a new pair stops every existing
+  subscription. Without them the reminder card is hidden and the hourly cron sends nothing. Apply migration
+  `0009_push_subscriptions.sql` first.
 
 ## Automatic deploys (GitHub Actions)
 

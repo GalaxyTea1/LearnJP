@@ -30,6 +30,16 @@ export function summarizeCourse(modules: CourseModule[], level: string) {
   };
 }
 
+// The published lesson after this one: the next unit of the same level, then the first of the next level.
+export function nextModuleAfter(modules: CourseModule[], id: number) {
+  const rank = (m: CourseModule) => JLPT_LEVELS.indexOf(m.level.level as (typeof JLPT_LEVELS)[number]);
+  const path = modules
+    .filter(m => m.contentStatus === 'PUBLISHED' && rank(m) >= 0)
+    .sort((a, b) => rank(a) - rank(b) || a.unitNumber - b.unitNumber);
+  const at = path.findIndex(m => m.id === id);
+  return at >= 0 ? path[at + 1] : undefined;
+}
+
 export interface CatalogProgress {
   moduleId: number;
   status: string;

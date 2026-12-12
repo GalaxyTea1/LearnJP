@@ -40,6 +40,14 @@ const pageTitles: Partial<Record<Page, string>> = {
   privacy: 'Quyền riêng tư — LearnJP',
 };
 
+const footerLabels = {
+  'ngu-phap': 'Ngữ pháp',
+  kanji: 'Kanji',
+  dictionary: 'Từ điển',
+  about: 'Giới thiệu',
+  privacy: 'Quyền riêng tư',
+};
+
 const HomePage = lazyScreen(() => import('./screens/HomePage'));
 const LearningPage = lazyScreen(() => import('./screens/LearningPage'));
 const MinnaPage = lazyScreen(() => import('./screens/MinnaPage'));
@@ -51,6 +59,7 @@ const WritingPage = lazyScreen(() => import('./screens/WritingPage'));
 const AdminPage = lazyScreen(() => import('./screens/AdminPage'));
 const AboutPage = lazyScreen(() => import('./screens/AboutPage'));
 const PrivacyPage = lazyScreen(() => import('./screens/PrivacyPage'));
+const ReferencePage = lazyScreen(() => import('./screens/ReferencePage'));
 
 export default function App() {
   return (
@@ -73,7 +82,9 @@ function AppContent() {
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
-    if (!moduleFromUrl(href) && !minnaLessonFromUrl(href)) document.title = pageTitles[page] ?? DEFAULT_TITLE;
+    // Lessons and the grammar and kanji pages set their own titles.
+    const ownTitle = moduleFromUrl(href) || minnaLessonFromUrl(href) || page === 'ngu-phap' || page === 'kanji';
+    if (!ownTitle) document.title = pageTitles[page] ?? DEFAULT_TITLE;
   }, [href]);
 
   const navLinks: { label: string; page: Page; icon: React.ReactNode }[] = [
@@ -224,6 +235,8 @@ function AppContent() {
           {page === 'admin' && <AdminPage />}
           {page === 'about' && <AboutPage />}
           {page === 'privacy' && <PrivacyPage />}
+          {page === 'ngu-phap' && <ReferencePage kind="grammar" />}
+          {page === 'kanji' && <ReferencePage kind="kanji" />}
         </Suspense>
       </main>
 
@@ -235,7 +248,7 @@ function AppContent() {
           </div>
           <p className="text-xs text-muted-foreground/50">頑張ってください — Hãy tiếp tục cố gắng nhé.</p>
           <nav className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm" aria-label="Thông tin">
-            {(['about', 'privacy'] as const).map(target => (
+            {(['ngu-phap', 'kanji', 'dictionary', 'about', 'privacy'] as const).map(target => (
               <a
                 key={target}
                 href={pathFor(target)}
@@ -245,7 +258,7 @@ function AppContent() {
                 }}
                 className="text-muted-foreground hover:text-foreground underline-offset-4 hover:underline"
               >
-                {target === 'about' ? 'Giới thiệu' : 'Quyền riêng tư'}
+                {footerLabels[target]}
               </a>
             ))}
             {supportEnabled && (

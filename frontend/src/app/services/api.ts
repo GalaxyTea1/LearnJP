@@ -332,6 +332,16 @@ export const contentApi = {
   async getLevels() {
     return apiFetch('/levels');
   },
+  /** Every published grammar pattern or kanji once, in course order. */
+  async getReference(kind: 'grammar' | 'kanji') {
+    return apiFetch(`/reference/${kind}`);
+  },
+  async getGrammarById(id: number) {
+    return apiFetch(`/grammar/${id}`);
+  },
+  async getKanjiById(id: number) {
+    return apiFetch(`/kanji/${id}`);
+  },
 
   async getLevelByCode(levelCode: string) {
     return apiFetch(`/levels/${levelCode}`);
@@ -543,6 +553,19 @@ export interface MockTestResult {
     explanation: string;
   }>;
 }
+
+// Daily study reminders over Web Push; the server answers 404 while they are not set up.
+export const pushApi = {
+  key() {
+    return apiFetch<{ publicKey: string }>('/push/key');
+  },
+  subscribe(endpoint: string, hourUtc: number) {
+    return apiFetch('/push/subscribe', { method: 'POST', body: JSON.stringify({ endpoint, hourUtc }) });
+  },
+  unsubscribe(endpoint: string) {
+    return apiFetch('/push/unsubscribe', { method: 'POST', body: JSON.stringify({ endpoint }) });
+  },
+};
 
 export const testsApi = {
   list(level?: string) {

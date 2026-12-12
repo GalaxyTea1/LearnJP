@@ -54,6 +54,15 @@ export function positive(value: string | null, fallback?: number, max = 21474836
     throw new HttpError(400, 'Invalid positive integer');
   return Number(value);
 }
+export interface ReferenceItem {
+  id: number;
+  name: string;
+  meaning: string;
+  level: string;
+  moduleId: number;
+  unitNumber: number;
+}
+
 export class Content {
   private cached: PublicCache;
   constructor(
@@ -332,6 +341,32 @@ export class Content {
     );
     return { data: items, meta: { page, limit, total, totalPages: Math.ceil(total / limit) } };
   }
+  /**
+   * Every published grammar pattern or kanji once, in course order: the first lesson that teaches it
+   * owns its page. Grammar repeated in review lessons and kanji taught again later are left out.
+   */
+  async reference(kind: 'grammar' | 'kanji'): Promise<ReferenceItem[]> {
+    return this.cached(`reference:${kind}`, async () => {
+      const table = kind === 'grammar' ? 'grammar_patterns' : 'kanji';
+      const key = kind === 'grammar' ? 'pattern' : 'character';
+      const { results } = await this.db
+        .prepare(
+          `SELECT t.id, t.${key} AS name, t.meaning, l.level, m.id AS moduleId, m.unit_number AS unitNumber
+           FROM ${table} t JOIN learning_modules m ON m.id=t.module_id JOIN jlpt_levels l ON l.id=m.level_id
+           WHERE m.id IN (SELECT id FROM learning_modules WHERE ${this.modulesWhere})
+           ORDER BY instr('N5N4N3N2N1', l.level), m.unit_number, t.id`,
+        )
+        .all<ReferenceItem>();
+      const seen = new Set<string>();
+      return results.filter(r => {
+        const name = String(r.name).trim();
+        if (!name || seen.has(name)) return false;
+        seen.add(name);
+        return true;
+      });
+    });
+  }
+
   async templates(params: URLSearchParams, id?: number) {
     const args: any[] = [];
     let where = "is_published=1 AND level IN ('N5','N4','N3','N2','N1')";
@@ -406,7 +441,7 @@ export async function readContent(
     path = url.pathname.replace(/\/$/, ''),
     p = url.searchParams;
   const isContent =
-    /^\/api\/v1\/(levels|modules|vocabulary|kanji|grammar|quizzes\/module|tests\/templates|dictionary\/(search|jisho)|announcements\/(active|all))(\/|$)/.test(
+    /^\/api\/v1\/(levels|modules|vocabulary|kanji|grammar|reference\/(grammar|kanji)|quizzes\/module|tests\/templates|dictionary\/(search|jisho)|announcements\/(active|all))(\/|$)/.test(
       path,
     );
   if (!isContent) return null;
@@ -459,6 +494,8 @@ export async function readContent(
   let templateMatch = path.match(/^\/api\/v1\/tests\/templates\/([^/]+)$/);
   if (templateMatch) return { data: await content.templates(p, positive(templateMatch[1])) };
   if (path === '/api/v1/levels') return { data: await content.levels() };
+  if (path === '/api/v1/reference/grammar' || path === '/api/v1/reference/kanji')
+    return { data: await content.reference(path.endsWith('grammar') ? 'grammar' : 'kanji') };
   if (path === '/api/v1/modules') return { data: await content.modules(p) };
   let match = path.match(/^\/api\/v1\/levels\/([^/]+)$/);
   if (match) return { data: await content.levels(decodeURIComponent(match[1])) };
