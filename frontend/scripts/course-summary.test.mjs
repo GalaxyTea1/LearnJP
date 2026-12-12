@@ -6,7 +6,7 @@ const { code } = await transform(
   await readFile(new URL('../src/app/services/courseSummary.ts', import.meta.url), 'utf8'),
   { loader: 'ts', format: 'esm' },
 );
-const { summarizeCourse, mergeCatalogProgress } = await import(
+const { summarizeCourse, mergeCatalogProgress, nextModuleAfter } = await import(
   `data:text/javascript;base64,${Buffer.from(code).toString('base64')}`
 );
 const module = (id, status = 'NOT_STARTED', extra = {}) => ({
@@ -75,4 +75,20 @@ test('account progress joins by module id without adding unpublished records', (
   assert.equal(merged.length, 2);
   assert.equal(merged[1].progressPercent, 35);
   assert.equal(summarizeCourse(merged, 'N5').next.id, 2);
+});
+
+test('the next lesson follows unit order, then moves on to the next level', () => {
+  const n4 = extra => ({ level: { level: 'N4' }, ...extra });
+  const modules = [
+    module(12, 'NOT_STARTED', n4({ unitNumber: 1 })),
+    module(2),
+    module(3, 'NOT_STARTED', { contentStatus: 'DRAFT' }),
+    module(1),
+    module(13, 'NOT_STARTED', n4({ unitNumber: 2 })),
+  ];
+  assert.equal(nextModuleAfter(modules, 1).id, 2);
+  assert.equal(nextModuleAfter(modules, 2).id, 12, 'drafts are skipped and N4 follows the last N5 lesson');
+  assert.equal(nextModuleAfter(modules, 13), undefined, 'the last lesson has no next one');
+  assert.equal(nextModuleAfter(modules, 99), undefined);
+  assert.equal(nextModuleAfter([], 1), undefined);
 });

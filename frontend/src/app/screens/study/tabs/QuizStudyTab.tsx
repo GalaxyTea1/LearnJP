@@ -1,5 +1,16 @@
 import { useState, useEffect, useRef } from 'react';
-import { CheckCircle2, XCircle, Award, RotateCcw, Clock, Send, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
+import {
+  ArrowRight,
+  CheckCircle2,
+  XCircle,
+  Award,
+  RotateCcw,
+  Clock,
+  Send,
+  ChevronLeft,
+  ChevronRight,
+  Loader2,
+} from 'lucide-react';
 import type { QuizQuestionItem } from '../types';
 import { ApiError, progressApi } from '../../../services/api';
 import { useAuth } from '../../../components/auth/AuthProvider';
@@ -11,6 +22,8 @@ interface QuizStudyTabProps {
   revision?: string;
   quizQuestions: QuizQuestionItem[];
   onCompleteTab?: () => void;
+  /** Offered once the quiz is passed. */
+  next?: { label: string; open: () => void };
 }
 
 const formatTime = (totalSec: number) => {
@@ -19,7 +32,7 @@ const formatTime = (totalSec: number) => {
   return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
 };
 
-export function QuizStudyTab({ moduleId, quizQuestions, onCompleteTab, revision }: QuizStudyTabProps) {
+export function QuizStudyTab({ moduleId, quizQuestions, onCompleteTab, revision, next }: QuizStudyTabProps) {
   const { user, checking, openLogin } = useAuth();
   const { session, ready, update, notice, storageError } = useQuizSession(
     moduleId,
@@ -284,7 +297,15 @@ export function QuizStudyTab({ moduleId, quizQuestions, onCompleteTab, revision 
             </p>
           </div>
 
-          <div className="flex gap-3">
+          <div className="flex flex-wrap justify-center gap-3">
+            {result.passed && next && (
+              <button
+                onClick={next.open}
+                className="px-5 py-2.5 rounded-xl bg-green-700 text-white hover:bg-green-800 text-sm font-medium flex items-center gap-2 shadow-xs transition-colors"
+              >
+                Học tiếp {next.label} <ArrowRight size={15} />
+              </button>
+            )}
             <button
               onClick={() => setConfirmRetake(true)}
               className="px-5 py-2.5 rounded-xl bg-accent text-accent-foreground hover:bg-accent/90 text-sm font-medium flex items-center gap-2 shadow-xs transition-colors"

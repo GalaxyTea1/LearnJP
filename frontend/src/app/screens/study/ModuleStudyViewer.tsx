@@ -22,10 +22,14 @@ import { DialogueStudyTab } from './tabs/DialogueStudyTab';
 import { ExerciseStudyTab } from './tabs/ExerciseStudyTab';
 import { QuizStudyTab } from './tabs/QuizStudyTab';
 import { useAuth } from '../../components/auth/AuthProvider';
+import { openStudyModule } from '../../services/navigation';
+import type { CourseModule } from '../../services/courseSummary';
 
 interface ModuleStudyViewerProps {
   moduleId: number;
   onBack: () => void;
+  /** The lesson after this one in the course, if any. */
+  next?: CourseModule;
 }
 
 // Short topic line per tab; OVERVIEW holds authoring notes and is not shown.
@@ -49,7 +53,7 @@ const sectionTypesByTab: Record<StudyTabId, string[]> = {
   quiz: ['SUMMARY'],
 };
 
-export function ModuleStudyViewer({ moduleId, onBack }: ModuleStudyViewerProps) {
+export function ModuleStudyViewer({ moduleId, onBack, next }: ModuleStudyViewerProps) {
   const [moduleData, setModuleData] = useState<StudyModuleData | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -85,6 +89,14 @@ export function ModuleStudyViewer({ moduleId, onBack }: ModuleStudyViewerProps) 
   }, [positionKey, checking, moduleId, user?.id]);
   const study = useStudyProgress(moduleId, user?.id ?? null, checking);
   const unitCompleted = !!user && study.quizCompleted;
+  const nextLabel = next && `${next.level.level} Bài ${next.unitNumber}`;
+  // Guests cannot save a quiz result, so nothing gates them; members move on once they pass.
+  const canGoNext = !!next && (unitCompleted || (!checking && !user));
+  const goNext = () => {
+    if (!next) return;
+    window.scrollTo(0, 0);
+    openStudyModule(next.id);
+  };
   const completedTabs = new Set(study.completedTabs as StudyTabId[]);
 
   // Match the title the server renders for this lesson URL.
@@ -393,6 +405,7 @@ export function ModuleStudyViewer({ moduleId, onBack }: ModuleStudyViewerProps) 
               quizQuestions={moduleData.quizQuestions || []}
               revision={moduleData.quizRevision}
               onCompleteTab={study.confirmQuiz}
+              next={next && unitCompleted ? { label: `${nextLabel}: ${next.title}`, open: goNext } : undefined}
             />
           )}
         </div>
@@ -429,6 +442,15 @@ export function ModuleStudyViewer({ moduleId, onBack }: ModuleStudyViewerProps) 
               className="h-10 px-5 rounded-xl bg-accent text-accent-foreground hover:bg-accent/90 text-xs sm:text-sm font-medium flex items-center gap-2 shadow-xs transition-colors active:scale-98"
             >
               <span className="hidden sm:inline">Tiếp theo:</span> {nextTab.label}
+              <ArrowRight size={16} />
+            </button>
+          ) : canGoNext ? (
+            <button
+              onClick={goNext}
+              className={`min-h-11 px-3 sm:px-5 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-2 shadow-xs transition-colors ${unitCompleted ? 'bg-green-700 text-white hover:bg-green-800' : 'border border-border hover:bg-muted'}`}
+            >
+              {unitCompleted && <CheckCircle2 size={16} />}
+              <span className="hidden sm:inline">Bài tiếp theo:</span> {nextLabel}
               <ArrowRight size={16} />
             </button>
           ) : (

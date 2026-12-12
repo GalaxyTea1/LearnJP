@@ -19,7 +19,7 @@ import { roadmapPlans, weeklyRhythm, type JLPTLevel } from '../data/roadmapPlan'
 import { ModuleStudyViewer } from './study/ModuleStudyViewer';
 import { GuestNotice, useAuth } from '../components/auth/AuthProvider';
 
-import { openLevels, summarizeCourse } from '../services/courseSummary';
+import { nextModuleAfter, openLevels, summarizeCourse } from '../services/courseSummary';
 import { useCourseCatalog } from '../services/useCourseCatalog';
 import { testsApi } from '../services/api';
 
@@ -57,6 +57,7 @@ export default function LearningPage() {
         key={activeStudyModuleId}
         moduleId={activeStudyModuleId}
         onBack={() => navigateUrl('/learning')}
+        next={nextModuleAfter(catalog.modules, activeStudyModuleId)}
       />
     );
   }
