@@ -2,7 +2,7 @@
 // this every URL returned the same empty shell: one title, no text and no links for search
 // engines or link previews. The Worker now fills in each page's title, description, canonical
 // URL and a plain-HTML copy of its content inside #root; React replaces it on start.
-import { Content, type ReferenceItem } from './content';
+import { Content, type ReferenceItem, type VocabItem } from './content';
 import { edgeCache } from './content-cache';
 import type { Row } from './learning-db';
 import hanVietTable from '../../frontend/src/app/data/hanViet.json';
@@ -40,6 +40,19 @@ const KIND = {
 const levelPath = (kind: Kind, level: string) => (level === 'N5' ? KIND[kind].root : `${KIND[kind].root}?cap=${level}`);
 const itemPath = (kind: Kind, item: Pick<ReferenceItem, 'id' | 'name'>) =>
   kind === 'grammar' ? `/ngu-phap?mau=${item.id}` : `/kanji?chu=${encodeURIComponent(item.name)}`;
+const VOCAB_ROOT = '/tu-vung';
+const vocabLevelPath = (level: string) => (level === 'N5' ? VOCAB_ROOT : `${VOCAB_ROOT}?cap=${level}`);
+export const wordPath = (word: string) => `${VOCAB_ROOT}?tu=${encodeURIComponent(word)}`;
+const WORD_TYPES: Record<string, string> = {
+  NOUN: 'Danh từ',
+  VERB: 'Động từ',
+  ADJECTIVE: 'Tính từ',
+  ADVERB: 'Trạng từ',
+  PARTICLE: 'Trợ từ',
+  PRONOUN: 'Đại từ',
+  PHRASE: 'Cụm từ',
+  EXPRESSION: 'Cách nói',
+};
 
 const STATIC: Record<string, Omit<Page, 'path'>> = {
   '/minna': {
@@ -129,7 +142,7 @@ function lessonBody(lesson: Row) {
   const vocab = (lesson.vocabulary as Row[])
     .map(
       v =>
-        `<li><span lang="ja">${escape(v.japanese)}</span>${v.hiragana && v.hiragana !== v.japanese ? ` (<span lang="ja">${escape(v.hiragana)}</span>)` : ''}${hanVietOf(v.japanese) ? ` [${escape(hanVietOf(v.japanese))}]` : ''}: ${escape(vietnamese(v.english))}</li>`,
+        `<li><a href="${wordPath(String(v.japanese).trim())}" lang="ja">${escape(v.japanese)}</a>${v.hiragana && v.hiragana !== v.japanese ? ` (<span lang="ja">${escape(v.hiragana)}</span>)` : ''}${hanVietOf(v.japanese) ? ` [${escape(hanVietOf(v.japanese))}]` : ''}: ${escape(vietnamese(v.english))}</li>`,
     )
     .join('');
   const kanji = (lesson.kanji as Row[])
@@ -338,6 +351,7 @@ async function referenceItem(kind: Kind, raw: string, content: Content): Promise
     [entry.name, path],
   );
   if (kind === 'grammar') {
+    const sameLesson = all.filter(r => r.moduleId === entry.moduleId && r !== entry);
     const meaning = vietnamese(item.meaning);
     const examples = (item.examples as Row[])
       .map(
@@ -356,6 +370,9 @@ async function referenceItem(kind: Kind, raw: string, content: Content): Promise
         `<h1><span lang="ja">${escape(entry.name)}</span>: ${escape(meaning)}</h1>`,
         item.explanation ? `<section><h2>Cách dùng</h2><p>${escape(item.explanation)}</p></section>` : '',
         examples ? `<section><h2>Ví dụ</h2><ul>${examples}</ul></section>` : '',
+        sameLesson.length
+          ? `<section><h2>Mẫu khác trong bài</h2><ul>${sameLesson.map(r => `<li><a href="${itemPath(kind, r)}" lang="ja">${escape(r.name)}</a>: ${escape(vietnamese(r.meaning))}</li>`).join('')}</ul></section>`
+          : '',
         lesson,
         `<p>${nav}</p>`,
       ].join(''),
@@ -366,6 +383,12 @@ async function referenceItem(kind: Kind, raw: string, content: Content): Promise
   const meaning = vietnamese(String(item.meaning ?? '').replace(/^[^—]*—\s*/, ''));
   const words = ((item.exampleWords as Row[] | null) ?? [])
     .map(w => `<li><span lang="ja">${escape(w.jp)}</span> — ${escape(w.en)}</li>`)
+    .join('');
+  const courseWords = (await content.kanjiWords(entry.name).catch(() => []))
+    .map(
+      ([word, reading, wordMeaning, level]) =>
+        `<li><a href="${wordPath(word)}" lang="ja">${escape(word)}</a>${reading && reading !== word ? ` (<span lang="ja">${escape(reading)}</span>)` : ''}: ${escape(vietnamese(wordMeaning))} — ${escape(level)}</li>`,
+    )
     .join('');
   const name = `Kanji ${entry.name}${hanViet ? ` (${hanViet})` : ''}`;
   const description = clip(
@@ -380,10 +403,122 @@ async function referenceItem(kind: Kind, raw: string, content: Content): Promise
       `<h1><span lang="ja">${escape(entry.name)}</span>${hanViet ? ` — ${escape(hanViet)}` : ''}: ${escape(meaning)}</h1>`,
       `<ul><li>Âm On: <span lang="ja">${escape(item.onyomi || '—')}</span></li><li>Âm Kun: <span lang="ja">${escape(item.kunyomi || '—')}</span></li>${item.strokeCount ? `<li>Số nét: ${escape(item.strokeCount)}</li>` : ''}${item.radical ? `<li>Bộ: <span lang="ja">${escape(item.radical)}</span></li>` : ''}</ul>`,
       words ? `<section><h2>Từ ví dụ</h2><ul>${words}</ul></section>` : '',
+      courseWords ? `<section><h2>Từ vựng có chữ ${escape(entry.name)}</h2><ul>${courseWords}</ul></section>` : '',
       lesson,
       `<p>${nav}</p>`,
     ].join(''),
     jsonLd: [learningResource(name, description, entry.level, path), crumbs],
+  };
+}
+
+// A level's words, grouped by lesson.
+// The N1 list has about 3,600 words: the rendered page is kept at the edge so a visit parses one
+// string instead of rebuilding it.
+function vocabList(level: string, content: Content): Promise<Page> {
+  return content.remember(`page:vocab:${level}`, () => renderVocabList(level, content));
+}
+async function renderVocabList(level: string, content: Content): Promise<Page> {
+  const items = await content.vocabulary(level);
+  const path = vocabLevelPath(level);
+  const name = `Từ vựng tiếng Nhật ${level}`;
+  const units = [...new Set(items.map(r => r.unitNumber))];
+  const groups = units
+    .map(unit => {
+      const group = items.filter(r => r.unitNumber === unit);
+      const list = group
+        .map(
+          (r: VocabItem) =>
+            `<li><a href="${wordPath(String(r.name).trim())}" lang="ja">${escape(r.name)}</a>${r.reading && r.reading !== r.name ? ` (<span lang="ja">${escape(r.reading)}</span>)` : ''}: ${escape(vietnamese(r.meaning))}</li>`,
+        )
+        .join('');
+      return `<section><h2><a href="${lessonPath(group[0].moduleId)}">${level} Bài ${unit}</a></h2><ul>${list}</ul></section>`;
+    })
+    .join('');
+  const others = LEVELS.filter(l => l !== level)
+    .map(l => `<a href="${vocabLevelPath(l)}">Từ vựng ${l}</a>`)
+    .join(' · ');
+  return {
+    title: `${name}: ${items.length} từ có cách đọc, nghĩa và ví dụ — ${SITE}`,
+    description: `${items.length} từ vựng ${level} theo từng bài: cách đọc Hiragana, âm Hán Việt, nghĩa tiếng Việt và câu ví dụ. Miễn phí.`,
+    path,
+    body: `<h1>${escape(name)}</h1><p>${others}</p>${groups}`,
+    jsonLd: [breadcrumbs(['Trang chủ', '/'], [`Từ vựng ${level}`, path])],
+  };
+}
+
+// One word: its readings and meanings in every lesson that teaches it, its kanji and its lesson.
+async function wordPage(raw: string, content: Content): Promise<Page | null> {
+  const text = raw.trim();
+  if (!text || text.length > 40) return null;
+  const entry = await content.word(text);
+  if (!entry) return null;
+  const [first] = entry.senses;
+  const path = wordPath(text);
+  const reading = first.reading && first.reading !== text ? first.reading : '';
+  const meaning = vietnamese(first.meaning);
+  const hanViet = hanVietOf(text);
+  const ja = (value: unknown) => `<span lang="ja">${escape(value)}</span>`;
+  const senses = entry.senses
+    .map(
+      s =>
+        `<li>${s.reading && s.reading !== text ? `${ja(s.reading)} ` : ''}(${escape(s.romaji)})${WORD_TYPES[s.type] ? `, ${escape(WORD_TYPES[s.type])}` : ''}: ${escape(vietnamese(s.meaning))} — <a href="${lessonPath(s.moduleId)}">${escape(s.level)} Bài ${s.unitNumber}</a></li>`,
+    )
+    .join('');
+  const examples = entry.senses
+    .filter(s => s.exampleJp)
+    .map(s => `<li>${ja(s.exampleJp)}${s.exampleEn ? ` — ${escape(vietnamese(s.exampleEn))}` : ''}</li>`)
+    .join('');
+  const kanji = entry.kanji
+    .map(
+      k =>
+        `<li><a href="${itemPath('kanji', { id: 0, name: k.name })}" lang="ja">${escape(k.name)}</a>${hanVietOf(k.name) ? ` (${escape(hanVietOf(k.name))})` : ''}: ${escape(vietnamese(String(k.meaning).replace(/^[^—]*—\s*/, '')))}</li>`,
+    )
+    .join('');
+  const at = entry.lesson.indexOf(text);
+  const nav = [
+    [entry.lesson[at - 1], '← '],
+    [entry.lesson[at + 1], ''],
+  ]
+    .filter(([w]) => w)
+    .map(([w, arrow]) => `<a href="${wordPath(w!)}">${arrow}${ja(w)}${arrow ? '' : ' →'}</a>`)
+    .join(' · ');
+  const others = entry.lesson
+    .filter(w => w !== text)
+    .map(w => `<li><a href="${wordPath(w)}" lang="ja">${escape(w)}</a></li>`)
+    .join('');
+  const name = `${text}${reading ? ` (${reading})` : ''}`;
+  const description = clip(
+    `${text}${reading ? ` đọc là ${reading} (${first.romaji})` : ` (${first.romaji})`}${hanViet ? `, Hán Việt ${hanViet}` : ''}, nghĩa: ${meaning}.${first.exampleJp ? ` Ví dụ: ${first.exampleJp}${first.exampleEn ? ` — ${vietnamese(first.exampleEn)}` : ''}` : ''} Từ vựng ${first.level} bài ${first.unitNumber}.`,
+  );
+  return {
+    title: `${name} nghĩa là gì? ${clip(meaning, 60)} — cách đọc, ví dụ | ${SITE}`,
+    description,
+    path,
+    body: [
+      `<p><a href="${vocabLevelPath(first.level)}">Từ vựng ${escape(first.level)}</a> › ${ja(text)}</p>`,
+      `<h1>${ja(text)}${reading ? ` (${ja(reading)})` : ''}: ${escape(meaning)}</h1>`,
+      `<ul><li>Cách đọc: ${ja(first.reading || text)} (${escape(first.romaji)})</li>${hanViet ? `<li>Hán Việt: ${escape(hanViet)}</li>` : ''}${WORD_TYPES[first.type] ? `<li>Loại từ: ${escape(WORD_TYPES[first.type])}</li>` : ''}</ul>`,
+      entry.senses.length > 1 ? `<section><h2>Các nghĩa</h2><ul>${senses}</ul></section>` : '',
+      examples ? `<section><h2>Ví dụ</h2><ul>${examples}</ul></section>` : '',
+      kanji ? `<section><h2>Chữ Hán trong từ</h2><ul>${kanji}</ul></section>` : '',
+      `<p>Học trong bài: <a href="${lessonPath(first.moduleId)}">${escape(first.level)} Bài ${first.unitNumber}: ${escape(first.moduleTitle)}</a></p>`,
+      others ? `<section><h2>Từ khác trong bài</h2><ul>${others}</ul></section>` : '',
+      nav ? `<p>${nav}</p>` : '',
+    ].join(''),
+    jsonLd: [
+      {
+        '@type': 'DefinedTerm',
+        name: text,
+        description: meaning,
+        url: path,
+        inDefinedTermSet: {
+          '@type': 'DefinedTermSet',
+          name: `Từ vựng tiếng Nhật ${first.level}`,
+          url: vocabLevelPath(first.level),
+        },
+      },
+      breadcrumbs(['Trang chủ', '/'], [`Từ vựng ${first.level}`, vocabLevelPath(first.level)], [text, path]),
+    ],
   };
 }
 
@@ -428,6 +563,14 @@ export async function describePage(url: URL, content: Content): Promise<Page> {
     const level = url.searchParams.get('cap') ?? 'N5';
     if (!LEVELS.includes(level)) return missing;
     return referenceList(kind, level, content);
+  }
+  if (path === VOCAB_ROOT) {
+    const raw = url.searchParams.get('tu');
+    const missing = { title: `Không tìm thấy từ này — ${SITE}`, description: '', path, noindex: true, status: 404 };
+    if (raw !== null) return (await wordPage(raw, content)) ?? missing;
+    const level = url.searchParams.get('cap') ?? 'N5';
+    if (!LEVELS.includes(level)) return missing;
+    return vocabList(level, content);
   }
   if (path === '/tests' && url.searchParams.has('de')) {
     const raw = url.searchParams.get('de')!;
@@ -548,20 +691,37 @@ export async function serveSitemap(request: Request, env: Env, waitUntil: (p: Pr
     false,
     edgeCache(env.DB, url.origin, waitUntil, env.CF_VERSION_METADATA?.id),
   );
-  let modules: Row[] = [];
-  let tests: Row[] = [];
-  let grammar: ReferenceItem[] = [];
-  let kanji: ReferenceItem[] = [];
+  // About 11,000 addresses: built once per content version and kept at the edge as one string, so a
+  // request does not rebuild them within the CPU limit. Without the database the sitemap still lists
+  // the fixed pages, and that partial list is never cached.
+  let xml: string;
   try {
-    [modules, tests, grammar, kanji] = await Promise.all([
-      content.modules(new URLSearchParams()),
-      content.templates(new URLSearchParams()) as Promise<Row[]>,
-      content.reference('grammar'),
-      content.reference('kanji'),
-    ]);
+    xml = await content.remember(`sitemap:${origin}`, async () => {
+      const [modules, tests, grammar, kanji, words] = await Promise.all([
+        content.modules(new URLSearchParams()),
+        content.templates(new URLSearchParams()) as Promise<Row[]>,
+        content.reference('grammar'),
+        content.reference('kanji'),
+        content.vocabWords(),
+      ]);
+      return sitemapXml(origin, modules, tests, grammar, kanji, words);
+    });
   } catch {
-    // Without the database the sitemap still lists the fixed pages.
+    xml = sitemapXml(origin, [], [], [], [], []);
   }
+  return new Response(request.method === 'HEAD' ? null : xml, {
+    headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' },
+  });
+}
+
+function sitemapXml(
+  origin: string,
+  modules: Row[],
+  tests: Row[],
+  grammar: ReferenceItem[],
+  kanji: ReferenceItem[],
+  words: string[],
+) {
   const entries = [
     ...[...STATIC_SITEMAP, minnaBookPath(2), ...minnaLessons.map(m => minnaLessonPath(m.n))].map(
       path => `<url><loc>${escape(origin + path)}</loc></url>`,
@@ -582,21 +742,21 @@ export async function serveSitemap(request: Request, env: Env, waitUntil: (p: Pr
         ...items.map(r => itemPath(kind, r)),
       ])
       .map(path => `<url><loc>${escape(origin + path)}</loc></url>`),
+    ...(words.length ? [...LEVELS.map(vocabLevelPath), ...words.map(wordPath)] : []).map(
+      path => `<url><loc>${escape(origin + path)}</loc></url>`,
+    ),
   ];
-  const xml = [
+  return [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
     ...entries,
     '</urlset>',
     '',
   ].join('\n');
-  return new Response(request.method === 'HEAD' ? null : xml, {
-    headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' },
-  });
 }
 
 const PAGE_PATHS =
-  /^\/(learning|minna|tests|ngu-phap|kanji|dictionary|writing|review|translate|admin|about|privacy)?\/?$/;
+  /^\/(learning|minna|tests|ngu-phap|kanji|tu-vung|dictionary|writing|review|translate|admin|about|privacy)?\/?$/;
 
 // Returns null for anything that is not a page load (assets, API, unknown files).
 export async function servePage(request: Request, env: Env, waitUntil: (p: Promise<unknown>) => void) {

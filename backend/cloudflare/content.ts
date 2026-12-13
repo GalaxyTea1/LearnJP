@@ -63,6 +63,43 @@ export interface ReferenceItem {
   unitNumber: number;
 }
 
+/** One word of a level's vocabulary list. */
+export interface VocabItem {
+  id: number;
+  name: string;
+  reading: string | null;
+  meaning: string;
+  moduleId: number;
+  unitNumber: number;
+}
+/** A word's page: every lesson that teaches it, first teaching first. */
+export interface WordEntry {
+  word: string;
+  senses: {
+    id: number;
+    reading: string | null;
+    romaji: string;
+    meaning: string;
+    type: string;
+    exampleJp: string | null;
+    exampleEn: string | null;
+    level: string;
+    moduleId: number;
+    unitNumber: number;
+    moduleTitle: string;
+  }[];
+  /** Kanji of the word that have a page of their own. */
+  kanji: { name: string; meaning: string }[];
+  /** The other words of the lesson that first teaches it, in lesson order. */
+  lesson: string[];
+}
+/** A word that uses a given kanji: [word, reading, meaning, level]. */
+export type KanjiWord = [string, string | null, string, string];
+const WORDS_PER_KANJI = 8;
+const LEVEL_ORDER = "instr('N5N4N3N2N1', l.level)";
+
+const REFERENCE_LEVELS = ['N5', 'N4', 'N3', 'N2', 'N1'];
+
 export class Content {
   private cached: PublicCache;
   constructor(
@@ -367,6 +404,105 @@ export class Content {
     });
   }
 
+  /** Keeps a value built from public content (a rendered page, the sitemap) under the same cache rules. */
+  remember<T>(key: string, compute: () => Promise<T>): Promise<T> {
+    return this.cached(key, compute);
+  }
+  /** A level's published words, each once, in lesson order. */
+  async vocabulary(level: string): Promise<VocabItem[]> {
+    return this.cached(`reference:vocab:${level}`, async () => {
+      const { results } = await this.db
+        .prepare(
+          `SELECT v.id, v.japanese AS name, v.hiragana AS reading, v.english AS meaning, m.id AS moduleId, m.unit_number AS unitNumber
+           FROM vocabulary v JOIN learning_modules m ON m.id=v.module_id JOIN jlpt_levels l ON l.id=m.level_id
+           WHERE l.level=? AND m.id IN (SELECT id FROM learning_modules WHERE ${this.modulesWhere})
+           ORDER BY m.unit_number, v.id`,
+        )
+        .bind(level)
+        .all<VocabItem>();
+      const seen = new Set<string>();
+      return results.filter(r => {
+        const name = String(r.name).trim();
+        if (!name || seen.has(name)) return false;
+        seen.add(name);
+        return true;
+      });
+    });
+  }
+  /** A word's page data, or null when no published lesson teaches it. Looked up by migration 0010's index. */
+  async word(text: string): Promise<WordEntry | null> {
+    return this.cached(`word:${text}`, async () => {
+      const { results } = await this.db
+        .prepare(
+          `SELECT v.id, v.hiragana AS reading, v.romaji, v.english AS meaning, v.type, v.example_jp AS exampleJp,
+             v.example_en AS exampleEn, l.level, m.id AS moduleId, m.unit_number AS unitNumber, m.title AS moduleTitle
+           FROM vocabulary v JOIN learning_modules m ON m.id=v.module_id JOIN jlpt_levels l ON l.id=m.level_id
+           WHERE v.japanese=? AND m.id IN (SELECT id FROM learning_modules WHERE ${this.modulesWhere})
+           ORDER BY ${LEVEL_ORDER}, m.unit_number, v.id`,
+        )
+        .bind(text)
+        .all<WordEntry['senses'][number]>();
+      // The same reading and meaning taught again later adds nothing to the page.
+      const seen = new Set<string>();
+      const senses = results.filter(r => {
+        const key = `${r.reading}|${r.meaning}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+      if (!senses.length) return null;
+      const [siblings, kanjiList] = await Promise.all([
+        this.db
+          .prepare('SELECT japanese FROM vocabulary WHERE module_id=? ORDER BY id')
+          .bind(senses[0].moduleId)
+          .all<{ japanese: string }>(),
+        this.reference('kanji'),
+      ]);
+      const kanji = [...new Set([...text])].flatMap(c => {
+        const k = kanjiList.find(r => r.name === c);
+        return k ? [{ name: k.name, meaning: k.meaning }] : [];
+      });
+      const lesson = [...new Set(siblings.results.map(r => String(r.japanese).trim()))].filter(Boolean);
+      return { word: text, senses, kanji, lesson };
+    });
+  }
+  // Every published word once, and for each kanji the first words that use it, from one pass over
+  // the vocabulary. Only read when a per-kanji entry or the sitemap misses the cache.
+  private vocabIndex() {
+    return this.cached('vocab-index', async () => {
+      const { results } = await this.db
+        .prepare(
+          `SELECT v.japanese AS name, v.hiragana AS reading, v.english AS meaning, l.level
+           FROM vocabulary v JOIN learning_modules m ON m.id=v.module_id JOIN jlpt_levels l ON l.id=m.level_id
+           WHERE m.id IN (SELECT id FROM learning_modules WHERE ${this.modulesWhere})
+           ORDER BY ${LEVEL_ORDER}, m.unit_number, v.id`,
+        )
+        .all<{ name: string; reading: string | null; meaning: string; level: string }>();
+      const words: string[] = [];
+      const byKanji: Record<string, KanjiWord[]> = {};
+      const seen = new Set<string>();
+      for (const r of results) {
+        const name = String(r.name).trim();
+        if (!name || seen.has(name)) continue;
+        seen.add(name);
+        words.push(name);
+        for (const c of new Set(name.match(/\p{Script=Han}/gu) ?? [])) {
+          const list = (byKanji[c] ??= []);
+          if (list.length < WORDS_PER_KANJI) list.push([name, r.reading, r.meaning, r.level]);
+        }
+      }
+      return { words, byKanji };
+    });
+  }
+  /** Every published word once, in course order. */
+  async vocabWords(): Promise<string[]> {
+    return (await this.vocabIndex()).words;
+  }
+  /** The first words of the course that use a kanji. */
+  async kanjiWords(char: string): Promise<KanjiWord[]> {
+    return this.cached(`kanji-words:${char}`, async () => (await this.vocabIndex()).byKanji[char] ?? []);
+  }
+
   async templates(params: URLSearchParams, id?: number) {
     const args: any[] = [];
     let where = "is_published=1 AND level IN ('N5','N4','N3','N2','N1')";
@@ -441,7 +577,7 @@ export async function readContent(
     path = url.pathname.replace(/\/$/, ''),
     p = url.searchParams;
   const isContent =
-    /^\/api\/v1\/(levels|modules|vocabulary|kanji|grammar|reference\/(grammar|kanji)|quizzes\/module|tests\/templates|dictionary\/(search|jisho)|announcements\/(active|all))(\/|$)/.test(
+    /^\/api\/v1\/(levels|modules|vocabulary|kanji|grammar|reference\/(grammar|kanji-words|kanji|vocab|word)|quizzes\/module|tests\/templates|dictionary\/(search|jisho)|announcements\/(active|all))(\/|$)/.test(
       path,
     );
   if (!isContent) return null;
@@ -496,6 +632,23 @@ export async function readContent(
   if (path === '/api/v1/levels') return { data: await content.levels() };
   if (path === '/api/v1/reference/grammar' || path === '/api/v1/reference/kanji')
     return { data: await content.reference(path.endsWith('grammar') ? 'grammar' : 'kanji') };
+  if (path === '/api/v1/reference/vocab') {
+    const level = p.get('level') ?? '';
+    if (!REFERENCE_LEVELS.includes(level)) throw new HttpError(400, 'Unknown level');
+    return { data: await content.vocabulary(level) };
+  }
+  if (path === '/api/v1/reference/word') {
+    const word = p.get('w')?.trim() ?? '';
+    if (!word || word.length > 40) throw new HttpError(400, 'A word of 1–40 characters is required');
+    const entry = await content.word(word);
+    if (!entry) throw new HttpError(404, 'Word not found');
+    return { data: entry };
+  }
+  if (path === '/api/v1/reference/kanji-words') {
+    const char = p.get('c') ?? '';
+    if ([...char].length !== 1) throw new HttpError(400, 'One character is required');
+    return { data: await content.kanjiWords(char) };
+  }
   if (path === '/api/v1/modules') return { data: await content.modules(p) };
   let match = path.match(/^\/api\/v1\/levels\/([^/]+)$/);
   if (match) return { data: await content.levels(decodeURIComponent(match[1])) };

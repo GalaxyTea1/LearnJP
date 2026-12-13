@@ -173,6 +173,55 @@ test('every grammar pattern and kanji has a page; repeats point at the lesson th
   assert.doesNotMatch(xml, /chu=%E8%8D%89/, 'draft kanji are left out');
 });
 
+test('every word has a page linked to its kanji and lesson; kanji pages list their words', async () => {
+  await db.batch([
+    db.prepare(
+      "INSERT INTO vocabulary(id,module_id,japanese,hiragana,romaji,english,type,example_jp,example_en) VALUES (11,1,'勉強','べんきょう','benkyou','học tập','NOUN','毎日勉強します。','Ngày nào tôi cũng học.'),(12,1,'学生','がくせい','gakusei','student / sinh viên','NOUN',NULL,NULL),(13,2,'勉強','べんきょう','benkyou','học tập','NOUN',NULL,NULL),(14,1,'はし','はし','hashi','đũa','NOUN',NULL,NULL),(15,2,'はし','はし','hashi','cây cầu','NOUN',NULL,NULL),(16,3,'下書き','したがき','shitagaki','bản nháp','NOUN',NULL,NULL)",
+    ),
+    db.prepare(
+      "INSERT INTO kanji(id,module_id,character,meaning,onyomi,kunyomi,level) VALUES (21,1,'勉','MIỄN — cố gắng','ベン','','N5'),(22,1,'強','CƯỜNG — mạnh','キョウ','つよい','N5')",
+    ),
+  ]);
+  const word = await page('/tu-vung?tu=' + encodeURIComponent('勉強'));
+  assert.equal(word.path, '/tu-vung?tu=%E5%8B%89%E5%BC%B7');
+  assert.match(word.title, /^勉強 \(べんきょう\) nghĩa là gì\? học tập — /);
+  assert.match(word.description, /đọc là べんきょう \(benkyou\), Hán Việt MIỄN CƯỜNG/);
+  assert.match(word.body, /毎日勉強します。/);
+  assert.match(word.body, /href="\/kanji\?chu=%E5%8B%89"/, 'links its kanji');
+  assert.match(word.body, /href="\/learning\?moduleId=1"/, 'links the lesson that teaches it first');
+  assert.match(word.body, /href="\/tu-vung\?tu=%E5%AD%A6%E7%94%9F"/, 'links the other words of the lesson');
+  assert.doesNotMatch(word.body, /Các nghĩa/, 'the same meaning taught again is one sense');
+  const hashi = await page('/tu-vung?tu=はし');
+  assert.match(hashi.body, /Các nghĩa.*đũa.*cây cầu/s, 'a word with two meanings lists both');
+  assert.match((await page('/tu-vung?tu=学生')).title, /\? sinh viên — /);
+  for (const bad of ['/tu-vung?tu=下書き', '/tu-vung?tu=', '/tu-vung?tu=' + 'あ'.repeat(41), '/tu-vung?cap=N9'])
+    assert.equal((await page(bad)).status, 404, bad);
+
+  const list = await page('/tu-vung');
+  assert.match(list.title, /^Từ vựng tiếng Nhật N5: \d+ từ/);
+  assert.equal(list.body.match(/tu=%E5%8B%89%E5%BC%B7"/g).length, 1, 'a word appears once per level');
+  assert.doesNotMatch(list.body, /下書き/, 'drafts are left out');
+
+  const kanji = await page('/kanji?chu=' + encodeURIComponent('強'));
+  assert.match(kanji.body, /Từ vựng có chữ 強.*href="\/tu-vung\?tu=%E5%8B%89%E5%BC%B7"/s);
+  assert.match(
+    (await page('/learning?moduleId=1')).body,
+    /href="\/tu-vung\?tu=%E5%8B%89%E5%BC%B7"/,
+    'lesson pages link their words',
+  );
+
+  const env = { DB: db, QUIZ_REVISION_SECRET: 'x', FRONTEND_URL: origin };
+  const xml = await (await serveSitemap(new Request(origin + '/sitemap.xml'), env, () => {})).text();
+  assert.match(xml, /\/tu-vung<\/loc>/);
+  assert.equal(xml.match(/tu=%E5%8B%89%E5%BC%B7</g).length, 1);
+  assert.doesNotMatch(xml, /%E4%B8%8B%E6%9B%B8/, 'draft words are left out');
+});
+
+test('a grammar page lists the other patterns of its lesson', async () => {
+  const grammar = await page('/ngu-phap?mau=1');
+  assert.match(grammar.body, /Mẫu khác trong bài.*href="\/ngu-phap\?mau=3"/s);
+});
+
 test('structured data cannot close its script tag', () => {
   const html = renderShell(
     shell,

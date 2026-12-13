@@ -13,3 +13,5 @@ Use separate local/staging/production databases when remote environments are con
 Worker that reads them: the catalog query joins `module_content_counts`.
 0009_push_subscriptions.sql: `push_subscriptions` for the daily reminders (endpoint, UTC hour, last send).
 Optional: the Worker only touches it once both VAPID secrets are set.
+0010_vocabulary_word_index.sql: index on `vocabulary.japanese` for the word pages. The pages work without
+it, but every lookup then reads the whole table: apply it before deploying.
