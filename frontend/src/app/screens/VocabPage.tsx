@@ -4,7 +4,7 @@ import { ApiError, contentApi } from '../services/api';
 import { openStudyModule, useBrowserUrl } from '../services/navigation';
 import { JLPT_LEVELS } from '../services/courseSummary';
 import { hanVietOf } from '../utils/hanViet';
-import { Link, kanjiMeaning, referencePath, vietnamese, wordPath } from './ReferencePage';
+import { Link, ReferenceTabs, kanjiMeaning, referencePath, vietnamese, wordPath } from './ReferencePage';
 
 // Every word of the course, with a page of its own: /tu-vung?tu=勉強. The lists come one level at a
 // time: /tu-vung is N5, /tu-vung?cap=N4 the next level.
@@ -143,6 +143,7 @@ function ListView({ level }: { level: string }) {
 
   return (
     <section className="max-w-5xl mx-auto px-6 py-10 flex flex-col gap-6">
+      <ReferenceTabs current="tu-vung" />
       <header className="flex flex-col gap-3">
         <h1 className="text-3xl font-medium">Từ vựng tiếng Nhật {level}</h1>
         <p className="text-sm text-muted-foreground leading-relaxed max-w-3xl">

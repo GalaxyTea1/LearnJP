@@ -76,6 +76,28 @@ export function Link({ href, className, children }: { href: string; className?: 
   );
 }
 
+// The three reference lists, one switch away from each other.
+export function ReferenceTabs({ current }: { current: 'tu-vung' | 'kanji' | 'ngu-phap' }) {
+  const tabs = [
+    ['tu-vung', '/tu-vung', 'Từ vựng'],
+    ['kanji', '/kanji', 'Kanji'],
+    ['ngu-phap', '/ngu-phap', 'Ngữ pháp'],
+  ] as const;
+  return (
+    <nav className="flex gap-1 border-b border-border" aria-label="Tra cứu">
+      {tabs.map(([key, href, label]) => (
+        <Link
+          key={key}
+          href={href}
+          className={`min-h-11 px-4 flex items-center text-sm -mb-px border-b-2 ${key === current ? 'border-accent text-foreground font-semibold' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
+        >
+          {label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
 export default function ReferencePage({ kind }: { kind: ReferenceKind }) {
   const url = new URL(useBrowserUrl());
   const raw = url.searchParams.get(KIND[kind].param);
@@ -188,6 +210,7 @@ function ListView({ kind, level, items }: { kind: ReferenceKind; level: string; 
 
   return (
     <section className="max-w-5xl mx-auto px-6 py-10 flex flex-col gap-6">
+      <ReferenceTabs current={kind === 'grammar' ? 'ngu-phap' : 'kanji'} />
       <header className="flex flex-col gap-3">
         <h1 className="text-3xl font-medium">{title}</h1>
         <p className="text-sm text-muted-foreground leading-relaxed max-w-3xl">

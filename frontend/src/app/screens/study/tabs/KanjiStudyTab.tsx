@@ -4,6 +4,8 @@ import { Volume2, Sparkles, BookOpen, CheckCircle2 } from 'lucide-react';
 import type { KanjiItem } from '../types';
 import { useJapaneseSpeech } from '../useJapaneseSpeech';
 import { SpeechStatus } from '../SpeechStatus';
+import StrokeAnimation, { useKanjiStrokes } from '../../../components/ui/StrokeAnimation';
+import { navigateUrl } from '../../../services/navigation';
 
 interface KanjiStudyTabProps {
   kanjiList: KanjiItem[];
@@ -18,6 +20,7 @@ export function KanjiStudyTab({ kanjiList, onCompleteTab, isCompleted, progressR
   const [selectedKanji, setSelectedKanji] = useState<KanjiItem | null>(
     kanjiList && kanjiList.length > 0 ? kanjiList[0] : null,
   );
+  const strokes = useKanjiStrokes(selectedKanji?.character ?? '');
 
   if (!kanjiList || kanjiList.length === 0) {
     return (
@@ -65,26 +68,45 @@ export function KanjiStudyTab({ kanjiList, onCompleteTab, isCompleted, progressR
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             {/* Left: Big Character + Stroke Grid */}
             <div className="lg:col-span-4 flex flex-col items-center text-center p-4 bg-background border border-border rounded-xl">
-              <div className="relative w-36 h-36 border-2 border-dashed border-border rounded-xl flex items-center justify-center bg-card shadow-xs group">
-                {/* Traditional cross guide lines */}
-                <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
-                  <div className="w-full h-px bg-border/40" />
-                  <div className="absolute h-full w-px bg-border/40" />
+              {strokes?.length ? (
+                <div className="flex flex-col items-center gap-2">
+                  <p className="text-xs font-semibold text-muted-foreground">Thứ tự nét</p>
+                  <StrokeAnimation
+                    key={selectedKanji.id}
+                    char={selectedKanji.character}
+                    strokes={strokes.length}
+                    paths={strokes}
+                    autoPlay
+                  />
+                  <button
+                    onClick={() => speakJapanese(selectedKanji.character)}
+                    className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-accent"
+                  >
+                    <Volume2 size={13} /> Nghe đọc
+                  </button>
                 </div>
-                <span
-                  className="text-7xl text-foreground font-bold select-none"
-                  style={{ fontFamily: 'var(--font-jp)' }}
-                >
-                  {selectedKanji.character}
-                </span>
-                <button
-                  onClick={() => speakJapanese(selectedKanji.character)}
-                  className="absolute bottom-2 right-2 w-8 h-8 rounded-full bg-accent/10 hover:bg-accent text-accent hover:text-accent-foreground flex items-center justify-center transition-all"
-                  title="Phát âm Kanji"
-                >
-                  <Volume2 size={16} />
-                </button>
-              </div>
+              ) : (
+                <div className="relative w-36 h-36 border-2 border-dashed border-border rounded-xl flex items-center justify-center bg-card shadow-xs group">
+                  {/* Traditional cross guide lines */}
+                  <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
+                    <div className="w-full h-px bg-border/40" />
+                    <div className="absolute h-full w-px bg-border/40" />
+                  </div>
+                  <span
+                    className="text-7xl text-foreground font-bold select-none"
+                    style={{ fontFamily: 'var(--font-jp)' }}
+                  >
+                    {selectedKanji.character}
+                  </span>
+                  <button
+                    onClick={() => speakJapanese(selectedKanji.character)}
+                    className="absolute bottom-2 right-2 w-8 h-8 rounded-full bg-accent/10 hover:bg-accent text-accent hover:text-accent-foreground flex items-center justify-center transition-all"
+                    title="Phát âm Kanji"
+                  >
+                    <Volume2 size={16} />
+                  </button>
+                </div>
+              )}
 
               <div className="mt-4 flex items-center gap-3 text-xs text-muted-foreground">
                 <span className="px-2 py-0.5 bg-muted rounded-md font-mono">{selectedKanji.strokeCount} nét</span>
@@ -107,6 +129,18 @@ export function KanjiStudyTab({ kanjiList, onCompleteTab, isCompleted, progressR
                   <p className="text-xs text-foreground/80 leading-relaxed">{selectedKanji.mnemonic}</p>
                 </div>
               )}
+              <a
+                href={`/kanji?chu=${encodeURIComponent(selectedKanji.character)}`}
+                onClick={e => {
+                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+                  e.preventDefault();
+                  navigateUrl(`/kanji?chu=${encodeURIComponent(selectedKanji.character)}`);
+                  window.scrollTo({ top: 0 });
+                }}
+                className="mt-4 text-xs text-accent hover:underline"
+              >
+                Xem các từ có chữ <span lang="ja">{selectedKanji.character}</span> →
+              </a>
             </div>
 
             {/* Right: Readings, Meaning & Compound Words */}

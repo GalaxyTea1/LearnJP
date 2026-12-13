@@ -15,6 +15,10 @@ import {
 import type { VocabularyItem } from '../types';
 import { useJapaneseSpeech } from '../useJapaneseSpeech';
 import { SpeechStatus } from '../SpeechStatus';
+import StrokeDialog from '../../../components/ui/StrokeDialog';
+
+// The kanji of a word, each once, in order: the ones a learner can open to see how to write.
+const kanjiOf = (word: string) => [...new Set(word.match(/\p{Script=Han}/gu) ?? [])];
 
 interface VocabStudyTabProps {
   vocabulary: VocabularyItem[];
@@ -34,6 +38,7 @@ export function VocabStudyTab({
   const speech = useJapaneseSpeech(String(vocabulary[0]?.id ?? 'empty'));
   const { speakJapanese } = speech;
   const [viewMode, setViewMode] = useState<'list' | 'flashcard'>('list');
+  const [writing, setWriting] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [filterLearned, setFilterLearned] = useState<'all' | 'mastered' | 'learning'>('all');
 
@@ -94,6 +99,7 @@ export function VocabStudyTab({
   return (
     <div className="flex flex-col gap-6">
       <SpeechStatus {...speech} />
+      {writing && <StrokeDialog char={writing} onClose={() => setWriting(null)} />}
       {/* Top Action Bar */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-card border border-border p-4 rounded-xl shadow-xs">
         <div className="flex items-center gap-2 w-full sm:w-auto">
@@ -379,6 +385,22 @@ export function VocabStudyTab({
                         <span className="inline-block mt-1 text-[10px] px-2 py-0.5 rounded-md bg-muted text-muted-foreground font-semibold">
                           {vocabularyTypeLabel(item.type)}
                         </span>
+                      )}
+                      {kanjiOf(item.japanese).length > 0 && (
+                        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                          <span className="text-[11px] text-muted-foreground">Cách viết:</span>
+                          {kanjiOf(item.japanese).map(char => (
+                            <button
+                              key={char}
+                              onClick={() => setWriting(char)}
+                              className="min-w-9 h-9 px-1.5 rounded-lg border border-border hover:border-accent hover:text-accent text-lg flex items-center justify-center"
+                              style={{ fontFamily: 'var(--font-jp)' }}
+                              aria-label={`Xem cách viết chữ ${char}`}
+                            >
+                              {char}
+                            </button>
+                          ))}
+                        </div>
                       )}
                     </div>
 

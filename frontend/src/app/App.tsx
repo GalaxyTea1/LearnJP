@@ -10,6 +10,7 @@ import {
   PenTool,
   Shield,
   Loader2,
+  Library,
 } from 'lucide-react';
 import {
   useBrowserUrl,
@@ -100,6 +101,7 @@ function AppContent() {
       ? [{ label: 'Dịch văn bản', page: 'translate' as Page, icon: <ArrowLeftRight size={14} /> }]
       : []),
     { label: 'Luyện viết', page: 'writing', icon: <PenTool size={14} /> },
+    { label: 'Tra cứu', page: 'tu-vung', icon: <Library size={14} /> },
     ...(user?.role === 'ADMIN' || user?.role === 'MODERATOR'
       ? [{ label: 'Quản trị', page: 'admin' as Page, icon: <Shield size={14} /> }]
       : []),
@@ -114,6 +116,10 @@ function AppContent() {
     { label: 'Ôn tập', page: 'review', icon: <Layers size={20} /> },
     { label: 'Thi thử', page: 'tests', icon: <ClipboardCheck size={20} /> },
   ];
+
+  // "Tra cứu" covers the word, kanji and grammar pages.
+  const isActive = (target: Page) =>
+    target === 'tu-vung' ? page === 'tu-vung' || page === 'kanji' || page === 'ngu-phap' : page === target;
 
   const navigate = (nextPage: Page) => {
     setMenuOpen(false);
@@ -141,8 +147,8 @@ function AppContent() {
               <button
                 key={link.page}
                 onClick={() => navigate(link.page)}
-                aria-current={page === link.page ? 'page' : undefined}
-                className={`flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-full whitespace-nowrap ${page === link.page ? 'bg-accent-soft text-accent font-semibold' : 'text-muted-foreground hover:text-foreground hover:bg-muted/70'}`}
+                aria-current={isActive(link.page) ? 'page' : undefined}
+                className={`flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-full whitespace-nowrap ${isActive(link.page) ? 'bg-accent-soft text-accent font-semibold' : 'text-muted-foreground hover:text-foreground hover:bg-muted/70'}`}
               >
                 {link.icon} {link.label}
               </button>
@@ -170,8 +176,8 @@ function AppContent() {
               <button
                 key={link.page}
                 onClick={() => navigate(link.page)}
-                aria-current={page === link.page ? 'page' : undefined}
-                className={`flex basis-[calc(50%-0.125rem)] min-h-11 items-center gap-2.5 text-sm px-3 rounded-lg ${page === link.page ? 'bg-accent-soft text-accent font-semibold' : 'text-foreground/80 hover:bg-muted/70'}`}
+                aria-current={isActive(link.page) ? 'page' : undefined}
+                className={`flex basis-[calc(50%-0.125rem)] min-h-11 items-center gap-2.5 text-sm px-3 rounded-lg ${isActive(link.page) ? 'bg-accent-soft text-accent font-semibold' : 'text-foreground/80 hover:bg-muted/70'}`}
               >
                 {link.icon} {link.label}
               </button>
