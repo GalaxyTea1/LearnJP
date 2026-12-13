@@ -16,8 +16,9 @@
     "directory": "./frontend/dist",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    // Page loads go through the Worker for per-page titles and content (seo.ts); hashed bundles do not.
-    "run_worker_first": ["/*", "!/assets/*"],
+    // Page loads go through the Worker for per-page titles and content (seo.ts). Hashed bundles, stroke
+    // order and share images do not: they are plain files, and each Worker run counts against the plan.
+    "run_worker_first": ["/*", "!/assets/*", "!/strokes/*", "!/og/*"],
   },
   // Pre-generated lesson audio (scripts/content/generate-audio.mjs).
   "r2_buckets": [{ "binding": "AUDIO", "bucket_name": "learnjp-audio-local" }],

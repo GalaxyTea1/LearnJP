@@ -12,14 +12,18 @@ import { supabaseKeepalive, type KeepaliveEnv } from './supabase-keepalive';
 import { handlePush, sendReminders, type PushEnv } from './push';
 
 export default {
+  // Two crons: hourly upkeep at minute 17, and reminders every five minutes in small batches.
   async scheduled(controller, env): Promise<void> {
-    await Promise.all([
-      cleanupExpiredAuth(env.DB),
-      supabaseKeepalive(env as Env & KeepaliveEnv, controller.scheduledTime),
-      sendReminders(env as Env & PushEnv, controller.scheduledTime).catch(error =>
-        console.error('[push] reminders failed', error),
-      ),
-    ]);
+    if (controller.cron === '17 * * * *') {
+      await Promise.all([
+        cleanupExpiredAuth(env.DB),
+        supabaseKeepalive(env as Env & KeepaliveEnv, controller.scheduledTime),
+      ]);
+      return;
+    }
+    await sendReminders(env as Env & PushEnv, controller.scheduledTime).catch(error =>
+      console.error('[push] reminders failed', error),
+    );
   },
   async fetch(request, env, ctx): Promise<Response> {
     const url = new URL(request.url),

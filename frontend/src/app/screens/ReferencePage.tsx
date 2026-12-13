@@ -4,6 +4,7 @@ import { contentApi } from '../services/api';
 import { navigateUrl, openStudyModule, useBrowserUrl } from '../services/navigation';
 import { JLPT_LEVELS } from '../services/courseSummary';
 import { hanVietOf } from '../utils/hanViet';
+import StrokeAnimation, { useKanjiStrokes } from '../components/ui/StrokeAnimation';
 
 // Grammar patterns and kanji, each with a page of its own: /ngu-phap?mau=16, /kanji?chu=父.
 // The lists come one level at a time: /ngu-phap is N5, /ngu-phap?cap=N4 the next level.
@@ -36,15 +37,16 @@ const levelPath = (kind: ReferenceKind, level: string) =>
   level === 'N5' ? KIND[kind].root : `${KIND[kind].root}?cap=${level}`;
 export const referencePath = (kind: ReferenceKind, item: Pick<Item, 'id' | 'name'>) =>
   kind === 'grammar' ? `/ngu-phap?mau=${item.id}` : `/kanji?chu=${encodeURIComponent(item.name)}`;
+export const wordPath = (word: string) => `/tu-vung?tu=${encodeURIComponent(word)}`;
 // Stored meanings are sometimes "english / tiếng Việt" (a slash between Vietnamese alternatives stays);
 // kanji meanings may start with the Han-Viet reading.
-const vietnamese = (text: string) => {
+export const vietnamese = (text: string) => {
   const i = text.indexOf(' / ');
   return i !== -1 && /^[\x20-\x7e]+$/.test(text.slice(0, i)) && /[a-z]/i.test(text.slice(0, i))
     ? text.slice(i + 3)
     : text;
 };
-const kanjiMeaning = (text: string) => vietnamese(text.replace(/^[^—]*—\s*/, ''));
+export const kanjiMeaning = (text: string) => vietnamese(text.replace(/^[^—]*—\s*/, ''));
 
 const lists: Partial<Record<ReferenceKind, Promise<Item[]>>> = {};
 function loadList(kind: ReferenceKind) {
@@ -58,7 +60,7 @@ function loadList(kind: ReferenceKind) {
   return lists[kind]!;
 }
 
-function Link({ href, className, children }: { href: string; className?: string; children: React.ReactNode }) {
+export function Link({ href, className, children }: { href: string; className?: string; children: React.ReactNode }) {
   return (
     <a
       href={href}
@@ -260,7 +262,10 @@ function ListView({ kind, level, items }: { kind: ReferenceKind; level: string; 
 function ItemView({ kind, entry, items }: { kind: ReferenceKind; entry: Item; items: Item[] }) {
   const [detail, setDetail] = useState<Detail | null>(null);
   const [failed, setFailed] = useState(false);
+  const [words, setWords] = useState<[string, string | null, string, string][]>([]);
   const siblings = items.filter(i => i.level === entry.level);
+  const strokes = useKanjiStrokes(kind === 'kanji' ? entry.name : '');
+  const sameLesson = kind === 'grammar' ? items.filter(i => i.moduleId === entry.moduleId && i !== entry) : [];
   const at = siblings.indexOf(entry);
   const [prev, next] = [siblings[at - 1], siblings[at + 1]];
   const hanViet = kind === 'kanji' ? hanVietOf(entry.name) : '';
@@ -272,6 +277,12 @@ function ItemView({ kind, entry, items }: { kind: ReferenceKind; entry: Item; it
       res => active && setDetail(res.data as Detail),
       () => active && setFailed(true),
     );
+    setWords([]);
+    if (kind === 'kanji')
+      contentApi.getKanjiWords(entry.name).then(
+        res => active && setWords(res.data ?? []),
+        () => {},
+      );
     document.title =
       kind === 'grammar'
         ? `Ngữ pháp ${entry.name} (${entry.level}): ${meaning} — cách dùng, ví dụ | LearnJP`
@@ -362,6 +373,12 @@ function ItemView({ kind, entry, items }: { kind: ReferenceKind; entry: Item; it
                 </div>
               ))}
           </dl>
+          {!!strokes?.length && (
+            <section className="flex flex-col items-start gap-2">
+              <h2 className="text-sm font-semibold text-muted-foreground">Thứ tự nét ({strokes.length} nét)</h2>
+              <StrokeAnimation key={entry.name} char={entry.name} strokes={strokes.length} paths={strokes} autoPlay />
+            </section>
+          )}
           {!!detail.exampleWords?.length && (
             <section className="flex flex-col gap-2">
               <h2 className="text-sm font-semibold text-muted-foreground">Từ ví dụ</h2>
@@ -375,6 +392,48 @@ function ItemView({ kind, entry, items }: { kind: ReferenceKind; entry: Item; it
             </section>
           )}
         </>
+      )}
+
+      {!!words.length && (
+        <section className="flex flex-col gap-2">
+          <h2 className="text-sm font-semibold text-muted-foreground">Từ vựng có chữ {entry.name}</h2>
+          <ul className="flex flex-col gap-2">
+            {words.map(([word, reading, wordMeaning, wordLevel]) => (
+              <li key={word}>
+                <Link href={wordPath(word)} className="flex flex-wrap items-baseline gap-x-2 hover:text-accent">
+                  <span lang="ja" className="font-medium">
+                    {word}
+                  </span>
+                  {reading && reading !== word && (
+                    <span lang="ja" className="text-sm text-muted-foreground">
+                      {reading}
+                    </span>
+                  )}
+                  <span className="text-sm">{vietnamese(wordMeaning)}</span>
+                  <span className="text-xs text-muted-foreground">{wordLevel}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {!!sameLesson.length && (
+        <section className="flex flex-col gap-2">
+          <h2 className="text-sm font-semibold text-muted-foreground">Mẫu khác trong bài</h2>
+          <ul className="flex flex-col gap-2">
+            {sameLesson.map(i => (
+              <li key={i.id}>
+                <Link href={referencePath(kind, i)} className="flex flex-wrap items-baseline gap-x-3 hover:text-accent">
+                  <span lang="ja" className="font-medium">
+                    {i.name}
+                  </span>
+                  <span className="text-sm text-muted-foreground">{vietnamese(i.meaning)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       <div className="border border-border p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">

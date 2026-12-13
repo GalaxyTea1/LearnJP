@@ -17,7 +17,9 @@ const PUSH_HOSTS = [
   /^[a-z0-9-]+\.notify\.windows\.com$/,
 ];
 const MAX_SUBSCRIPTIONS = 50000;
-const BATCH = 500;
+// One run sends at most this many: the Workers free plan allows 50 outgoing requests per run, and a
+// reminder is one each. The reminder cron runs every five minutes, so an hour sends up to 12 × 45.
+const BATCH = 45;
 
 const enabled = (env: PushEnv) => !!env.VAPID_PUBLIC_KEY && !!env.VAPID_PRIVATE_KEY;
 

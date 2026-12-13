@@ -336,6 +336,15 @@ export const contentApi = {
   async getReference(kind: 'grammar' | 'kanji') {
     return apiFetch(`/reference/${kind}`);
   },
+  async getVocabList(level: string) {
+    return apiFetch(`/reference/vocab?level=${encodeURIComponent(level)}`);
+  },
+  async getWord(word: string) {
+    return apiFetch(`/reference/word?w=${encodeURIComponent(word)}`);
+  },
+  async getKanjiWords(char: string) {
+    return apiFetch(`/reference/kanji-words?c=${encodeURIComponent(char)}`);
+  },
   async getGrammarById(id: number) {
     return apiFetch(`/grammar/${id}`);
   },

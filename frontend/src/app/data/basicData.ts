@@ -603,6 +603,7 @@ type Page =
   | 'about'
   | 'privacy'
   | 'ngu-phap'
-  | 'kanji';
+  | 'kanji'
+  | 'tu-vung';
 export { hiraganaDetails, hiragana, katakana };
 export type { Page };

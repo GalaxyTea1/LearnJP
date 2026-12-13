@@ -3,12 +3,29 @@ import { useState, useEffect } from 'react';
 import WritingGrid from './WritingGrid';
 import kanaData from '../../utils/kanaData.json';
 
-export default function StrokeAnimation({ char, strokes }: { char: string; strokes: number }) {
+// Kana paths ship with the app; a kanji page passes the paths it loaded (see useKanjiStrokes).
+export default function StrokeAnimation({
+  char,
+  strokes,
+  paths,
+  autoPlay = false,
+}: {
+  char: string;
+  strokes: number;
+  paths?: string[];
+  autoPlay?: boolean;
+}) {
   const [step, setStep] = useState(0);
   const [running, setRunning] = useState(false);
+  // Start after the first paint, so the first stroke is drawn rather than shown at once.
+  useEffect(() => {
+    if (!autoPlay) return;
+    const t = setTimeout(() => setRunning(true), 400);
+    return () => clearTimeout(t);
+  }, [autoPlay]);
 
   // Load SVG paths from our KanjiVG data if available
-  const svgPaths: string[] = (kanaData as Record<string, string[]>)[char] || [];
+  const svgPaths: string[] = paths ?? ((kanaData as Record<string, string[]>)[char] || []);
   const totalStrokes = svgPaths.length > 0 ? svgPaths.length : strokes;
 
   const start = () => {
@@ -137,4 +154,30 @@ export default function StrokeAnimation({ char, strokes }: { char: string; strok
       </button>
     </div>
   );
+}
+
+// A kanji's stroke paths in order, from the files the build writes to /strokes (KanjiVG).
+// null while loading; an empty list when there is no data for the character.
+export function useKanjiStrokes(char: string) {
+  const [paths, setPaths] = useState<string[] | null>(null);
+  useEffect(() => {
+    let active = true;
+    setPaths(null);
+    const code = char.codePointAt(0);
+    if (code === undefined) {
+      setPaths([]);
+      return;
+    }
+    fetch(`/strokes/${code.toString(16).padStart(5, '0')}.json`)
+      .then(res => (res.ok && res.headers.get('content-type')?.includes('json') ? res.json() : []))
+      .then(
+        (data: unknown) =>
+          active && setPaths(Array.isArray(data) ? data.filter((d): d is string => typeof d === 'string') : []),
+        () => active && setPaths([]),
+      );
+    return () => {
+      active = false;
+    };
+  }, [char]);
+  return paths;
 }

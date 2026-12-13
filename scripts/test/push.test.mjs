@@ -109,7 +109,7 @@ test('subscribing stores the endpoint and hour; untrusted requests are refused',
   );
 });
 
-test('the hourly cron sends signed pushes once a day and drops gone subscriptions', async () => {
+test('the reminder cron sends signed pushes once a day and drops gone subscriptions', async () => {
   const at = Date.UTC(2026, 11, 13, 12, 17);
   const requests = [];
   const fetcher = async (url, init) => {
@@ -160,4 +160,19 @@ test('unsubscribing removes the endpoint', async () => {
   await push.handlePush(post('/api/v1/push/subscribe', { endpoint: fcm, hourUtc: 5 }), env());
   await push.handlePush(post('/api/v1/push/unsubscribe', { endpoint: fcm }), env());
   assert.equal((await db.prepare('SELECT count(*) AS n FROM push_subscriptions').first()).n, 0);
+});
+
+test('a run sends at most 45, within the free plan limit of 50 requests; the next run sends the rest', async () => {
+  await db.prepare('DELETE FROM push_subscriptions').run();
+  const insert = db.prepare('INSERT INTO push_subscriptions(endpoint,hour_utc) VALUES (?,7)');
+  await db.batch(Array.from({ length: 60 }, (_, i) => insert.bind(`${fcm}${i}`)));
+  const at = Date.UTC(2026, 11, 28, 7, 0);
+  let calls = 0;
+  const fetcher = async () => (calls++, new Response(null, { status: 201 }));
+  assert.deepEqual(await push.sendReminders(env(), at, fetcher), { sent: 45, removed: 0 });
+  assert.equal(calls, 45);
+  assert.deepEqual(await push.sendReminders(env(), at + 5 * 60_000, fetcher), { sent: 15, removed: 0 });
+  assert.deepEqual(await push.sendReminders(env(), at + 10 * 60_000, fetcher), { sent: 0, removed: 0 });
+  const failed = await db.prepare('SELECT count(*) AS n FROM push_subscriptions WHERE failures>0').first();
+  assert.equal(failed.n, 0);
 });

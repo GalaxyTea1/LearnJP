@@ -16,6 +16,7 @@ const pages: Page[] = [
   'privacy',
   'ngu-phap',
   'kanji',
+  'tu-vung',
 ];
 const currentUrl = () => window.location.href;
 // The home page lives at the site root; every other page at /<page>.

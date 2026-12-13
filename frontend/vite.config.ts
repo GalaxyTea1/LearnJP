@@ -1,6 +1,6 @@
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import path from 'path';
 
 // Emits sw/service-worker.js as /sw.js with the build's precache list and version.
@@ -34,6 +34,31 @@ function serviceWorker(): Plugin {
           .replace('__PRECACHE_FILES__', JSON.stringify(files));
         this.emitFile({ type: 'asset', fileName: 'sw.js', source });
       },
+    },
+  };
+}
+// Stroke order of every kanji in KanjiVG (CC BY-SA 3.0, credited on the About page), one small file
+// per character at /strokes/<5-digit hex code>.json: the stroke paths in order. Loaded on demand by
+// the kanji pages, so the app bundle does not carry them.
+function kanjiStrokes(): Plugin {
+  return {
+    name: 'learnjp-kanji-strokes',
+    apply: 'build',
+    generateBundle() {
+      const dir = path.resolve(__dirname, 'node_modules/@madcat/kanjivg/dist/main');
+      for (const file of readdirSync(dir)) {
+        // CJK Unified Ideographs and Extension A: U+3400–U+9FFF.
+        if (!/^0(3[4-9a-f]|[4-9][0-9a-f])[0-9a-f]{2}\.svg$/.test(file)) continue;
+        const paths = [...readFileSync(path.join(dir, file), 'utf8').matchAll(/<path[^>]*\sd="([^"]+)"/g)].map(
+          m => m[1],
+        );
+        if (paths.length)
+          this.emitFile({
+            type: 'asset',
+            fileName: `strokes/${file.slice(0, -4)}.json`,
+            source: JSON.stringify(paths),
+          });
+      }
     },
   };
 }
@@ -74,7 +99,7 @@ export default defineConfig(({ command, mode }) => {
         },
       },
     },
-    plugins: [woff2Only(), react(), tailwindcss(), serviceWorker()],
+    plugins: [woff2Only(), react(), tailwindcss(), serviceWorker(), kanjiStrokes()],
     // Fonts stay as files: inlining the small slices would put them all into the CSS.
     build: { assetsInlineLimit: (file: string) => (file.endsWith('.woff2') ? false : undefined) },
     resolve: {

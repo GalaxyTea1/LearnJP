@@ -317,7 +317,7 @@ test('D1 rate limits are atomic across callers, reset correctly and clean expire
   await db
     .prepare("INSERT INTO auth_rate_limits(key,count,reset_at) VALUES ('expired',1,'2000-01-01T00:00:00.000Z')")
     .run();
-  await worker.scheduled({}, env);
+  await worker.scheduled({ cron: '17 * * * *' }, env);
   assert.equal(await db.prepare("SELECT key FROM auth_rate_limits WHERE key='expired'").first(), null);
   assert.equal((await db.prepare('SELECT count(*) n FROM auth_rate_limits').first()).n, 2);
   assert.equal((await authenticate(bearer(live.data.accessToken), env)).id, live.data.user.id);

@@ -41,6 +41,7 @@ const pageTitles: Partial<Record<Page, string>> = {
 };
 
 const footerLabels = {
+  'tu-vung': 'Từ vựng',
   'ngu-phap': 'Ngữ pháp',
   kanji: 'Kanji',
   dictionary: 'Từ điển',
@@ -60,6 +61,7 @@ const AdminPage = lazyScreen(() => import('./screens/AdminPage'));
 const AboutPage = lazyScreen(() => import('./screens/AboutPage'));
 const PrivacyPage = lazyScreen(() => import('./screens/PrivacyPage'));
 const ReferencePage = lazyScreen(() => import('./screens/ReferencePage'));
+const VocabPage = lazyScreen(() => import('./screens/VocabPage'));
 
 export default function App() {
   return (
@@ -83,7 +85,8 @@ function AppContent() {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
     // Lessons and the grammar and kanji pages set their own titles.
-    const ownTitle = moduleFromUrl(href) || minnaLessonFromUrl(href) || page === 'ngu-phap' || page === 'kanji';
+    const ownTitle =
+      moduleFromUrl(href) || minnaLessonFromUrl(href) || page === 'ngu-phap' || page === 'kanji' || page === 'tu-vung';
     if (!ownTitle) document.title = pageTitles[page] ?? DEFAULT_TITLE;
   }, [href]);
 
@@ -237,6 +240,7 @@ function AppContent() {
           {page === 'privacy' && <PrivacyPage />}
           {page === 'ngu-phap' && <ReferencePage kind="grammar" />}
           {page === 'kanji' && <ReferencePage kind="kanji" />}
+          {page === 'tu-vung' && <VocabPage />}
         </Suspense>
       </main>
 
@@ -248,7 +252,7 @@ function AppContent() {
           </div>
           <p className="text-xs text-muted-foreground/50">頑張ってください — Hãy tiếp tục cố gắng nhé.</p>
           <nav className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm" aria-label="Thông tin">
-            {(['ngu-phap', 'kanji', 'dictionary', 'about', 'privacy'] as const).map(target => (
+            {(['tu-vung', 'ngu-phap', 'kanji', 'dictionary', 'about', 'privacy'] as const).map(target => (
               <a
                 key={target}
                 href={pathFor(target)}

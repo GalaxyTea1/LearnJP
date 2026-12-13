@@ -20,3 +20,7 @@
   Cache-Control: no-cache
 /manifest.webmanifest
   Cache-Control: no-cache
+
+# Kanji stroke order from KanjiVG; it changes only with a package update.
+/strokes/*
+  Cache-Control: public, max-age=2592000
