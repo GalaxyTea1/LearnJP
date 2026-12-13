@@ -228,6 +228,8 @@ export function ModuleStudyViewer({ moduleId, onBack, next }: ModuleStudyViewerP
     );
   }
 
+  const canImportLocal = !!user && study.ready && study.canImport((moduleData.vocabulary || []).map(v => v.id));
+
   return (
     <div className="min-h-screen bg-background pb-28 flex flex-col">
       {/* Sticky Header */}
@@ -240,58 +242,62 @@ export function ModuleStudyViewer({ moduleId, onBack, next }: ModuleStudyViewerP
 
       {/* Main Container */}
       <main className="max-w-6xl mx-auto w-full px-4 sm:px-6 py-6 flex flex-col gap-6 flex-1">
-        <div className="flex flex-wrap items-center gap-3 text-sm" role="status">
-          <span>
-            {study.error
-              ? study.ready
-                ? 'Chưa lưu được tiến độ. Hãy kiểm tra mạng rồi thử lại.'
-                : 'Không tải được tiến độ của bạn. Bạn vẫn học bình thường được.'
-              : !study.ready
-                ? 'Đang tải tiến độ…'
-                : study.saving || study.pending
-                  ? 'Đang lưu tiến độ…'
-                  : user
-                    ? 'Đã lưu tiến độ.'
-                    : study.storageError
-                      ? ''
-                      : 'Tiến độ đang lưu trên trình duyệt này.'}
-            {!user && !checking && (
-              <>
-                {' '}
-                <button
-                  onClick={openLogin}
-                  className="font-medium text-accent underline underline-offset-4 hover:opacity-70"
-                >
-                  Đăng nhập
-                </button>{' '}
-                để lưu vào tài khoản.
-              </>
-            )}
-          </span>
-          {study.error && (
-            <button
-              onClick={study.retry}
-              className="border border-border rounded-lg px-3 py-2 enabled:hover:bg-muted enabled:hover:border-foreground/40"
-            >
-              Thử lại
-            </button>
-          )}
-          {study.storageError && (
-            <span className="text-rose-600">
-              {user
-                ? 'Trình duyệt không lưu được bản tạm. Đừng đóng trang khi tiến độ chưa lưu xong.'
-                : 'Trình duyệt không lưu được tiến độ. Đăng nhập để không mất tiến độ khi tải lại trang.'}
+        {/* Members hear about saving only when it fails: a line that flips between "saving" and
+            "saved" on every answer only moved the page. Guests keep the note that progress stays here. */}
+        {(!user || study.error || study.storageError || canImportLocal) && (
+          <div className="flex flex-wrap items-center gap-3 text-sm" role="status">
+            <span>
+              {study.error
+                ? study.ready
+                  ? 'Chưa lưu được tiến độ. Hãy kiểm tra mạng rồi thử lại.'
+                  : 'Không tải được tiến độ của bạn. Bạn vẫn học bình thường được.'
+                : user
+                  ? ''
+                  : !study.ready
+                    ? 'Đang tải tiến độ…'
+                    : study.saving || study.pending
+                      ? 'Đang lưu tiến độ…'
+                      : study.storageError
+                        ? ''
+                        : 'Tiến độ đang lưu trên trình duyệt này.'}
+              {!user && !checking && (
+                <>
+                  {' '}
+                  <button
+                    onClick={openLogin}
+                    className="font-medium text-accent underline underline-offset-4 hover:opacity-70"
+                  >
+                    Đăng nhập
+                  </button>{' '}
+                  để lưu vào tài khoản.
+                </>
+              )}
             </span>
-          )}
-          {user && study.ready && study.canImport((moduleData.vocabulary || []).map(v => v.id)) && (
-            <button
-              onClick={() => study.importLocal((moduleData.vocabulary || []).map(v => v.id))}
-              className="border border-border rounded-lg px-3 py-2 enabled:hover:bg-muted enabled:hover:border-foreground/40"
-            >
-              Thêm tiến độ đã học trên máy này vào tài khoản
-            </button>
-          )}
-        </div>
+            {study.error && (
+              <button
+                onClick={study.retry}
+                className="border border-border rounded-lg px-3 py-2 enabled:hover:bg-muted enabled:hover:border-foreground/40"
+              >
+                Thử lại
+              </button>
+            )}
+            {study.storageError && (
+              <span className="text-rose-600">
+                {user
+                  ? 'Trình duyệt không lưu được bản tạm. Đừng đóng trang khi tiến độ chưa lưu xong.'
+                  : 'Trình duyệt không lưu được tiến độ. Đăng nhập để không mất tiến độ khi tải lại trang.'}
+              </span>
+            )}
+            {canImportLocal && (
+              <button
+                onClick={() => study.importLocal((moduleData.vocabulary || []).map(v => v.id))}
+                className="border border-border rounded-lg px-3 py-2 enabled:hover:bg-muted enabled:hover:border-foreground/40"
+              >
+                Thêm tiến độ đã học trên máy này vào tài khoản
+              </button>
+            )}
+          </div>
+        )}
         {unitCompleted && (
           <div role="status" className="flex items-center gap-4 rounded-2xl border border-seal/30 bg-seal-soft/60 p-4">
             <span className="hanko hanko-land h-14 w-14 shrink-0 text-2xl" lang="ja" aria-hidden="true">
