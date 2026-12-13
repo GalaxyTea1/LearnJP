@@ -4,6 +4,7 @@ import { contentApi } from '../services/api';
 import { navigateUrl, openStudyModule, useBrowserUrl } from '../services/navigation';
 import { JLPT_LEVELS } from '../services/courseSummary';
 import { hanVietOf } from '../utils/hanViet';
+import StrokeAnimation, { useKanjiStrokes } from '../components/ui/StrokeAnimation';
 
 // Grammar patterns and kanji, each with a page of its own: /ngu-phap?mau=16, /kanji?chu=父.
 // The lists come one level at a time: /ngu-phap is N5, /ngu-phap?cap=N4 the next level.
@@ -263,6 +264,7 @@ function ItemView({ kind, entry, items }: { kind: ReferenceKind; entry: Item; it
   const [failed, setFailed] = useState(false);
   const [words, setWords] = useState<[string, string | null, string, string][]>([]);
   const siblings = items.filter(i => i.level === entry.level);
+  const strokes = useKanjiStrokes(kind === 'kanji' ? entry.name : '');
   const sameLesson = kind === 'grammar' ? items.filter(i => i.moduleId === entry.moduleId && i !== entry) : [];
   const at = siblings.indexOf(entry);
   const [prev, next] = [siblings[at - 1], siblings[at + 1]];
@@ -371,6 +373,12 @@ function ItemView({ kind, entry, items }: { kind: ReferenceKind; entry: Item; it
                 </div>
               ))}
           </dl>
+          {!!strokes?.length && (
+            <section className="flex flex-col items-start gap-2">
+              <h2 className="text-sm font-semibold text-muted-foreground">Thứ tự nét ({strokes.length} nét)</h2>
+              <StrokeAnimation key={entry.name} char={entry.name} strokes={strokes.length} paths={strokes} autoPlay />
+            </section>
+          )}
           {!!detail.exampleWords?.length && (
             <section className="flex flex-col gap-2">
               <h2 className="text-sm font-semibold text-muted-foreground">Từ ví dụ</h2>
