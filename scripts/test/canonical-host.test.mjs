@@ -38,3 +38,12 @@ test('the old /home address redirects to the site root, keeping the query', asyn
   assert.equal(res.status, 301);
   assert.equal(res.headers.get('location'), 'https://learnjp.dev/?google=success');
 });
+
+test('plain-http page loads redirect to https; API calls and local http are left alone', async () => {
+  const env = { FRONTEND_URL: 'https://learnjp.dev' };
+  const res = await call('http://learnjp.dev/kanji?chu=%E5%AD%A6', env);
+  assert.equal(res.status, 301);
+  assert.equal(res.headers.get('location'), 'https://learnjp.dev/kanji?chu=%E5%AD%A6');
+  assert.notEqual((await call('http://learnjp.dev/api/v1/unknown', env)).status, 301);
+  assert.equal((await call('http://127.0.0.1:8787/learning', { FRONTEND_URL: 'http://127.0.0.1:8787' })).status, 200);
+});
