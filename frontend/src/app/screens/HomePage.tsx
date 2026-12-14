@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { ReminderCard } from '../components/ReminderCard';
 import { navigateUrl, openStudyModule } from '../services/navigation';
 import { ArrowRight, BookMarked, ClipboardCheck, Flame, Languages, Layers, PenTool } from 'lucide-react';
 import { reviewApi } from '../services/api';
@@ -135,6 +136,15 @@ export default function HomePage({ setPage }: { setPage: (p: Page) => void }) {
       </section>
 
       {user && <DailyReviewCard userId={user.id} />}
+      {/* Only learners who have started: a first visit is not the moment to ask. */}
+      {(continuing || courses.some(c => c.completed > 0)) && (
+        <ReminderCard
+          invite={{
+            title: 'Học đều mỗi ngày dễ hơn khi có người nhắc',
+            text: 'Chọn một giờ, LearnJP gửi một thông báo mỗi ngày để bạn ôn thẻ hoặc học tiếp bài đang dở. Không cần tài khoản.',
+          }}
+        />
+      )}
 
       <section>
         <h2 className="text-2xl font-bold">Một bài học gồm những gì</h2>

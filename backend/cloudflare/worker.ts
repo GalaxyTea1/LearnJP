@@ -38,6 +38,16 @@ export default {
       (request.method === 'GET' || request.method === 'HEAD')
     )
       return Response.redirect(canonical.origin + path + url.search, 301);
+    // Plain-http page loads move to https: otherwise every page also answers at an http address that
+    // search engines report as a duplicate of its https canonical.
+    if (
+      url.protocol === 'http:' &&
+      canonical.protocol === 'https:' &&
+      url.hostname === canonical.hostname &&
+      !(path === '/api' || path.startsWith('/api/')) &&
+      (request.method === 'GET' || request.method === 'HEAD')
+    )
+      return Response.redirect(canonical.origin + path + url.search, 301);
     // The home page moved from /home to the site root.
     if (path === '/home' && (request.method === 'GET' || request.method === 'HEAD'))
       return Response.redirect(url.origin + '/' + url.search, 301);

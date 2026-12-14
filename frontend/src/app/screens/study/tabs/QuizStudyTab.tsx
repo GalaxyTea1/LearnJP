@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { ReminderCard } from '../../../components/ReminderCard';
 import {
   ArrowRight,
   CheckCircle2,
@@ -313,6 +314,15 @@ export function QuizStudyTab({ moduleId, quizQuestions, onCompleteTab, revision,
               <RotateCcw size={15} /> Làm lại bài kiểm tra
             </button>
           </div>
+
+          {result.passed && (
+            <ReminderCard
+              invite={{
+                title: 'Giữ đà học mỗi ngày',
+                text: 'Bạn vừa qua bài. Để LearnJP nhắc bạn học tiếp vào giờ bạn chọn: mỗi ngày một thông báo, không cần tài khoản.',
+              }}
+            />
+          )}
 
           {/* Detailed Review */}
           <div className="w-full text-left mt-6 pt-6 border-t border-border space-y-4">
