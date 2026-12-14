@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { ReminderCard } from '../components/ReminderCard';
 import {
   CheckCircle2,
   Clock,
@@ -637,6 +638,12 @@ function ResultView({
           {shareStatus}
         </p>
       </div>
+      <ReminderCard
+        invite={{
+          title: 'Ôn đều mỗi ngày trước kỳ thi',
+          text: 'Mỗi ngày LearnJP gửi một thông báo vào giờ bạn chọn, nhắc ôn thẻ hoặc học tiếp bài đang dở. Không cần tài khoản.',
+        }}
+      />
       {template.sections.map(s => (
         <div key={s.id} className="flex flex-col gap-5">
           <h2 className="text-lg font-medium border-b border-border pb-2" style={{ fontFamily: 'var(--font-jp)' }}>
