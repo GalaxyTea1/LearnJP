@@ -6,6 +6,7 @@ import { JLPT_LEVELS } from '../services/courseSummary';
 import { hanVietOf } from '../utils/hanViet';
 import StrokeAnimation, { useKanjiStrokes } from '../components/ui/StrokeAnimation';
 import { ReferenceSearch } from '../components/ReferenceSearch';
+import { AddToReview } from '../components/AddToReview';
 
 // Grammar patterns and kanji, each with a page of its own: /ngu-phap?mau=16, /kanji?chu=父.
 // The lists come one level at a time: /ngu-phap is N5, /ngu-phap?cap=N4 the next level.
@@ -347,6 +348,7 @@ function ItemView({ kind, entry, items }: { kind: ReferenceKind; entry: Item; it
           JLPT {entry.level} · Bài {entry.unitNumber}
         </p>
       </header>
+      {kind === 'kanji' && <AddToReview itemType="KANJI" itemId={entry.id} />}
 
       {failed ? (
         <p className="text-sm text-rose-700" role="alert">

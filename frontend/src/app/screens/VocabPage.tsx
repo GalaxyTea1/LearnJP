@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { AddToReview } from '../components/AddToReview';
 import { ArrowLeft, ArrowRight, BookOpen, Loader2, Search } from 'lucide-react';
 import { ApiError, contentApi } from '../services/api';
 import { openStudyModule, useBrowserUrl } from '../services/navigation';
@@ -271,6 +272,7 @@ function WordView({ text }: { text: string }) {
           {WORD_TYPES[first.type] ? ` · ${WORD_TYPES[first.type]}` : ''}
         </p>
       </header>
+      <AddToReview itemType="VOCAB" itemId={first.id} />
 
       {entry.senses.length > 1 && (
         <section className="flex flex-col gap-2">
