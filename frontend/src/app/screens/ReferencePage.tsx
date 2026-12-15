@@ -5,6 +5,7 @@ import { navigateUrl, openStudyModule, useBrowserUrl } from '../services/navigat
 import { JLPT_LEVELS } from '../services/courseSummary';
 import { hanVietOf } from '../utils/hanViet';
 import StrokeAnimation, { useKanjiStrokes } from '../components/ui/StrokeAnimation';
+import { ReferenceSearch } from '../components/ReferenceSearch';
 
 // Grammar patterns and kanji, each with a page of its own: /ngu-phap?mau=16, /kanji?chu=父.
 // The lists come one level at a time: /ngu-phap is N5, /ngu-phap?cap=N4 the next level.
@@ -76,7 +77,7 @@ export function Link({ href, className, children }: { href: string; className?: 
   );
 }
 
-// The three reference lists, one switch away from each other.
+// The three reference lists, one switch away from each other, under one search across all of them.
 export function ReferenceTabs({ current }: { current: 'tu-vung' | 'kanji' | 'ngu-phap' }) {
   const tabs = [
     ['tu-vung', '/tu-vung', 'Từ vựng'],
@@ -84,17 +85,20 @@ export function ReferenceTabs({ current }: { current: 'tu-vung' | 'kanji' | 'ngu
     ['ngu-phap', '/ngu-phap', 'Ngữ pháp'],
   ] as const;
   return (
-    <nav className="flex gap-1 border-b border-border" aria-label="Tra cứu">
-      {tabs.map(([key, href, label]) => (
-        <Link
-          key={key}
-          href={href}
-          className={`min-h-11 px-4 flex items-center text-sm -mb-px border-b-2 ${key === current ? 'border-accent text-foreground font-semibold' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
-        >
-          {label}
-        </Link>
-      ))}
-    </nav>
+    <div className="flex flex-col gap-4">
+      <ReferenceSearch />
+      <nav className="flex gap-1 border-b border-border" aria-label="Tra cứu">
+        {tabs.map(([key, href, label]) => (
+          <Link
+            key={key}
+            href={href}
+            className={`min-h-11 px-4 flex items-center text-sm -mb-px border-b-2 ${key === current ? 'border-accent text-foreground font-semibold' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
+          >
+            {label}
+          </Link>
+        ))}
+      </nav>
+    </div>
   );
 }
 
@@ -235,9 +239,9 @@ function ListView({ kind, level, items }: { kind: ReferenceKind; level: string; 
         <input
           value={query}
           onChange={e => setQuery(e.target.value)}
-          placeholder={kind === 'grammar' ? 'Tìm mẫu câu hoặc nghĩa…' : 'Tìm chữ, âm Hán Việt hoặc nghĩa…'}
+          placeholder={`Lọc danh sách ${level}…`}
           className="flex-1 bg-transparent outline-none text-sm py-2"
-          aria-label="Tìm trong danh sách"
+          aria-label={`Lọc danh sách ${level}`}
         />
       </label>
       {!shown.length && <p className="text-sm text-muted-foreground">Không có kết quả phù hợp.</p>}

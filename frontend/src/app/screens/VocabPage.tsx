@@ -166,9 +166,9 @@ function ListView({ level }: { level: string }) {
         <input
           value={query}
           onChange={e => setQuery(e.target.value)}
-          placeholder="Tìm từ, cách đọc, Hán Việt hoặc nghĩa…"
+          placeholder={`Lọc danh sách ${level}…`}
           className="flex-1 bg-transparent outline-none text-sm py-2"
-          aria-label="Tìm trong danh sách"
+          aria-label={`Lọc danh sách ${level}`}
         />
       </label>
       {!shown.length && <p className="text-sm text-muted-foreground">Không có kết quả phù hợp.</p>}
