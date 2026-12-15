@@ -6,7 +6,10 @@ const SHELL_CACHE = `learnjp-shell-${BUILD}`;
 // Lesson data and audio survive deploys.
 const API_CACHE = 'learnjp-api-v1';
 const AUDIO_CACHE = 'learnjp-audio-v1';
-const KEEP = [SHELL_CACHE, API_CACHE, AUDIO_CACHE];
+// What the daily reminder can say, written by the app (src/app/services/reminderState.ts).
+const REMINDER_CACHE = 'learnjp-reminder-v1';
+const REMINDER_KEY = '/__reminder-state';
+const KEEP = [SHELL_CACHE, API_CACHE, AUDIO_CACHE, REMINDER_CACHE];
 const AUDIO_LIMIT = 400;
 const API_LIMIT = 300;
 
@@ -38,20 +41,59 @@ self.addEventListener('activate', event => {
 
 // Cached lessons include user progress, so drop them when the session changes.
 self.addEventListener('message', event => {
-  if (event.data?.type === 'clear-user-data') event.waitUntil(caches.delete(API_CACHE));
+  if (event.data?.type === 'clear-user-data')
+    event.waitUntil(Promise.all([caches.delete(API_CACHE), caches.delete(REMINDER_CACHE)]));
 });
 
-// Daily study reminder. The push has no payload (backend/cloudflare/push.ts), so the text is fixed.
+// Daily study reminder. The push has no payload (backend/cloudflare/push.ts): the text comes from what
+// the app last saved in this browser, or a general one.
+const REMINDER_STALE_MS = 30 * 24 * 3600 * 1000;
+function reminderMessage(state, now) {
+  const fresh = state && typeof state.at === 'number' && now - state.at < REMINDER_STALE_MS;
+  const streak = fresh && state.streak > 0 ? state.streak : 0;
+  const deck = fresh && state.deck > 0 ? state.deck : 0;
+  const keep = streak ? ` Giữ chuỗi ${streak} ngày học của bạn.` : '';
+  if (fresh && state.lesson && typeof state.lesson.url === 'string' && state.lesson.url.startsWith('/learning'))
+    return {
+      title: `Học tiếp ${state.lesson.label}`,
+      body:
+        (state.lesson.percent > 0
+          ? `Bạn đã xong ${state.lesson.percent}% bài này. Thêm 10 phút nữa nhé.`
+          : 'Bài đang chờ bạn. Chỉ cần 10 phút.') + keep,
+      url: state.lesson.url,
+    };
+  if (deck)
+    return {
+      title: streak ? `Giữ chuỗi ${streak} ngày học` : 'Đến giờ ôn thẻ rồi',
+      body: `Bộ ôn tập của bạn có ${deck} thẻ từ vựng và Kanji. Ôn vài phút để nhớ lâu hơn.`,
+      url: '/review',
+    };
+  return {
+    title: 'Đến giờ học tiếng Nhật rồi',
+    body: 'Ôn lại thẻ hôm nay hoặc học tiếp bài đang dở. Chỉ cần 10 phút.',
+    url: '/review',
+  };
+}
+
 self.addEventListener('push', event => {
   event.waitUntil(
-    self.registration.showNotification('Đến giờ học tiếng Nhật rồi', {
-      body: 'Ôn lại thẻ hôm nay hoặc học tiếp bài đang dở. Chỉ cần 10 phút.',
-      icon: '/icon-192.png',
-      badge: '/icon-192.png',
-      tag: 'daily-reminder',
-      lang: 'vi',
-      data: { url: '/review' },
-    }),
+    (async () => {
+      let state = null;
+      try {
+        state = await (await (await caches.open(REMINDER_CACHE)).match(REMINDER_KEY))?.json();
+      } catch {
+        /* No saved state: the general text. */
+      }
+      const message = reminderMessage(state, Date.now());
+      await self.registration.showNotification(message.title, {
+        body: message.body,
+        icon: '/icon-192.png',
+        badge: '/icon-192.png',
+        tag: 'daily-reminder',
+        lang: 'vi',
+        data: { url: message.url },
+      });
+    })(),
   );
 });
 

@@ -92,3 +92,21 @@ test('the next lesson follows unit order, then moves on to the next level', () =
   assert.equal(nextModuleAfter(modules, 99), undefined);
   assert.equal(nextModuleAfter([], 1), undefined);
 });
+test('a guest lesson opened or partly done in this browser is in progress, never complete', () => {
+  const lessons = {
+    1: { opened: true, doneParts: 0 },
+    2: { opened: true, doneParts: 3 },
+    3: { opened: false, doneParts: 6 },
+  };
+  const merged = mergeCatalogProgress([module(1), module(2), module(3), module(4)], null, true, id => lessons[id]);
+  assert.deepEqual(
+    merged.map(m => [m.status, m.progressPercent]),
+    [
+      ['IN_PROGRESS', 0],
+      ['IN_PROGRESS', 50],
+      ['IN_PROGRESS', 99],
+      ['NOT_STARTED', 0],
+    ],
+  );
+  assert.equal(summarizeCourse(merged, 'N5').next.id, 1);
+});

@@ -111,6 +111,9 @@ test('workerd HTTP learning flow: progress, quiz retry, SRS, tests, XP, check-in
     const review = { itemType: 'VOCAB', itemId: 1, quality: 5 };
     assert.equal((await request('/flashcards/review', 'POST', review)).data.xpEarned, 2);
     assert.equal((await request('/flashcards/review', 'POST', review)).data.xpEarned, 0);
+    assert.equal((await request('/flashcards/item?itemType=VOCAB&itemId=3')).data.tracked, false);
+    assert.equal((await request('/flashcards/add', 'POST', { itemType: 'VOCAB', itemId: 3 })).data.added, true);
+    assert.equal((await request('/flashcards/item?itemType=VOCAB&itemId=3')).data.tracked, true);
     const attempt = (await request('/tests/attempts', 'POST', { templateId: 1, requestId: crypto.randomUUID() })).data;
     const answers = {
       answers: [

@@ -53,8 +53,8 @@ export async function handleLearning(request: Request, env: Env, user?: AuthUser
     [/^\/api\/v1\/progress\/(me|review-items)$/, ['GET']],
     [/^\/api\/v1\/progress\/module$/, ['POST']],
     [/^\/api\/v1\/quizzes\/submit$/, ['POST']],
-    [/^\/api\/v1\/flashcards\/(due|new|stats)$/, ['GET']],
-    [/^\/api\/v1\/flashcards\/review$/, ['POST']],
+    [/^\/api\/v1\/flashcards\/(due|new|stats|item)$/, ['GET']],
+    [/^\/api\/v1\/flashcards\/(review|add)$/, ['POST']],
     [/^\/api\/v1\/tests\/templates\/[^/]+\/grade$/, ['POST']],
     [/^\/api\/v1\/tests\/attempts$/, ['GET', 'POST']],
     [/^\/api\/v1\/tests\/attempts\/[^/]+\/submit$/, ['POST']],
@@ -110,6 +110,9 @@ export async function handleLearning(request: Request, env: Env, user?: AuthUser
     else if (path.endsWith('/flashcards/due')) data = await srs.due(filter(itemTypes, p.get('itemType')), limit());
     else if (path.endsWith('/flashcards/new')) data = await srs.fresh(limit());
     else if (path.endsWith('/flashcards/stats')) data = await srs.stats();
+    else if (path.endsWith('/flashcards/add')) data = await srs.add(input);
+    else if (path.endsWith('/flashcards/item'))
+      data = await srs.tracked(filter(itemTypes, p.get('itemType')) ?? 'VOCAB', positive(p.get('itemId')));
     else if ((match = path.match(/\/tests\/templates\/([^/]+)\/grade$/)))
       data = await assess.gradeTest(positive(match[1]), input);
     else if ((match = path.match(/\/tests\/attempts\/([^/]+)\/submit$/)))

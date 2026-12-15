@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { AddToReview } from '../components/AddToReview';
+import { LinkedJapanese, useLinkIndex } from '../components/LinkedJapanese';
 import { ArrowLeft, ArrowRight, BookOpen, Loader2, Search } from 'lucide-react';
 import { ApiError, contentApi } from '../services/api';
 import { openStudyModule, useBrowserUrl } from '../services/navigation';
@@ -166,9 +168,9 @@ function ListView({ level }: { level: string }) {
         <input
           value={query}
           onChange={e => setQuery(e.target.value)}
-          placeholder="Tìm từ, cách đọc, Hán Việt hoặc nghĩa…"
+          placeholder={`Lọc danh sách ${level}…`}
           className="flex-1 bg-transparent outline-none text-sm py-2"
-          aria-label="Tìm trong danh sách"
+          aria-label={`Lọc danh sách ${level}`}
         />
       </label>
       {!shown.length && <p className="text-sm text-muted-foreground">Không có kết quả phù hợp.</p>}
@@ -231,6 +233,7 @@ function WordView({ text }: { text: string }) {
   }, [text]);
 
   const first = entry?.senses[0];
+  const links = useLinkIndex(entry?.senses.some(x => x.exampleJp) ? first?.level : undefined);
   const reading = first?.reading && first.reading !== text ? first.reading : '';
   const meaning = first ? vietnamese(first.meaning) : '';
   useEffect(() => {
@@ -271,6 +274,7 @@ function WordView({ text }: { text: string }) {
           {WORD_TYPES[first.type] ? ` · ${WORD_TYPES[first.type]}` : ''}
         </p>
       </header>
+      <AddToReview itemType="VOCAB" itemId={first.id} />
 
       {entry.senses.length > 1 && (
         <section className="flex flex-col gap-2">
@@ -296,7 +300,7 @@ function WordView({ text }: { text: string }) {
             {examples.map(s => (
               <li key={s.id} className="border-l-2 border-accent/40 pl-4 flex flex-col">
                 <span lang="ja" className="text-lg">
-                  {s.exampleJp}
+                  <LinkedJapanese text={s.exampleJp!} index={links} self={text} />
                 </span>
                 {s.exampleEn && <span className="text-sm">{vietnamese(s.exampleEn)}</span>}
               </li>

@@ -509,6 +509,21 @@ export const reviewApi = {
   async learner() {
     return apiFetch<LearnerStats>('/gamification/me', { signal: reviewTimeout() });
   },
+  /** Whether a word or kanji is in the learner's deck. */
+  async item(itemType: ReviewItemType, itemId: number) {
+    return apiFetch<{ tracked: boolean; nextReview: string | null }>(
+      `/flashcards/item?itemType=${itemType}&itemId=${itemId}`,
+      { signal: reviewTimeout() },
+    );
+  },
+  /** Puts it in the deck, due today. */
+  async add(itemType: ReviewItemType, itemId: number) {
+    return apiFetch<{ tracked: boolean; added: boolean }>('/flashcards/add', {
+      method: 'POST',
+      body: JSON.stringify({ itemType, itemId }),
+      signal: reviewTimeout(),
+    });
+  },
 };
 
 // ─── 4b. Mock tests ──────────────────────────────────────────────────────────

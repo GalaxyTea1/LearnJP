@@ -11,6 +11,7 @@ import sharp from 'sharp';
 import { mkdir, writeFile, readdir, rm } from 'node:fs/promises';
 import { minnaLessons, minnaBookOf, minnaBooks } from '../../frontend/src/app/data/minna/index.ts';
 
+const LEVELS = ['N5', 'N4', 'N3', 'N2', 'N1'];
 const site = (process.argv[2] ?? 'https://learnjp.dev').replace(/\/$/, '');
 const outDir = new URL('../../frontend/public/og/', import.meta.url);
 const manifest = new URL('../../backend/cloudflare/og-images.json', import.meta.url);
@@ -89,6 +90,35 @@ function svg({ eyebrow, title, titleJp, footer, stamp }) {
 </svg>`;
 }
 
+// A kanji page: the character large in the seal, its Han-Viet reading and meaning as the title.
+function kanjiSvg({ char, reading, meaning, level }) {
+  const lines = wrap(meaning, 56, TEXT_WIDTH, 2);
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+ <rect width="1200" height="630" fill="#F4F4EF"/>
+ <g transform="translate(90 82)">
+  <rect width="64" height="64" rx="14" fill="${seal}"/>
+  <rect x="21.5" y="15" width="21" height="34" rx="1.5" fill="none" stroke="#fff" stroke-width="5"/>
+  <path d="M21.5 32h21" stroke="#fff" stroke-width="4.5"/>
+ </g>
+ <g transform="translate(940 315)" fill="none" stroke="${seal}">
+  <circle r="185" stroke-width="10"/>
+  <circle r="165" stroke-width="3" stroke-opacity="0.5"/>
+  <text y="78" text-anchor="middle" font-family="Noto Serif JP" font-weight="700" font-size="220" fill="${ink}" stroke="none">${escape(char)}</text>
+ </g>
+ <g font-family="Segoe UI">
+  <text x="172" y="128" font-size="40" font-weight="700" fill="${ink}">LearnJP</text>
+  <text x="90" y="205" font-size="28" font-weight="600" fill="${indigo}" letter-spacing="1">KANJI JLPT ${escape(level)} · CÁCH ĐỌC, THỨ TỰ NÉT</text>
+  ${reading ? `<text x="90" y="290" font-size="72" font-weight="700" fill="${seal}">${escape(fit(reading, 72, 600))}</text>` : ''}
+  ${lines.map((l, i) => `<text x="90" y="${(reading ? 375 : 300) + i * 66}" font-size="56" font-weight="700" fill="${ink}">${escape(l)}</text>`).join('\n  ')}
+  <text x="90" y="565" font-size="30" font-weight="600" fill="${indigo}">Thứ tự nét · Tập viết · Từ vựng có chữ ${escape(char)}</text>
+ </g>
+</svg>`;
+}
+const renderSvg = (name, source) =>
+  sharp(Buffer.from(source))
+    .png({ palette: true, quality: 90, compressionLevel: 9 })
+    .toFile(new URL(name, outDir).pathname.replace(/^\/([A-Za-z]:)/, '$1'));
+
 const render = (name, data) =>
   sharp(Buffer.from(svg(data)))
     .png({ palette: true, quality: 90, compressionLevel: 9 })
@@ -102,6 +132,10 @@ async function api(path) {
   return data;
 }
 const modules = await api('/api/v1/modules');
+const kanji = await api('/api/v1/reference/kanji');
+const vocabCounts = Object.fromEntries(
+  await Promise.all(LEVELS.map(async level => [level, (await api(`/api/v1/reference/vocab?level=${level}`)).length])),
+);
 const tests = await api('/api/v1/tests/templates');
 
 await mkdir(outDir, { recursive: true });
@@ -135,9 +169,52 @@ for (const m of minnaLessons) {
   });
 }
 
+// Kanji pages: one image each for N5–N3, the most searched and shared; one per level for N2 and N1.
+// Stored meanings read "HỌC — học", or "english / tiếng Việt".
+const kanjiText = meaning => {
+  const [head, ...rest] = String(meaning).split(' — ');
+  const text = rest.length ? rest.join(' — ') : head;
+  const i = text.indexOf(' / ');
+  return {
+    reading: rest.length ? head : '',
+    meaning: i !== -1 && /^[\x20-\x7e]+$/.test(text.slice(0, i)) ? text.slice(i + 3) : text,
+  };
+};
+const hex = char => char.codePointAt(0).toString(16).padStart(5, '0');
+const ownImage = kanji.filter(k => ['N5', 'N4', 'N3'].includes(k.level));
+for (const k of ownImage) {
+  const { reading, meaning } = kanjiText(k.meaning);
+  await renderSvg(`kanji-${hex(k.name)}.png`, kanjiSvg({ char: k.name, reading, meaning, level: k.level }));
+}
+for (const level of LEVELS) {
+  const count = kanji.filter(k => k.level === level).length;
+  if (count)
+    await render(`kanji-level-${level}.png`, {
+      eyebrow: `KANJI JLPT ${level} · ÂM HÁN VIỆT, CÁCH ĐỌC`,
+      title: `${count} chữ Kanji ${level} với thứ tự nét và từ vựng`,
+      titleJp: '漢字',
+      footer: 'Âm Hán Việt · Âm On, Âm Kun · Thứ tự nét · Tập viết',
+      stamp: level,
+    });
+  if (vocabCounts[level])
+    await render(`vocab-level-${level}.png`, {
+      eyebrow: `TỪ VỰNG JLPT ${level}`,
+      title: `${vocabCounts[level].toLocaleString('vi-VN')} từ vựng ${level} có cách đọc, nghĩa và ví dụ`,
+      titleJp: '語彙',
+      footer: 'Cách đọc · Âm Hán Việt · Nghĩa tiếng Việt · Câu ví dụ',
+      stamp: level,
+    });
+}
+
 const ids = rows => rows.map(r => r.id).sort((a, b) => a - b);
-const list = { lessons: ids(modules), minna: minnaLessons.map(m => m.n), tests: ids(tests) };
+const list = {
+  lessons: ids(modules),
+  minna: minnaLessons.map(m => m.n),
+  tests: ids(tests),
+  kanji: ownImage.map(k => k.name).sort(),
+  levels: LEVELS.filter(level => kanji.some(k => k.level === level)),
+};
 await writeFile(manifest, JSON.stringify(list) + '\n');
 console.log(
-  `${list.lessons.length} lesson, ${list.minna.length} Minna and ${list.tests.length} test images from ${site}`,
+  `${list.lessons.length} lesson, ${list.minna.length} Minna, ${list.tests.length} test and ${list.kanji.length} kanji images from ${site}`,
 );

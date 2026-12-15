@@ -89,6 +89,35 @@ export class Srs extends LearningDB {
       throw e;
     }
   }
+  // A word, kanji or grammar pattern the learner picks from its reference page: it joins the deck due
+  // now, so it shows in today's review. Picking one already in the deck changes nothing.
+  async add(input: unknown) {
+    const p = z.object({ itemType: itemTypes, itemId: z.number().int().positive() }).strict().safeParse(input);
+    if (!p.success) throw new HttpError(400, 'Invalid review item');
+    const d = p.data;
+    const condition = `EXISTS(SELECT 1 FROM ${tables[d.itemType]} WHERE id=? AND module_id IN (${PUBLIC_MODULES}))`;
+    const r = await this.sql(
+      `INSERT INTO user_flashcard_progress(user_id,item_type,item_id,next_review,version) SELECT ?,?,?,?,0 WHERE ${condition}
+      ON CONFLICT(user_id,item_type,item_id) DO NOTHING RETURNING id`,
+      this.userId,
+      d.itemType,
+      d.itemId,
+      utcNow(),
+      d.itemId,
+    ).first();
+    if (r) return { tracked: true, added: true };
+    if (!(await this.tracked(d.itemType, d.itemId)).tracked) throw new HttpError(404, 'Review item not found');
+    return { tracked: true, added: false };
+  }
+  async tracked(itemType: string, itemId: number) {
+    const row = await this.sql(
+      'SELECT next_review FROM user_flashcard_progress WHERE user_id=? AND item_type=? AND item_id=?',
+      this.userId,
+      itemType,
+      itemId,
+    ).first<Row>();
+    return { tracked: !!row, nextReview: row?.next_review ?? null };
+  }
   async due(type: string | undefined, limit: number) {
     const rows = (
       await this.sql(

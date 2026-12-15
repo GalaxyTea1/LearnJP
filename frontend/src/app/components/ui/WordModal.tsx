@@ -2,6 +2,7 @@ import { X, Volume2 } from 'lucide-react';
 import { useEffect } from 'react';
 import { WordDetail } from '../../utils/localDictionary';
 import StrokeAnimation from './StrokeAnimation';
+import TracePractice from './TracePractice';
 import WritingGrid from './WritingGrid';
 import kanaData from '../../utils/kanaData.json';
 import { speak } from '../../utils/helpers';
@@ -73,7 +74,11 @@ export default function WordModal({ word, onClose }: { word: WordDetail; onClose
           {/* Left — character display + animation */}
           <div className="flex flex-1 min-w-0 flex-col items-center gap-6">
             {word.strokes || (kanaData as Record<string, string[]>)[word.char]?.length > 0 ? (
-              <StrokeAnimation char={word.char} strokes={word.strokes || 0} />
+              <StrokeAnimation
+                char={word.char}
+                strokes={word.strokes || 0}
+                paths={(kanaData as Record<string, string[]>)[word.char]}
+              />
             ) : Array.from(word.char).length > 1 ? (
               <p
                 className="w-full break-all text-center text-4xl leading-relaxed py-6 select-none text-foreground"
@@ -99,22 +104,13 @@ export default function WordModal({ word, onClose }: { word: WordDetail; onClose
               <Volume2 size={14} /> Nghe phát âm
             </button>
 
-            {/* Practice area */}
-            <div className="w-full">
-              <p className="text-xs text-muted-foreground mb-2">Luyện viết</p>
-              <div className="relative bg-secondary border border-border" style={{ height: 120 }}>
-                <WritingGrid size={120} />
-                <div className="absolute inset-0 flex items-center justify-center opacity-10 select-none">
-                  <span
-                    className="max-w-full max-h-full overflow-y-auto px-3 break-all text-center text-3xl leading-relaxed text-foreground"
-                    style={{ fontFamily: 'var(--font-jp)' }}
-                  >
-                    {word.char}
-                  </span>
-                </div>
-                <div className="absolute bottom-1.5 right-2 text-xs text-muted-foreground/40">viết theo nét mẫu</div>
+            {/* Practice area: hand-writing checked stroke by stroke when the stroke data exists. */}
+            {(kanaData as Record<string, string[]>)[word.char]?.length > 0 && (
+              <div className="w-full flex flex-col gap-2">
+                <p className="text-xs text-muted-foreground">Tập viết</p>
+                <TracePractice char={word.char} strokes={(kanaData as Record<string, string[]>)[word.char]} stacked />
               </div>
-            </div>
+            )}
           </div>
 
           {/* Right — details */}

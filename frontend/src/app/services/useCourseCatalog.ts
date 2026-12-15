@@ -1,6 +1,20 @@
 import { useEffect, useState } from 'react';
 import { contentApi, progressApi } from './api';
-import { mergeCatalogProgress, type CatalogProgress, type CourseModule } from './courseSummary';
+import { mergeCatalogProgress, type CatalogProgress, type CourseModule, type GuestLesson } from './courseSummary';
+import { browserStorage } from './browserStorage';
+import { localDetails } from '../screens/study/studyProgressSync';
+
+// A guest's progress lives in this browser: the lesson's last open part and its finished parts.
+const guestLesson = (moduleId: number): GuestLesson | undefined => {
+  try {
+    return {
+      opened: browserStorage.getItem(`study_tab_v1_${moduleId}_guest`) !== null,
+      doneParts: localDetails(browserStorage, moduleId, 'guest').completedTabs.length,
+    };
+  } catch {
+    return undefined;
+  }
+};
 
 export function useCourseCatalog(userId: number | string | undefined, checking: boolean, refreshKey?: number | null) {
   const scope = `${userId ?? 'guest'}:${checking}`;
@@ -60,7 +74,7 @@ export function useCourseCatalog(userId: number | string | undefined, checking: 
   const current = progress.scope === scope ? progress : { data: null, loading: true, error: false };
   return {
     ...content,
-    modules: mergeCatalogProgress(content.modules, current.data, guest),
+    modules: mergeCatalogProgress(content.modules, current.data, guest, guestLesson),
     progressLoading: !guest && (checking || current.loading),
     progressError: !guest && current.error,
     retry: () => setAttempt(n => n + 1),

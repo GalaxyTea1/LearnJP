@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { ReminderCard } from '../components/ReminderCard';
+import { saveReminderState } from '../services/reminderState';
 import { navigateUrl, openStudyModule } from '../services/navigation';
 import { ArrowRight, BookMarked, ClipboardCheck, Flame, Languages, Layers, PenTool } from 'lucide-react';
 import { reviewApi } from '../services/api';
@@ -9,6 +10,9 @@ import { openLevels, summarizeCourse } from '../services/courseSummary';
 import { useCourseCatalog } from '../services/useCourseCatalog';
 import { translationEnabled } from '../services/features';
 
+// Loaded after the page: it brings the Han-Viet table and the reference helpers.
+const ReferenceSearch = lazy(() => import('../components/ReferenceSearch').then(m => ({ default: m.ReferenceSearch })));
+
 export default function HomePage({ setPage }: { setPage: (p: Page) => void }) {
   const { user, checking } = useAuth();
   const catalog = useCourseCatalog(user?.id, checking);
@@ -17,13 +21,30 @@ export default function HomePage({ setPage }: { setPage: (p: Page) => void }) {
   // Continue the lesson in progress; otherwise the first unstarted lesson in level order.
   const current = courses.find(c => c.modules.some(m => m.status === 'IN_PROGRESS')) ?? courses.find(c => c.next);
   const next = current?.next;
-  const continuing = !!user && next?.status === 'IN_PROGRESS';
+  // Guests continue too: their progress is kept in this browser.
+  const continuing = next?.status === 'IN_PROGRESS';
   const total = courses.reduce((n, c) => n + c.count, 0);
   const start = () => {
     if (next) openStudyModule(next.id);
     else setPage('learning');
   };
   const firstLevel = levels[0];
+  // What the daily reminder will name: the lesson in progress, or none.
+  const ready = !catalog.loading && !catalog.error && !catalog.progressLoading && !catalog.progressError;
+  const lessonKey = continuing && next && current ? `${next.id}:${next.progressPercent}` : '';
+  useEffect(() => {
+    if (!ready) return;
+    void saveReminderState({
+      lesson:
+        continuing && next && current
+          ? {
+              label: `${current.level} Bài ${next.unitNumber}: ${next.title}`,
+              url: `/learning?moduleId=${next.id}`,
+              percent: next.progressPercent,
+            }
+          : null,
+    });
+  }, [ready, lessonKey]);
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 md:py-14 flex flex-col gap-12 md:gap-16">
       <section className="fade-up flex flex-col lg:flex-row lg:items-center gap-8 lg:gap-14">
@@ -46,7 +67,9 @@ export default function HomePage({ setPage }: { setPage: (p: Page) => void }) {
           </div>
           {!user && (
             <p className="mt-4 text-sm text-muted-foreground">
-              Miễn phí, học ngay không cần tài khoản. Đăng nhập khi muốn lưu tiến độ.
+              {continuing
+                ? 'Tiến độ của bạn đang lưu trên trình duyệt này. Đăng nhập để giữ nó trên mọi thiết bị.'
+                : 'Miễn phí, học ngay không cần tài khoản. Đăng nhập khi muốn lưu tiến độ.'}
             </p>
           )}
         </div>
@@ -107,7 +130,7 @@ export default function HomePage({ setPage }: { setPage: (p: Page) => void }) {
                   {continuing ? 'Học tiếp bài này' : 'Vào bài học'} <ArrowRight size={16} />
                 </button>
                 {user && current.count > 0 && <StampStrip done={current.completed} total={current.count} />}
-                {!user && firstLevel && (
+                {!user && firstLevel && !continuing && (
                   <p className="mt-4 text-sm text-muted-foreground">
                     Đã biết Hiragana, Katakana?{' '}
                     <button onClick={() => setPage('learning')} className="link-underline text-accent font-medium">
@@ -145,6 +168,18 @@ export default function HomePage({ setPage }: { setPage: (p: Page) => void }) {
           }}
         />
       )}
+
+      <section className="flex flex-col gap-4">
+        <div>
+          <h2 className="text-2xl font-bold">Tra cứu nhanh</h2>
+          <p className="text-muted-foreground mt-2 max-w-[60ch]">
+            Gõ một từ, chữ Hán, âm Hán Việt hay nghĩa tiếng Việt để xem từ vựng, Kanji và mẫu ngữ pháp N5–N1.
+          </p>
+        </div>
+        <Suspense fallback={<div className="min-h-12 border border-border bg-card rounded-xl" />}>
+          <ReferenceSearch />
+        </Suspense>
+      </section>
 
       <section>
         <h2 className="text-2xl font-bold">Một bài học gồm những gì</h2>
@@ -287,8 +322,9 @@ function DailyReviewCard({ userId }: { userId: number }) {
     setState(null);
     Promise.all([reviewApi.stats(), reviewApi.learner()])
       .then(([stats, learner]) => {
-        if (alive)
-          setState({ due: stats.data.dueCount, tracked: stats.data.totalTracked, streak: learner.data.currentStreak });
+        if (!alive) return;
+        setState({ due: stats.data.dueCount, tracked: stats.data.totalTracked, streak: learner.data.currentStreak });
+        void saveReminderState({ deck: stats.data.totalTracked, streak: learner.data.currentStreak });
       })
       .catch(() => {});
     return () => {

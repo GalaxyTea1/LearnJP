@@ -11,6 +11,7 @@ import type { MinnaBook } from '../../frontend/src/app/data/minna';
 import { plainText } from '../../frontend/src/app/data/minna/text';
 // Lessons that have a share image in frontend/public/og (written by scripts/tools/og-lessons.mjs).
 import ogImages from './og-images.json';
+import { hiragana, katakana } from '../../frontend/src/app/data/basicData';
 
 const SITE = 'LearnJP';
 const DEFAULT_TITLE = 'LearnJP — Học tiếng Nhật theo lộ trình JLPT';
@@ -31,6 +32,13 @@ const lessonImage = (id: number) => (ogImages.lessons.includes(id) ? `/og/lesson
 const minnaImage = (n: number) => (ogImages.minna.includes(n) ? `/og/minna-${n}.png` : undefined);
 const testImage = (id: number) => (ogImages.tests.includes(id) ? `/og/test-${id}.png` : undefined);
 const testPath = (id: number) => `/tests?de=${id}`;
+const imageLevels = (ogImages as { levels?: string[] }).levels ?? [];
+const ownKanji = new Set((ogImages as { kanji?: string[] }).kanji ?? []);
+const kanjiLevelImage = (level: string) => (imageLevels.includes(level) ? `/og/kanji-level-${level}.png` : undefined);
+const vocabImage = (level: string) => (imageLevels.includes(level) ? `/og/vocab-level-${level}.png` : undefined);
+// A kanji's own image (N5–N3), else its level's.
+const kanjiImage = (char: string, level: string) =>
+  ownKanji.has(char) ? `/og/kanji-${char.codePointAt(0)!.toString(16).padStart(5, '0')}.png` : kanjiLevelImage(level);
 const LEVELS = ['N5', 'N4', 'N3', 'N2', 'N1'];
 type Kind = 'grammar' | 'kanji';
 const KIND = {
@@ -54,6 +62,21 @@ const WORD_TYPES: Record<string, string> = {
   EXPRESSION: 'Cách nói',
 };
 
+// The two kana tables as readable text, for the alphabet page.
+function kanaBody() {
+  const table = (name: string, letters: { char: string; rom: string }[]) =>
+    `<section><h2>Bảng chữ ${name}</h2><ul>${letters
+      .filter(k => k.rom)
+      .map(k => `<li>${escape(k.char)}: ${escape(k.rom)}</li>`)
+      .join('')}</ul></section>`;
+  return [
+    '<h1>Bảng chữ cái tiếng Nhật: Hiragana và Katakana</h1>',
+    '<p>Tiếng Nhật dùng ba loại chữ: Hiragana, Katakana và Kanji. Người mới bắt đầu học Hiragana trước, rồi Katakana, mỗi bảng 46 chữ.</p>',
+    table('Hiragana', hiragana),
+    table('Katakana', katakana),
+  ].join('');
+}
+
 const STATIC: Record<string, Omit<Page, 'path'>> = {
   '/minna': {
     title: 'Minna no Nihongo sơ cấp 1 và 2: 50 bài từ vựng, ngữ pháp, hội thoại — LearnJP',
@@ -70,8 +93,9 @@ const STATIC: Record<string, Omit<Page, 'path'>> = {
     description: 'Tra từ tiếng Nhật sang tiếng Việt: nghĩa, cách đọc Hiragana, Hán tự và câu ví dụ.',
   },
   '/writing': {
-    title: 'Luyện viết Hiragana và Katakana theo thứ tự nét — LearnJP',
-    description: 'Bảng chữ cái Hiragana, Katakana với hoạt hình thứ tự nét và ô luyện viết cho người mới bắt đầu.',
+    title: 'Bảng chữ cái tiếng Nhật Hiragana, Katakana: cách đọc, thứ tự nét, tập viết — LearnJP',
+    description:
+      'Bảng chữ cái tiếng Nhật đầy đủ 46 chữ Hiragana và 46 chữ Katakana kèm cách đọc, hoạt hình thứ tự nét, ô tập viết tay và bài kiểm tra nhanh. Miễn phí cho người mới bắt đầu.',
   },
   '/review': {
     title: 'Ôn tập hôm nay — LearnJP',
@@ -192,6 +216,54 @@ const learningResource = (name: string, description: string, level: string, path
   isAccessibleForFree: true,
 });
 
+// The site itself, named once and referred to by id.
+const ORGANIZATION = {
+  '@type': 'Organization',
+  '@id': '/#organization',
+  name: SITE,
+  url: '/',
+  logo: '/icon-512.png',
+  description: 'Khóa học tiếng Nhật miễn phí cho người Việt, từ JLPT N5 đến N1.',
+};
+const ORG_REF = { '@id': '/#organization' };
+// One free online course per JLPT level, listed in full on a single page (the course path).
+function courseItems(modules: Row[]) {
+  const levels = LEVELS.filter(level => modules.some(m => m.level.level === level));
+  return {
+    '@type': 'ItemList',
+    itemListElement: levels.map((level, i) => {
+      const lessons = modules.filter(m => m.level.level === level);
+      const sum = (key: string) => lessons.reduce((n, m) => n + Number(m._count?.[key] ?? 0), 0);
+      return {
+        '@type': 'ListItem',
+        position: i + 1,
+        item: {
+          '@type': 'Course',
+          name: `Tiếng Nhật JLPT ${level}`,
+          description: `${lessons.length} bài học tiếng Nhật ${level} cho người Việt: ${sum('vocabulary')} từ vựng, ${sum('kanji')} Hán tự, ${sum('grammarPatterns')} mẫu ngữ pháp, hội thoại, nghe, đọc và bài kiểm tra sau mỗi bài.`,
+          provider: ORG_REF,
+          inLanguage: 'vi',
+          educationalLevel: `JLPT ${level}`,
+          isAccessibleForFree: true,
+          offers: { '@type': 'Offer', price: 0, priceCurrency: 'VND', category: 'Free' },
+          hasCourseInstance: {
+            '@type': 'CourseInstance',
+            courseMode: 'Online',
+            courseWorkload: `PT${Math.max(1, Math.round((lessons.length * 40) / 60))}H`,
+          },
+        },
+      };
+    }),
+  };
+}
+const STATIC_CRUMBS: Record<string, string> = {
+  '/tests': 'Đề thi thử',
+  '/dictionary': 'Từ điển',
+  '/writing': 'Bảng chữ cái',
+  '/about': 'Giới thiệu',
+  '/privacy': 'Quyền riêng tư',
+};
+
 const minnaLessonPath = (n: number) => `/minna?bai=${n}`;
 const minnaBookPath = (book: MinnaBook) => (book === 1 ? '/minna' : '/minna?quyen=2');
 
@@ -302,6 +374,7 @@ async function referenceList(kind: Kind, level: string, content: Content): Promi
         ? `Tổng hợp ${items.length} mẫu ngữ pháp ${level} theo từng bài: ý nghĩa, cách dùng giải thích bằng tiếng Việt và câu ví dụ. Miễn phí.`
         : `${items.length} chữ Kanji ${level} theo từng bài: âm Hán Việt, âm On, âm Kun, số nét và từ ví dụ. Miễn phí.`,
     path,
+    image: kind === 'kanji' ? kanjiLevelImage(level) : undefined,
     body: `<h1>${escape(name)}</h1><p>${others}</p>${groups}`,
     jsonLd: [breadcrumbs(['Trang chủ', '/'], [`${label} ${level}`, path])],
   };
@@ -398,6 +471,7 @@ async function referenceItem(kind: Kind, raw: string, content: Content): Promise
     title: `${name}: ${meaning} — cách đọc, ví dụ | ${SITE}`,
     description,
     path,
+    image: kanjiImage(entry.name, entry.level),
     body: [
       `<p><a href="${levelPath(kind, entry.level)}">Kanji ${escape(entry.level)}</a> › <span lang="ja">${escape(entry.name)}</span></p>`,
       `<h1><span lang="ja">${escape(entry.name)}</span>${hanViet ? ` — ${escape(hanViet)}` : ''}: ${escape(meaning)}</h1>`,
@@ -441,6 +515,7 @@ async function renderVocabList(level: string, content: Content): Promise<Page> {
     title: `${name}: ${items.length} từ có cách đọc, nghĩa và ví dụ — ${SITE}`,
     description: `${items.length} từ vựng ${level} theo từng bài: cách đọc Hiragana, âm Hán Việt, nghĩa tiếng Việt và câu ví dụ. Miễn phí.`,
     path,
+    image: vocabImage(level),
     body: `<h1>${escape(name)}</h1><p>${others}</p>${groups}`,
     jsonLd: [breadcrumbs(['Trang chủ', '/'], [`Từ vựng ${level}`, path])],
   };
@@ -494,6 +569,7 @@ async function wordPage(raw: string, content: Content): Promise<Page | null> {
     title: `${name} nghĩa là gì? ${clip(meaning, 60)} — cách đọc, ví dụ | ${SITE}`,
     description,
     path,
+    image: vocabImage(first.level),
     body: [
       `<p><a href="${vocabLevelPath(first.level)}">Từ vựng ${escape(first.level)}</a> › ${ja(text)}</p>`,
       `<h1>${ja(text)}${reading ? ` (${ja(reading)})` : ''}: ${escape(meaning)}</h1>`,
@@ -622,6 +698,7 @@ export async function describePage(url: URL, content: Content): Promise<Page> {
       ),
       path,
       body: `<h1>Lộ trình học tiếng Nhật ${escape(levels.join(' → '))}</h1>${courseList(modules)}`,
+      jsonLd: [breadcrumbs(['Trang chủ', '/'], ['Lộ trình', '/learning']), courseItems(modules), ORGANIZATION],
     };
   }
   if (path === '/') {
@@ -631,12 +708,40 @@ export async function describePage(url: URL, content: Content): Promise<Page> {
       description:
         'Học tiếng Nhật miễn phí theo lộ trình JLPT N5–N1: từ vựng, Hán tự, ngữ pháp, hội thoại, nghe, đọc, bài kiểm tra sau mỗi bài và đề thi thử. Không cần tài khoản.',
       path,
-      jsonLd: [{ '@type': 'WebSite', name: SITE, url: '/', inLanguage: 'vi' }],
+      jsonLd: [{ '@type': 'WebSite', name: SITE, url: '/', inLanguage: 'vi', publisher: ORG_REF }, ORGANIZATION],
       body: `<h1>Học tiếng Nhật theo lộ trình JLPT</h1><p>Miễn phí, không quảng cáo, học ngay không cần tài khoản.</p>${courseList(modules)}`,
     };
   }
   const known = STATIC[path];
-  if (known) return { ...known, path };
+  if (path === '/tests') {
+    // The published tests, as links to their own pages.
+    const tests = await content.remember('page:tests-list', async () =>
+      ((await content.templates(new URLSearchParams())) as Row[]).map(t => ({ id: t.id, title: t.title })),
+    );
+    return {
+      ...known,
+      path,
+      jsonLd: [
+        breadcrumbs(['Trang chủ', '/'], ['Đề thi thử', path]),
+        {
+          '@type': 'ItemList',
+          itemListElement: tests.map((t, i) => ({
+            '@type': 'ListItem',
+            position: i + 1,
+            name: t.title,
+            url: testPath(t.id),
+          })),
+        },
+      ],
+    };
+  }
+  if (known)
+    return {
+      ...known,
+      path,
+      ...(STATIC_CRUMBS[path] ? { jsonLd: [breadcrumbs(['Trang chủ', '/'], [STATIC_CRUMBS[path], path])] } : {}),
+      ...(path === '/writing' ? { body: kanaBody() } : {}),
+    };
   return { title: `Không tìm thấy trang — ${SITE}`, description: '', path, noindex: true, status: 404 };
 }
 
@@ -666,7 +771,11 @@ export function renderShell(shell: string, page: Page, origin: string) {
   if (page.jsonLd) {
     // A data block, not a script, so the CSP does not apply. "<" is escaped so text cannot close it.
     const json = JSON.stringify({ '@context': 'https://schema.org', '@graph': page.jsonLd }, (key, value) =>
-      (key === 'url' || key === 'item') && typeof value === 'string' ? origin + value : value,
+      (key === 'url' || key === 'item' || key === '@id' || key === 'logo') &&
+      typeof value === 'string' &&
+      value.startsWith('/')
+        ? origin + value
+        : value,
     ).replace(/</g, '\\u003c');
     html = html.replace(/<\/head>/, () => `<script type="application/ld+json">${json}</script>\n  </head>`);
   }

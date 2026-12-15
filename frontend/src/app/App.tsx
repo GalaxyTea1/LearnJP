@@ -35,7 +35,7 @@ const pageTitles: Partial<Record<Page, string>> = {
   tests: 'Đề thi thử JLPT N5, N4, N3 có giải thích — LearnJP',
   translate: 'Dịch văn bản tiếng Nhật — LearnJP',
   dictionary: 'Từ điển Nhật – Việt: tra nghĩa, cách đọc, ví dụ — LearnJP',
-  writing: 'Luyện viết Hiragana và Katakana theo thứ tự nét — LearnJP',
+  writing: 'Bảng chữ cái tiếng Nhật Hiragana, Katakana: cách đọc, thứ tự nét, tập viết — LearnJP',
   admin: 'Quản trị — LearnJP',
   about: 'Giới thiệu LearnJP',
   privacy: 'Quyền riêng tư — LearnJP',
@@ -214,7 +214,8 @@ function AppContent() {
         </nav>
       )}
 
-      <main className="pt-14 flex-1" id="main-content">
+      {/* At least a screen tall, so the footer never shows above the fold and jumps down when the page loads. */}
+      <main className="pt-14 flex-1 min-h-dvh" id="main-content">
         <Suspense
           fallback={
             <div className="flex h-[50vh] items-center justify-center">

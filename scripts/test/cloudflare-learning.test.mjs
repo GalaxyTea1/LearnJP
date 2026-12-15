@@ -311,6 +311,21 @@ test('SRS hides draft content and rollback keeps review due when XP fails', asyn
   assert.deepEqual(await srs.due(undefined, 20), []);
 });
 
+test('a reference page adds its item to the deck due now, once, never a draft, never with XP', async () => {
+  const srs = new Srs(db, 1);
+  assert.deepEqual(await srs.tracked('VOCAB', 1), { tracked: false, nextReview: null });
+  assert.deepEqual(await srs.add({ itemType: 'VOCAB', itemId: 1 }), { tracked: true, added: true });
+  assert.deepEqual(await srs.add({ itemType: 'VOCAB', itemId: 1 }), { tracked: true, added: false });
+  assert.equal((await srs.tracked('VOCAB', 1)).tracked, true);
+  assert.equal((await srs.due(undefined, 20)).length, 1);
+  assert.equal(await xp(), 0);
+  // Reviewing it later is the usual first review.
+  assert.equal((await srs.review({ itemType: 'VOCAB', itemId: 1, quality: 4 })).interval, 1);
+  await assert.rejects(srs.add({ itemType: 'VOCAB', itemId: 4 }), { status: 404 });
+  await assert.rejects(srs.add({ itemType: 'VOCAB', itemId: 1, quality: 5 }), { status: 400 });
+  assert.equal((await new Srs(db, 2).tracked('VOCAB', 1)).tracked, false);
+});
+
 test('new review cards come only from started public lessons and leave once reviewed', async () => {
   const srs = new Srs(db, 1);
   assert.deepEqual(await srs.fresh(20), []);

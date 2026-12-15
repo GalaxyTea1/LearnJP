@@ -1,9 +1,9 @@
 import { RotateCcw } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import WritingGrid from './WritingGrid';
-import kanaData from '../../utils/kanaData.json';
 
-// Kana paths ship with the app; a kanji page passes the paths it loaded (see useKanjiStrokes).
+// The caller passes the stroke paths: kana from utils/kanaData.json (the alphabet page only, so kanji
+// pages do not download it), kanji from useKanjiStrokes.
 export default function StrokeAnimation({
   char,
   strokes,
@@ -25,7 +25,7 @@ export default function StrokeAnimation({
   }, [autoPlay]);
 
   // Load SVG paths from our KanjiVG data if available
-  const svgPaths: string[] = paths ?? ((kanaData as Record<string, string[]>)[char] || []);
+  const svgPaths: string[] = paths ?? [];
   const totalStrokes = svgPaths.length > 0 ? svgPaths.length : strokes;
 
   const start = () => {

@@ -20,7 +20,7 @@ const sources: { name: string; href: string; note: string }[] = [
   {
     name: 'Google Fonts',
     href: 'https://fonts.google.com/',
-    note: 'Phông chữ Be Vietnam Pro, Noto Sans JP và Noto Serif JP, giấy phép SIL Open Font License.',
+    note: 'Phông chữ Be Vietnam Pro và Noto Serif JP, giấy phép SIL Open Font License.',
   },
 ];
 

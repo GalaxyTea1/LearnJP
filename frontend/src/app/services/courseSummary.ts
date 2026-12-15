@@ -45,18 +45,34 @@ export interface CatalogProgress {
   status: string;
   progressPercent: number;
 }
+/** What a guest's browser remembers of one lesson: whether it was opened, and how many parts are done. */
+export interface GuestLesson {
+  opened: boolean;
+  doneParts: number;
+}
+// A lesson has five study parts and the quiz; a guest cannot pass the quiz, so a guest lesson stays below 100%.
+const LESSON_PARTS = 6;
+export function guestStatus(lesson: GuestLesson | undefined) {
+  if (!lesson || (!lesson.opened && lesson.doneParts === 0)) return { status: 'NOT_STARTED', progressPercent: 0 };
+  return {
+    status: 'IN_PROGRESS',
+    progressPercent: Math.min(99, Math.round((lesson.doneParts / LESSON_PARTS) * 100)),
+  };
+}
 export function mergeCatalogProgress(
   modules: CourseModule[],
   progress: CatalogProgress[] | null,
   guest: boolean,
+  guestLesson: (moduleId: number) => GuestLesson | undefined = () => undefined,
 ): CourseModule[] {
   const byModule = new Map((progress ?? []).map(p => [p.moduleId, p]));
   return modules.map(module => {
+    if (guest) return { ...module, ...guestStatus(guestLesson(module.id)) };
     const saved = byModule.get(module.id);
     return {
       ...module,
-      status: guest ? 'NOT_STARTED' : progress === null ? 'UNKNOWN' : (saved?.status ?? 'NOT_STARTED'),
-      progressPercent: guest || progress === null ? 0 : (saved?.progressPercent ?? 0),
+      status: progress === null ? 'UNKNOWN' : (saved?.status ?? 'NOT_STARTED'),
+      progressPercent: progress === null ? 0 : (saved?.progressPercent ?? 0),
     };
   });
 }
