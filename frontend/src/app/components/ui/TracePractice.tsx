@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Eye, EyeOff, RotateCcw } from 'lucide-react';
 import { strokeMatches, type Point } from '../../utils/strokeMatch';
 
@@ -23,7 +23,16 @@ function modelPoints(paths: string[]): Point[][] {
   });
 }
 
-export default function TracePractice({ char, strokes }: { char: string; strokes: string[] }) {
+/** `stacked` keeps the controls under the box, for narrow places such as a dialog column. */
+export default function TracePractice({
+  char,
+  strokes,
+  stacked = false,
+}: {
+  char: string;
+  strokes: string[];
+  stacked?: boolean;
+}) {
   const [done, setDone] = useState(0);
   const [misses, setMisses] = useState(0);
   const [firstTry, setFirstTry] = useState(0);
@@ -31,11 +40,10 @@ export default function TracePractice({ char, strokes }: { char: string; strokes
   const [drawing, setDrawing] = useState<Point[] | null>(null);
   const [wrong, setWrong] = useState(false);
   const [showModel, setShowModel] = useState(true);
-  const models = useRef<Point[][]>([]);
+  const models = useMemo(() => modelPoints(strokes), [strokes]);
   const box = useRef<SVGSVGElement>(null);
 
   useEffect(() => {
-    models.current = modelPoints(strokes);
     reset();
   }, [char, strokes]);
 
@@ -55,7 +63,7 @@ export default function TracePractice({ char, strokes }: { char: string; strokes
   };
   const finish = () => {
     if (!drawing) return;
-    const ok = strokeMatches(drawing, models.current[done]);
+    const ok = strokeMatches(drawing, models[done]);
     setDrawing(null);
     if (ok) {
       if (misses === 0) setFirstTry(n => n + 1);
@@ -72,10 +80,10 @@ export default function TracePractice({ char, strokes }: { char: string; strokes
     } else setMisses(m => m + 1);
   };
 
-  const next = models.current[done];
+  const next = models[done];
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-col sm:flex-row gap-4 sm:items-start">
+      <div className={`flex flex-col gap-4 ${stacked ? 'items-center' : 'sm:flex-row sm:items-start'}`}>
         <svg
           ref={box}
           viewBox={`0 0 ${SIZE} ${SIZE}`}

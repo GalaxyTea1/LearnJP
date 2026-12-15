@@ -11,6 +11,7 @@ import type { MinnaBook } from '../../frontend/src/app/data/minna';
 import { plainText } from '../../frontend/src/app/data/minna/text';
 // Lessons that have a share image in frontend/public/og (written by scripts/tools/og-lessons.mjs).
 import ogImages from './og-images.json';
+import { hiragana, katakana } from '../../frontend/src/app/data/basicData';
 
 const SITE = 'LearnJP';
 const DEFAULT_TITLE = 'LearnJP — Học tiếng Nhật theo lộ trình JLPT';
@@ -54,6 +55,21 @@ const WORD_TYPES: Record<string, string> = {
   EXPRESSION: 'Cách nói',
 };
 
+// The two kana tables as readable text, for the alphabet page.
+function kanaBody() {
+  const table = (name: string, letters: { char: string; rom: string }[]) =>
+    `<section><h2>Bảng chữ ${name}</h2><ul>${letters
+      .filter(k => k.rom)
+      .map(k => `<li>${escape(k.char)}: ${escape(k.rom)}</li>`)
+      .join('')}</ul></section>`;
+  return [
+    '<h1>Bảng chữ cái tiếng Nhật: Hiragana và Katakana</h1>',
+    '<p>Tiếng Nhật dùng ba loại chữ: Hiragana, Katakana và Kanji. Người mới bắt đầu học Hiragana trước, rồi Katakana, mỗi bảng 46 chữ.</p>',
+    table('Hiragana', hiragana),
+    table('Katakana', katakana),
+  ].join('');
+}
+
 const STATIC: Record<string, Omit<Page, 'path'>> = {
   '/minna': {
     title: 'Minna no Nihongo sơ cấp 1 và 2: 50 bài từ vựng, ngữ pháp, hội thoại — LearnJP',
@@ -70,8 +86,9 @@ const STATIC: Record<string, Omit<Page, 'path'>> = {
     description: 'Tra từ tiếng Nhật sang tiếng Việt: nghĩa, cách đọc Hiragana, Hán tự và câu ví dụ.',
   },
   '/writing': {
-    title: 'Luyện viết Hiragana và Katakana theo thứ tự nét — LearnJP',
-    description: 'Bảng chữ cái Hiragana, Katakana với hoạt hình thứ tự nét và ô luyện viết cho người mới bắt đầu.',
+    title: 'Bảng chữ cái tiếng Nhật Hiragana, Katakana: cách đọc, thứ tự nét, tập viết — LearnJP',
+    description:
+      'Bảng chữ cái tiếng Nhật đầy đủ 46 chữ Hiragana và 46 chữ Katakana kèm cách đọc, hoạt hình thứ tự nét, ô tập viết tay và bài kiểm tra nhanh. Miễn phí cho người mới bắt đầu.',
   },
   '/review': {
     title: 'Ôn tập hôm nay — LearnJP',
@@ -235,7 +252,7 @@ function courseItems(modules: Row[]) {
 const STATIC_CRUMBS: Record<string, string> = {
   '/tests': 'Đề thi thử',
   '/dictionary': 'Từ điển',
-  '/writing': 'Luyện viết',
+  '/writing': 'Bảng chữ cái',
   '/about': 'Giới thiệu',
   '/privacy': 'Quyền riêng tư',
 };
@@ -712,6 +729,7 @@ export async function describePage(url: URL, content: Content): Promise<Page> {
       ...known,
       path,
       ...(STATIC_CRUMBS[path] ? { jsonLd: [breadcrumbs(['Trang chủ', '/'], [STATIC_CRUMBS[path], path])] } : {}),
+      ...(path === '/writing' ? { body: kanaBody() } : {}),
     };
   return { title: `Không tìm thấy trang — ${SITE}`, description: '', path, noindex: true, status: 404 };
 }

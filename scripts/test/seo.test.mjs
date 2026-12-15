@@ -90,6 +90,10 @@ test('the course path lists one free online course per level; home and lists nam
     url: `${origin}/tests?de=1`,
   });
   assert.equal((await graph('/about'))[0]['@type'], 'BreadcrumbList');
+  const alphabet = await page('/writing');
+  assert.match(alphabet.title, /^Bảng chữ cái tiếng Nhật Hiragana, Katakana/);
+  assert.match(alphabet.body, /<li>あ: a<\/li>/);
+  assert.match(alphabet.body, /<li>ア: a<\/li>/);
 });
 
 test('static pages, private pages and unknown paths', async () => {
