@@ -5,6 +5,7 @@ import { navigateUrl, openStudyModule, useBrowserUrl } from '../services/navigat
 import { JLPT_LEVELS } from '../services/courseSummary';
 import { hanVietOf } from '../utils/hanViet';
 import StrokeAnimation, { useKanjiStrokes } from '../components/ui/StrokeAnimation';
+import TracePractice from '../components/ui/TracePractice';
 import { ReferenceSearch } from '../components/ReferenceSearch';
 import { AddToReview } from '../components/AddToReview';
 
@@ -406,6 +407,12 @@ function ItemView({ kind, entry, items }: { kind: ReferenceKind; entry: Item; it
             <section className="flex flex-col items-start gap-2">
               <h2 className="text-sm font-semibold text-muted-foreground">Thứ tự nét ({strokes.length} nét)</h2>
               <StrokeAnimation key={entry.name} char={entry.name} strokes={strokes.length} paths={strokes} autoPlay />
+            </section>
+          )}
+          {!!strokes?.length && (
+            <section className="flex flex-col gap-2">
+              <h2 className="text-sm font-semibold text-muted-foreground">Tập viết</h2>
+              <TracePractice char={entry.name} strokes={strokes} />
             </section>
           )}
           {!!detail.exampleWords?.length && (
