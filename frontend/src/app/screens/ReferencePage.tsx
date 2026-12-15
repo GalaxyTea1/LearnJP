@@ -8,6 +8,7 @@ import StrokeAnimation, { useKanjiStrokes } from '../components/ui/StrokeAnimati
 import TracePractice from '../components/ui/TracePractice';
 import { ReferenceSearch } from '../components/ReferenceSearch';
 import { AddToReview } from '../components/AddToReview';
+import { LinkedJapanese, useLinkIndex } from '../components/LinkedJapanese';
 
 // Grammar patterns and kanji, each with a page of its own: /ngu-phap?mau=16, /kanji?chu=父.
 // The lists come one level at a time: /ngu-phap is N5, /ngu-phap?cap=N4 the next level.
@@ -294,6 +295,7 @@ function ItemView({ kind, entry, items }: { kind: ReferenceKind; entry: Item; it
   const [words, setWords] = useState<[string, string | null, string, string][]>([]);
   const siblings = items.filter(i => i.level === entry.level);
   const strokes = useKanjiStrokes(kind === 'kanji' ? entry.name : '');
+  const links = useLinkIndex(kind === 'grammar' && detail?.examples?.length ? entry.level : undefined);
   const sameLesson = kind === 'grammar' ? items.filter(i => i.moduleId === entry.moduleId && i !== entry) : [];
   const at = siblings.indexOf(entry);
   const [prev, next] = [siblings[at - 1], siblings[at + 1]];
@@ -372,7 +374,7 @@ function ItemView({ kind, entry, items }: { kind: ReferenceKind; entry: Item; it
                 {detail.examples.map(e => (
                   <li key={e.id} className="border-l-2 border-accent/40 pl-4 flex flex-col">
                     <span lang="ja" className="text-lg">
-                      {e.japanese}
+                      <LinkedJapanese text={e.japanese} index={links} />
                     </span>
                     {e.romaji && <span className="text-xs text-muted-foreground">{e.romaji}</span>}
                     <span className="text-sm">{vietnamese(e.english)}</span>

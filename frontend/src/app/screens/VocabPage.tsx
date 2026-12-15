@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AddToReview } from '../components/AddToReview';
+import { LinkedJapanese, useLinkIndex } from '../components/LinkedJapanese';
 import { ArrowLeft, ArrowRight, BookOpen, Loader2, Search } from 'lucide-react';
 import { ApiError, contentApi } from '../services/api';
 import { openStudyModule, useBrowserUrl } from '../services/navigation';
@@ -232,6 +233,7 @@ function WordView({ text }: { text: string }) {
   }, [text]);
 
   const first = entry?.senses[0];
+  const links = useLinkIndex(entry?.senses.some(x => x.exampleJp) ? first?.level : undefined);
   const reading = first?.reading && first.reading !== text ? first.reading : '';
   const meaning = first ? vietnamese(first.meaning) : '';
   useEffect(() => {
@@ -298,7 +300,7 @@ function WordView({ text }: { text: string }) {
             {examples.map(s => (
               <li key={s.id} className="border-l-2 border-accent/40 pl-4 flex flex-col">
                 <span lang="ja" className="text-lg">
-                  {s.exampleJp}
+                  <LinkedJapanese text={s.exampleJp!} index={links} self={text} />
                 </span>
                 {s.exampleEn && <span className="text-sm">{vietnamese(s.exampleEn)}</span>}
               </li>
