@@ -90,6 +90,7 @@ test('the course path lists one free online course per level; home and lists nam
     url: `${origin}/tests?de=1`,
   });
   assert.equal((await graph('/about'))[0]['@type'], 'BreadcrumbList');
+  assert.equal((await page('/tu-vung')).image, '/og/vocab-level-N5.png');
   const alphabet = await page('/writing');
   assert.match(alphabet.title, /^Bảng chữ cái tiếng Nhật Hiragana, Katakana/);
   assert.match(alphabet.body, /<li>あ: a<\/li>/);
@@ -200,6 +201,8 @@ test('every grammar pattern and kanji has a page; repeats point at the lesson th
   assert.doesNotMatch(xml, /mau=2</);
   assert.match(xml, /\/kanji\?chu=%E8%80%83<\/loc>/);
   assert.doesNotMatch(xml, /chu=%E8%8D%89/, 'draft kanji are left out');
+  assert.equal((await page('/kanji?chu=%E6%97%A5')).image, '/og/kanji-065e5.png');
+  assert.equal((await page('/kanji')).image, '/og/kanji-level-N5.png');
 });
 
 test('every word has a page linked to its kanji and lesson; kanji pages list their words', async () => {

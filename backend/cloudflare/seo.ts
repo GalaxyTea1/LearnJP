@@ -32,6 +32,13 @@ const lessonImage = (id: number) => (ogImages.lessons.includes(id) ? `/og/lesson
 const minnaImage = (n: number) => (ogImages.minna.includes(n) ? `/og/minna-${n}.png` : undefined);
 const testImage = (id: number) => (ogImages.tests.includes(id) ? `/og/test-${id}.png` : undefined);
 const testPath = (id: number) => `/tests?de=${id}`;
+const imageLevels = (ogImages as { levels?: string[] }).levels ?? [];
+const ownKanji = new Set((ogImages as { kanji?: string[] }).kanji ?? []);
+const kanjiLevelImage = (level: string) => (imageLevels.includes(level) ? `/og/kanji-level-${level}.png` : undefined);
+const vocabImage = (level: string) => (imageLevels.includes(level) ? `/og/vocab-level-${level}.png` : undefined);
+// A kanji's own image (N5–N3), else its level's.
+const kanjiImage = (char: string, level: string) =>
+  ownKanji.has(char) ? `/og/kanji-${char.codePointAt(0)!.toString(16).padStart(5, '0')}.png` : kanjiLevelImage(level);
 const LEVELS = ['N5', 'N4', 'N3', 'N2', 'N1'];
 type Kind = 'grammar' | 'kanji';
 const KIND = {
@@ -367,6 +374,7 @@ async function referenceList(kind: Kind, level: string, content: Content): Promi
         ? `Tổng hợp ${items.length} mẫu ngữ pháp ${level} theo từng bài: ý nghĩa, cách dùng giải thích bằng tiếng Việt và câu ví dụ. Miễn phí.`
         : `${items.length} chữ Kanji ${level} theo từng bài: âm Hán Việt, âm On, âm Kun, số nét và từ ví dụ. Miễn phí.`,
     path,
+    image: kind === 'kanji' ? kanjiLevelImage(level) : undefined,
     body: `<h1>${escape(name)}</h1><p>${others}</p>${groups}`,
     jsonLd: [breadcrumbs(['Trang chủ', '/'], [`${label} ${level}`, path])],
   };
@@ -463,6 +471,7 @@ async function referenceItem(kind: Kind, raw: string, content: Content): Promise
     title: `${name}: ${meaning} — cách đọc, ví dụ | ${SITE}`,
     description,
     path,
+    image: kanjiImage(entry.name, entry.level),
     body: [
       `<p><a href="${levelPath(kind, entry.level)}">Kanji ${escape(entry.level)}</a> › <span lang="ja">${escape(entry.name)}</span></p>`,
       `<h1><span lang="ja">${escape(entry.name)}</span>${hanViet ? ` — ${escape(hanViet)}` : ''}: ${escape(meaning)}</h1>`,
@@ -506,6 +515,7 @@ async function renderVocabList(level: string, content: Content): Promise<Page> {
     title: `${name}: ${items.length} từ có cách đọc, nghĩa và ví dụ — ${SITE}`,
     description: `${items.length} từ vựng ${level} theo từng bài: cách đọc Hiragana, âm Hán Việt, nghĩa tiếng Việt và câu ví dụ. Miễn phí.`,
     path,
+    image: vocabImage(level),
     body: `<h1>${escape(name)}</h1><p>${others}</p>${groups}`,
     jsonLd: [breadcrumbs(['Trang chủ', '/'], [`Từ vựng ${level}`, path])],
   };
@@ -559,6 +569,7 @@ async function wordPage(raw: string, content: Content): Promise<Page | null> {
     title: `${name} nghĩa là gì? ${clip(meaning, 60)} — cách đọc, ví dụ | ${SITE}`,
     description,
     path,
+    image: vocabImage(first.level),
     body: [
       `<p><a href="${vocabLevelPath(first.level)}">Từ vựng ${escape(first.level)}</a> › ${ja(text)}</p>`,
       `<h1>${ja(text)}${reading ? ` (${ja(reading)})` : ''}: ${escape(meaning)}</h1>`,
