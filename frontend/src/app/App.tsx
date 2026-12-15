@@ -214,7 +214,8 @@ function AppContent() {
         </nav>
       )}
 
-      <main className="pt-14 flex-1" id="main-content">
+      {/* At least a screen tall, so the footer never shows above the fold and jumps down when the page loads. */}
+      <main className="pt-14 flex-1 min-h-dvh" id="main-content">
         <Suspense
           fallback={
             <div className="flex h-[50vh] items-center justify-center">

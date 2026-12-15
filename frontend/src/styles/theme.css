@@ -38,10 +38,14 @@
   --chart-5: oklch(0.769 0.188 70.08);
   --radius: 0.75rem;
   /* Font families are loaded in index.html (preconnect + <link>). */
-  --font-sans: 'Be Vietnam Pro', 'Noto Sans JP', system-ui, sans-serif;
-  --font-jp: 'Be Vietnam Pro', 'Noto Sans JP', sans-serif;
+  --font-sans: 'Be Vietnam Pro', var(--font-jp-system), system-ui, sans-serif;
+  --font-jp: 'Be Vietnam Pro', var(--font-jp-system), sans-serif;
+  /* Japanese text uses the fonts already on the device. */
+  --font-jp-system:
+    'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Noto Sans CJK JP', 'Yu Gothic UI', 'Yu Gothic',
+    Meiryo;
   --font-display: 'Noto Serif JP', 'Be Vietnam Pro', serif;
-  --font-heading: 'Be Vietnam Pro', 'Noto Sans JP', system-ui, sans-serif;
+  --font-heading: 'Be Vietnam Pro', var(--font-jp-system), system-ui, sans-serif;
   --font-mono: ui-monospace, 'Cascadia Mono', 'Menlo', 'Be Vietnam Pro', monospace;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --sidebar: oklch(0.985 0 0);

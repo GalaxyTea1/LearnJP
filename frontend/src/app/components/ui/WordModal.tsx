@@ -74,7 +74,11 @@ export default function WordModal({ word, onClose }: { word: WordDetail; onClose
           {/* Left — character display + animation */}
           <div className="flex flex-1 min-w-0 flex-col items-center gap-6">
             {word.strokes || (kanaData as Record<string, string[]>)[word.char]?.length > 0 ? (
-              <StrokeAnimation char={word.char} strokes={word.strokes || 0} />
+              <StrokeAnimation
+                char={word.char}
+                strokes={word.strokes || 0}
+                paths={(kanaData as Record<string, string[]>)[word.char]}
+              />
             ) : Array.from(word.char).length > 1 ? (
               <p
                 className="w-full break-all text-center text-4xl leading-relaxed py-6 select-none text-foreground"
