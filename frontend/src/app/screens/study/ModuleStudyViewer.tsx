@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { saveReminderState } from '../../services/reminderState';
 import {
   BookOpen,
   Languages,
@@ -98,6 +99,19 @@ export function ModuleStudyViewer({ moduleId, onBack, next }: ModuleStudyViewerP
     openStudyModule(next.id);
   };
   const completedTabs = new Set(study.completedTabs as StudyTabId[]);
+
+  // The daily reminder names the lesson being studied, once a part of it is done.
+  const doneCount = completedTabs.size;
+  useEffect(() => {
+    if (!moduleData || !study.ready || doneCount === 0 || (!!user && study.quizCompleted)) return;
+    void saveReminderState({
+      lesson: {
+        label: `${moduleData.level.level} Bài ${moduleData.unitNumber}: ${moduleData.title}`,
+        url: `/learning?moduleId=${moduleId}`,
+        percent: Math.min(99, Math.round((doneCount / 6) * 100)),
+      },
+    });
+  }, [moduleData, study.ready, doneCount, study.quizCompleted]);
 
   // Match the title the server renders for this lesson URL.
   useEffect(() => {

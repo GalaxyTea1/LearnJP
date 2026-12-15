@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { ReminderCard } from '../components/ReminderCard';
+import { saveReminderState } from '../services/reminderState';
 import { navigateUrl, openStudyModule } from '../services/navigation';
 import { ArrowRight, BookMarked, ClipboardCheck, Flame, Languages, Layers, PenTool } from 'lucide-react';
 import { reviewApi } from '../services/api';
@@ -28,6 +29,22 @@ export default function HomePage({ setPage }: { setPage: (p: Page) => void }) {
     else setPage('learning');
   };
   const firstLevel = levels[0];
+  // What the daily reminder will name: the lesson in progress, or none.
+  const ready = !catalog.loading && !catalog.error && !catalog.progressLoading && !catalog.progressError;
+  const lessonKey = continuing && next && current ? `${next.id}:${next.progressPercent}` : '';
+  useEffect(() => {
+    if (!ready) return;
+    void saveReminderState({
+      lesson:
+        continuing && next && current
+          ? {
+              label: `${current.level} Bài ${next.unitNumber}: ${next.title}`,
+              url: `/learning?moduleId=${next.id}`,
+              percent: next.progressPercent,
+            }
+          : null,
+    });
+  }, [ready, lessonKey]);
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 md:py-14 flex flex-col gap-12 md:gap-16">
       <section className="fade-up flex flex-col lg:flex-row lg:items-center gap-8 lg:gap-14">
@@ -305,8 +322,9 @@ function DailyReviewCard({ userId }: { userId: number }) {
     setState(null);
     Promise.all([reviewApi.stats(), reviewApi.learner()])
       .then(([stats, learner]) => {
-        if (alive)
-          setState({ due: stats.data.dueCount, tracked: stats.data.totalTracked, streak: learner.data.currentStreak });
+        if (!alive) return;
+        setState({ due: stats.data.dueCount, tracked: stats.data.totalTracked, streak: learner.data.currentStreak });
+        void saveReminderState({ deck: stats.data.totalTracked, streak: learner.data.currentStreak });
       })
       .catch(() => {});
     return () => {
