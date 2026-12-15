@@ -192,6 +192,54 @@ const learningResource = (name: string, description: string, level: string, path
   isAccessibleForFree: true,
 });
 
+// The site itself, named once and referred to by id.
+const ORGANIZATION = {
+  '@type': 'Organization',
+  '@id': '/#organization',
+  name: SITE,
+  url: '/',
+  logo: '/icon-512.png',
+  description: 'Khóa học tiếng Nhật miễn phí cho người Việt, từ JLPT N5 đến N1.',
+};
+const ORG_REF = { '@id': '/#organization' };
+// One free online course per JLPT level, listed in full on a single page (the course path).
+function courseItems(modules: Row[]) {
+  const levels = LEVELS.filter(level => modules.some(m => m.level.level === level));
+  return {
+    '@type': 'ItemList',
+    itemListElement: levels.map((level, i) => {
+      const lessons = modules.filter(m => m.level.level === level);
+      const sum = (key: string) => lessons.reduce((n, m) => n + Number(m._count?.[key] ?? 0), 0);
+      return {
+        '@type': 'ListItem',
+        position: i + 1,
+        item: {
+          '@type': 'Course',
+          name: `Tiếng Nhật JLPT ${level}`,
+          description: `${lessons.length} bài học tiếng Nhật ${level} cho người Việt: ${sum('vocabulary')} từ vựng, ${sum('kanji')} Hán tự, ${sum('grammarPatterns')} mẫu ngữ pháp, hội thoại, nghe, đọc và bài kiểm tra sau mỗi bài.`,
+          provider: ORG_REF,
+          inLanguage: 'vi',
+          educationalLevel: `JLPT ${level}`,
+          isAccessibleForFree: true,
+          offers: { '@type': 'Offer', price: 0, priceCurrency: 'VND', category: 'Free' },
+          hasCourseInstance: {
+            '@type': 'CourseInstance',
+            courseMode: 'Online',
+            courseWorkload: `PT${Math.max(1, Math.round((lessons.length * 40) / 60))}H`,
+          },
+        },
+      };
+    }),
+  };
+}
+const STATIC_CRUMBS: Record<string, string> = {
+  '/tests': 'Đề thi thử',
+  '/dictionary': 'Từ điển',
+  '/writing': 'Luyện viết',
+  '/about': 'Giới thiệu',
+  '/privacy': 'Quyền riêng tư',
+};
+
 const minnaLessonPath = (n: number) => `/minna?bai=${n}`;
 const minnaBookPath = (book: MinnaBook) => (book === 1 ? '/minna' : '/minna?quyen=2');
 
@@ -622,6 +670,7 @@ export async function describePage(url: URL, content: Content): Promise<Page> {
       ),
       path,
       body: `<h1>Lộ trình học tiếng Nhật ${escape(levels.join(' → '))}</h1>${courseList(modules)}`,
+      jsonLd: [breadcrumbs(['Trang chủ', '/'], ['Lộ trình', '/learning']), courseItems(modules), ORGANIZATION],
     };
   }
   if (path === '/') {
@@ -631,12 +680,39 @@ export async function describePage(url: URL, content: Content): Promise<Page> {
       description:
         'Học tiếng Nhật miễn phí theo lộ trình JLPT N5–N1: từ vựng, Hán tự, ngữ pháp, hội thoại, nghe, đọc, bài kiểm tra sau mỗi bài và đề thi thử. Không cần tài khoản.',
       path,
-      jsonLd: [{ '@type': 'WebSite', name: SITE, url: '/', inLanguage: 'vi' }],
+      jsonLd: [{ '@type': 'WebSite', name: SITE, url: '/', inLanguage: 'vi', publisher: ORG_REF }, ORGANIZATION],
       body: `<h1>Học tiếng Nhật theo lộ trình JLPT</h1><p>Miễn phí, không quảng cáo, học ngay không cần tài khoản.</p>${courseList(modules)}`,
     };
   }
   const known = STATIC[path];
-  if (known) return { ...known, path };
+  if (path === '/tests') {
+    // The published tests, as links to their own pages.
+    const tests = await content.remember('page:tests-list', async () =>
+      ((await content.templates(new URLSearchParams())) as Row[]).map(t => ({ id: t.id, title: t.title })),
+    );
+    return {
+      ...known,
+      path,
+      jsonLd: [
+        breadcrumbs(['Trang chủ', '/'], ['Đề thi thử', path]),
+        {
+          '@type': 'ItemList',
+          itemListElement: tests.map((t, i) => ({
+            '@type': 'ListItem',
+            position: i + 1,
+            name: t.title,
+            url: testPath(t.id),
+          })),
+        },
+      ],
+    };
+  }
+  if (known)
+    return {
+      ...known,
+      path,
+      ...(STATIC_CRUMBS[path] ? { jsonLd: [breadcrumbs(['Trang chủ', '/'], [STATIC_CRUMBS[path], path])] } : {}),
+    };
   return { title: `Không tìm thấy trang — ${SITE}`, description: '', path, noindex: true, status: 404 };
 }
 
@@ -666,7 +742,11 @@ export function renderShell(shell: string, page: Page, origin: string) {
   if (page.jsonLd) {
     // A data block, not a script, so the CSP does not apply. "<" is escaped so text cannot close it.
     const json = JSON.stringify({ '@context': 'https://schema.org', '@graph': page.jsonLd }, (key, value) =>
-      (key === 'url' || key === 'item') && typeof value === 'string' ? origin + value : value,
+      (key === 'url' || key === 'item' || key === '@id' || key === 'logo') &&
+      typeof value === 'string' &&
+      value.startsWith('/')
+        ? origin + value
+        : value,
     ).replace(/</g, '\\u003c');
     html = html.replace(/<\/head>/, () => `<script type="application/ld+json">${json}</script>\n  </head>`);
   }

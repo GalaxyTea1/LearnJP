@@ -67,6 +67,31 @@ test('the course and home pages link every published lesson so crawlers can find
   }
 });
 
+test('the course path lists one free online course per level; home and lists name the site', async () => {
+  const graph = async path => {
+    const html = renderShell(shell, await page(path), origin);
+    return JSON.parse(html.match(/<script type="application\/ld\+json">([^<]*)<\/script>/)[1])['@graph'];
+  };
+  const learning = await graph('/learning');
+  const courses = learning.find(n => n['@type'] === 'ItemList').itemListElement.map(e => e.item);
+  assert.ok(courses.length >= 1);
+  assert.equal(courses[0]['@type'], 'Course');
+  assert.match(courses[0].name, /^Tiếng Nhật JLPT N5$/);
+  assert.equal(courses[0].offers.price, 0);
+  assert.equal(courses[0].hasCourseInstance.courseMode, 'Online');
+  assert.equal(courses[0].provider['@id'], `${origin}/#organization`);
+  const home = await graph('/');
+  assert.equal(home.find(n => n['@type'] === 'Organization').logo, `${origin}/icon-512.png`);
+  const tests = (await graph('/tests')).find(n => n['@type'] === 'ItemList');
+  assert.deepEqual(tests.itemListElement[0], {
+    '@type': 'ListItem',
+    position: 1,
+    name: 'Fixture',
+    url: `${origin}/tests?de=1`,
+  });
+  assert.equal((await graph('/about'))[0]['@type'], 'BreadcrumbList');
+});
+
 test('static pages, private pages and unknown paths', async () => {
   assert.match((await page('/tests')).title, /thi thử/i);
   assert.equal((await page('/review')).noindex, true);
