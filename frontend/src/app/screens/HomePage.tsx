@@ -49,7 +49,7 @@ export default function HomePage({ setPage }: { setPage: (p: Page) => void }) {
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 md:py-14 flex flex-col gap-12 md:gap-16">
       <section className="fade-up flex flex-col lg:flex-row lg:items-center gap-8 lg:gap-14">
         <div className="flex-1 min-w-0">
-          <h1 className="text-[2rem] leading-[1.15] sm:text-5xl sm:leading-[1.1] font-extrabold max-w-[20ch]">
+          <h1 className="text-[2rem] leading-[1.15] sm:text-5xl sm:leading-[1.1] font-bold max-w-[20ch]">
             Học tiếng Nhật từ chữ cái đầu tiên đến JLPT {levels[levels.length - 1] ?? 'N3'}
           </h1>
           <p className="text-muted-foreground text-base sm:text-lg leading-relaxed mt-5 max-w-[56ch]">
@@ -235,7 +235,7 @@ export default function HomePage({ setPage }: { setPage: (p: Page) => void }) {
                 className="card-hover flex-1 sm:basis-[calc(50%-0.75rem)] lg:basis-0 min-w-0 text-left border border-border p-5"
               >
                 <div className="flex items-baseline justify-between gap-3">
-                  <p className="text-3xl font-extrabold tracking-tight">{c.level}</p>
+                  <p className="text-3xl font-bold tracking-tight">{c.level}</p>
                   <p className="text-sm text-muted-foreground">{c.count} bài</p>
                 </div>
                 <p className="text-sm text-muted-foreground mt-3">
