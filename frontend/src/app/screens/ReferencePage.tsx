@@ -293,8 +293,10 @@ function ItemView({ kind, entry, items }: { kind: ReferenceKind; entry: Item; it
   const [detail, setDetail] = useState<Detail | null>(null);
   const [failed, setFailed] = useState(false);
   const [words, setWords] = useState<[string, string | null, string, string][]>([]);
+  const [wordsDone, setWordsDone] = useState(kind !== 'kanji');
   const siblings = items.filter(i => i.level === entry.level);
   const strokes = useKanjiStrokes(kind === 'kanji' ? entry.name : '');
+  const ready = (!!detail || failed) && wordsDone && (kind !== 'kanji' || strokes !== null);
   const links = useLinkIndex(kind === 'grammar' && detail?.examples?.length ? entry.level : undefined);
   const sameLesson = kind === 'grammar' ? items.filter(i => i.moduleId === entry.moduleId && i !== entry) : [];
   const at = siblings.indexOf(entry);
@@ -309,10 +311,15 @@ function ItemView({ kind, entry, items }: { kind: ReferenceKind; entry: Item; it
       () => active && setFailed(true),
     );
     setWords([]);
+    setWordsDone(kind !== 'kanji');
     if (kind === 'kanji')
       contentApi.getKanjiWords(entry.name).then(
-        res => active && setWords(res.data ?? []),
-        () => {},
+        res => {
+          if (!active) return;
+          setWords(res.data ?? []);
+          setWordsDone(true);
+        },
+        () => active && setWordsDone(true),
       );
     document.title =
       kind === 'grammar'
@@ -405,6 +412,19 @@ function ItemView({ kind, entry, items }: { kind: ReferenceKind; entry: Item; it
                 </div>
               ))}
           </dl>
+          {/* Same size as the two sections below while the stroke data loads, so nothing under them jumps. */}
+          {kind === 'kanji' && strokes === null && (
+            <>
+              <section aria-hidden="true" className="flex flex-col gap-2">
+                <span className="h-5 w-32 rounded bg-muted" />
+                <span className="h-[262px] w-[240px] max-w-full rounded border border-border bg-muted/40" />
+              </section>
+              <section aria-hidden="true" className="flex flex-col gap-2">
+                <span className="h-5 w-20 rounded bg-muted" />
+                <span className="h-[256px] w-full rounded border border-border bg-muted/40" />
+              </section>
+            </>
+          )}
           {!!strokes?.length && (
             <section className="flex flex-col items-start gap-2">
               <h2 className="text-sm font-semibold text-muted-foreground">Thứ tự nét ({strokes.length} nét)</h2>
@@ -456,7 +476,7 @@ function ItemView({ kind, entry, items }: { kind: ReferenceKind; entry: Item; it
         </section>
       )}
 
-      {!!sameLesson.length && (
+      {ready && !!sameLesson.length && (
         <section className="flex flex-col gap-2">
           <h2 className="text-sm font-semibold text-muted-foreground">Mẫu khác trong bài</h2>
           <ul className="flex flex-col gap-2">
@@ -474,34 +494,43 @@ function ItemView({ kind, entry, items }: { kind: ReferenceKind; entry: Item; it
         </section>
       )}
 
-      <div className="border border-border p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <p className="text-sm">
-          Học {kind === 'grammar' ? 'mẫu này' : 'chữ này'} trong{' '}
-          <strong>
-            {entry.level} Bài {entry.unitNumber}
-            {detail?.module?.title ? `: ${detail.module.title}` : ''}
-          </strong>
-          , kèm từ vựng, hội thoại và bài kiểm tra.
-        </p>
-        <button onClick={() => openStudyModule(entry.moduleId)} className="btn-solid min-h-11 px-5 text-sm shrink-0">
-          <BookOpen size={15} /> Vào bài học
-        </button>
-      </div>
+      {/* Shown once everything above has loaded: appearing at the end moves nothing, while showing it
+          first would push it down as the details, strokes and word list arrive. */}
+      {ready && (
+        <>
+          <div className="border border-border p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <p className="text-sm">
+              Học {kind === 'grammar' ? 'mẫu này' : 'chữ này'} trong{' '}
+              <strong>
+                {entry.level} Bài {entry.unitNumber}
+                {detail?.module?.title ? `: ${detail.module.title}` : ''}
+              </strong>
+              , kèm từ vựng, hội thoại và bài kiểm tra.
+            </p>
+            <button
+              onClick={() => openStudyModule(entry.moduleId)}
+              className="btn-solid min-h-11 px-5 text-sm shrink-0"
+            >
+              <BookOpen size={15} /> Vào bài học
+            </button>
+          </div>
 
-      <nav className="flex justify-between gap-3 text-sm" aria-label={`${KIND[kind].label} khác`}>
-        {prev ? (
-          <Link href={referencePath(kind, prev)} className="flex items-center gap-2 hover:text-accent">
-            <ArrowLeft size={15} /> <span lang="ja">{prev.name}</span>
-          </Link>
-        ) : (
-          <span />
-        )}
-        {next && (
-          <Link href={referencePath(kind, next)} className="flex items-center gap-2 hover:text-accent">
-            <span lang="ja">{next.name}</span> <ArrowRight size={15} />
-          </Link>
-        )}
-      </nav>
+          <nav className="flex justify-between gap-3 text-sm" aria-label={`${KIND[kind].label} khác`}>
+            {prev ? (
+              <Link href={referencePath(kind, prev)} className="flex items-center gap-2 hover:text-accent">
+                <ArrowLeft size={15} /> <span lang="ja">{prev.name}</span>
+              </Link>
+            ) : (
+              <span />
+            )}
+            {next && (
+              <Link href={referencePath(kind, next)} className="flex items-center gap-2 hover:text-accent">
+                <span lang="ja">{next.name}</span> <ArrowRight size={15} />
+              </Link>
+            )}
+          </nav>
+        </>
+      )}
     </article>
   );
 }
