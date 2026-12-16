@@ -65,7 +65,7 @@ export default function LearningPage() {
   return (
     <div className="min-h-screen bg-background">
       <header className="max-w-6xl mx-auto px-4 sm:px-6 pt-8 md:pt-12 pb-6">
-        <h1 className="text-3xl md:text-4xl font-extrabold text-foreground">
+        <h1 className="text-3xl md:text-4xl font-bold text-foreground">
           {open.length ? `Lộ trình ${open[0]} đến ${open[open.length - 1]}` : 'Học theo từng cấp độ'}
         </h1>
         <p className="mt-3 text-sm md:text-base text-muted-foreground leading-relaxed max-w-[62ch]">
@@ -90,7 +90,7 @@ export default function LearningPage() {
                 className={`flex-1 min-w-0 flex items-center justify-center sm:justify-start gap-2.5 rounded-xl border px-3 py-2 text-left transition-colors ${active ? 'border-transparent text-white' : 'border-border bg-card hover:border-foreground/30'}`}
                 style={active ? { backgroundColor: item.color } : undefined}
               >
-                <span className="text-base font-extrabold">{item.level}</span>
+                <span className="text-base font-bold">{item.level}</span>
                 <span className="hidden sm:block min-w-0">
                   <span className={`block text-xs font-semibold truncate ${active ? '' : 'text-foreground'}`}>
                     {item.label}
@@ -113,7 +113,7 @@ export default function LearningPage() {
           <aside className="hidden lg:block lg:w-60 shrink-0">
             <div className="lg:sticky lg:top-36">
               <div className="border-l-4 pl-4" style={{ borderColor: plan.color }}>
-                <h2 className="text-3xl font-extrabold">{plan.level}</h2>
+                <h2 className="text-3xl font-bold">{plan.level}</h2>
                 <p className="text-sm font-medium mt-1">{plan.label}</p>
                 <p className="text-xs text-muted-foreground mt-1">{plan.japaneseLabel}</p>
               </div>
