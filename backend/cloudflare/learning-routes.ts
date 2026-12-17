@@ -6,6 +6,7 @@ import { Study } from './study';
 import { Assessments } from './assessments';
 import { Srs, itemTypes } from './srs';
 import { Learner, gameTypes, kanaTypes, tzOffset } from './learner';
+import { Games } from './games';
 import { isGuardError } from './learning-db';
 
 export async function readJsonBody(request: Request) {
@@ -66,18 +67,23 @@ export async function handleLearning(request: Request, env: Env, user?: AuthUser
     [/^\/api\/v1\/gamification\/checkin$/, ['POST']],
     [/^\/api\/v1\/kana\/progress$/, ['GET', 'POST']],
     [/^\/api\/v1\/games\/score$/, ['POST']],
+    [/^\/api\/v1\/games\/weekly$/, ['GET']],
+    [/^\/api\/v1\/games\/name$/, ['GET', 'PUT']],
+    [/^\/api\/v1\/groups$/, ['GET', 'POST']],
+    [/^\/api\/v1\/groups\/(join|leave)$/, ['POST']],
     [/^\/api\/v1\/history\/search$/, ['GET', 'DELETE']],
     [/^\/api\/v1\/history\/translation$/, ['GET', 'POST', 'DELETE']],
   ];
   const route = routes.find(([r]) => r.test(path));
   if (!route) return null;
   if (!route[1].includes(method)) throw new HttpError(405, 'Method not allowed');
-  const publicRoute = path.endsWith('/leaderboard') || path.endsWith('/grade');
+  const publicRoute = path.endsWith('/leaderboard') || path.endsWith('/grade') || path.endsWith('/games/weekly');
   if (!publicRoute && !user) throw new HttpError(401, 'Authentication required');
   const learner = new Learner(env.DB, user?.id || 0),
     study = new Study(env.DB, user?.id || 0),
     assess = new Assessments(env.DB, user?.id || 0, env.QUIZ_REVISION_SECRET),
-    srs = new Srs(env.DB, user?.id || 0);
+    srs = new Srs(env.DB, user?.id || 0),
+    games = new Games(env.DB, user?.id || 0);
   if (method !== 'GET') {
     if (
       request.headers.get('X-Requested-With') !== 'SumaryJP' ||
@@ -134,10 +140,16 @@ export async function handleLearning(request: Request, env: Env, user?: AuthUser
         path.includes('/games/') ? filter(gameTypes, p.get('gameType')) : undefined,
       );
     else if (path.endsWith('/games/score')) {
-      data = await learner.game(input);
+      data = await studied(games.score(input));
       status = 201;
-    } else if (path.endsWith('/games/history'))
-      data = await learner.games(filter(gameTypes, p.get('gameType')), limit());
+    } else if (path.endsWith('/games/weekly')) data = await games.weekly(p.get('group') ?? undefined);
+    else if (path.endsWith('/games/name')) data = method === 'GET' ? await games.name() : await games.setName(input);
+    else if (path.endsWith('/groups')) {
+      data = method === 'GET' ? await games.groups() : await games.createGroup(input);
+      if (method === 'POST') status = 201;
+    } else if (path.endsWith('/groups/join')) data = await games.join(input);
+    else if (path.endsWith('/groups/leave')) data = await games.leave(input);
+    else if (path.endsWith('/games/history')) data = await learner.games(filter(gameTypes, p.get('gameType')), limit());
     else if (path.endsWith('/kana/progress')) data = await learner.kana(filter(kanaTypes, p.get('kanaType')), input);
     else if (path.includes('/history/') || path.endsWith('/dictionary/history'))
       data = await learner.history(

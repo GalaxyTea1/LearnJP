@@ -5,7 +5,7 @@ import { Study } from './study';
 import { Srs } from './srs';
 import { HttpError } from './http';
 
-export const gameTypes = z.enum(['QUIZ', 'MATCH', 'SPEED']);
+export const gameTypes = z.enum(['QUIZ', 'MATCH', 'SPEED', 'FUJI', 'KANJI_DAILY', 'DUEL']);
 export const kanaTypes = z.enum(['HIRAGANA', 'KATAKANA']);
 function parsed<T>(schema: Schema<T>, input: unknown): T {
   const r = schema.safeParse(input);
@@ -172,30 +172,6 @@ export class Learner extends LearningDB {
       [this.userId, ...(type ? [type] : [])],
       'character',
     );
-  }
-  async game(input: unknown) {
-    const d = parsed(
-      z
-        .object({
-          gameType: gameTypes,
-          score: z.number().int().min(0).max(100000),
-          streak: z.number().int().min(0).max(10000).optional(),
-          details: z.record(z.string(), z.unknown()).optional(),
-        })
-        .strict(),
-      input,
-    );
-    const r = await this.batch([
-      this.sql(
-        'INSERT INTO user_game_scores(user_id,game_type,score,streak,details) VALUES (?,?,?,?,?) RETURNING *',
-        this.userId,
-        d.gameType,
-        d.score,
-        d.streak || 0,
-        d.details ? JSON.stringify(d.details) : null,
-      ),
-    ]);
-    return { scoreRecord: decode('user_game_scores', r[1].results[0]), xpEarned: 0 };
   }
   async games(type: string | undefined, limit: number) {
     return new Content(this.db, '').rows(

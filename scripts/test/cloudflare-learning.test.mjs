@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { getPlatformProxy } from 'wrangler';
 import { migrate, fixtures, quizQuestions, load } from './learning-fixture.mjs';
 
-let proxy, db, Study, Assessments, Srs, Learner, liveStreak, Content, worker, Auth, env;
+let proxy, db, Study, Assessments, Srs, Learner, liveStreak, Content, worker, Auth, Games, weekStart, env;
 const secret = 'local-only-quiz-revision-key-not-for-production';
 const origin = 'http://127.0.0.1:8787';
 before(async () => {
@@ -23,6 +23,7 @@ before(async () => {
   ({ Learner, liveStreak } = await load('learner'));
   ({ Content } = await load('content'));
   ({ Auth } = await load('auth'));
+  ({ Games, weekStart } = await load('games'));
   worker = (await load('worker')).default;
   env = {
     ...proxy.env,
@@ -37,6 +38,7 @@ after(async () => {
 beforeEach(async () => {
   await db.batch([
     db.prepare('DELETE FROM users'),
+    db.prepare('DELETE FROM study_groups'),
     db.prepare('DELETE FROM auth_rate_limits'),
     db.prepare("UPDATE learning_modules SET content_status=CASE WHEN id=3 THEN 'DRAFT' ELSE 'PUBLISHED' END"),
     db.prepare('UPDATE test_templates SET is_published=1'),
@@ -474,7 +476,7 @@ test('settings reject mass assignment; kana increments merge; game claims never 
     ),
   );
   assert.equal((await l.kana())[0].reviewCount, 5);
-  assert.equal((await l.game({ gameType: 'QUIZ', score: 100000 })).xpEarned, 0);
+  assert.equal((await new Games(db, 1).score({ gameType: 'QUIZ', score: 100000 })).saved, true);
   assert.equal(await xp(), 0);
   await l.history('translation', 20, 'write', {
     sourceText: 'hello',
@@ -589,4 +591,96 @@ test('HTTP routes enforce authentication, CSRF, validation and serialize learner
   assert.equal((await http('/gamification/leaderboard')).status, 200);
   assert.equal((await http('/admin/dashboard', { token })).status, 403);
   assert.deepEqual((await db.prepare('PRAGMA foreign_key_check').all()).results, []);
+});
+
+test('game scores: limits per game, the kanji of the day once, and a weekly board of daily bests', async () => {
+  const one = new Games(db, 1),
+    two = new Games(db, 2);
+  await assert.rejects(one.score({ gameType: 'FUJI', score: 16 }), { status: 400 });
+  await assert.rejects(one.score({ gameType: 'DUEL', score: 11 }), { status: 400 });
+  await assert.rejects(one.score({ gameType: 'KANJI_DAILY', score: 4 }), { status: 400 }, 'needs the day');
+  assert.equal((await one.score({ gameType: 'KANJI_DAILY', score: 4, details: { day: 3 } })).saved, true);
+  assert.equal((await one.score({ gameType: 'KANJI_DAILY', score: 6, details: { day: 3 } })).saved, false);
+  // Two climbs today: only the better one counts.
+  await one.score({ gameType: 'FUJI', score: 5 });
+  await one.score({ gameType: 'FUJI', score: 9 });
+  await two.score({ gameType: 'DUEL', score: 8 });
+  // Last week's score does not count.
+  await db
+    .prepare("INSERT INTO user_game_scores(user_id,game_type,score,played_at) VALUES (2,'FUJI',15,?)")
+    .bind(new Date(Date.parse(weekStart()) - 1000).toISOString())
+    .run();
+  const board = await one.weekly();
+  assert.deepEqual(
+    board.entries.map(e => [e.rank, e.points, e.me, e.name]),
+    [
+      [1, 13, true, null],
+      [2, 8, false, null],
+    ],
+    'generated usernames are not shown',
+  );
+  assert.deepEqual(board.me, { rank: 1, points: 13 });
+  assert.equal((await new Games(db, 0).weekly()).me, null, 'guests see the board without a rank');
+  await two.setName({ name: '  Lan   Anh ' });
+  assert.equal((await one.weekly()).entries[1].name, 'Lan Anh');
+  await assert.rejects(two.setName({ name: 'x'.repeat(25) }), { status: 400 });
+  await assert.rejects(two.setName({ name: '   ' }), { status: 400 });
+});
+
+test('study groups: create, join by code, a board of members only, leave', async () => {
+  const one = new Games(db, 1),
+    two = new Games(db, 2);
+  await assert.rejects(one.createGroup({ name: '' }), { status: 400 });
+  const group = await one.createGroup({ name: 'Lớp N4 tối thứ 3' });
+  assert.match(group.code, /^[A-HJ-NP-Z2-9]{6}$/);
+  await assert.rejects(two.weekly(group.code), { status: 404 }, 'not a member yet');
+  await assert.rejects(new Games(db, 0).weekly(group.code), { status: 401 });
+  await assert.rejects(two.join({ code: 'ZZZZZZ' }), { status: 404 });
+  await assert.rejects(two.join({ code: 'bad' }), { status: 400 });
+  assert.equal((await two.join({ code: group.code.toLowerCase() })).name, 'Lớp N4 tối thứ 3');
+  await two.join({ code: group.code });
+  assert.deepEqual(
+    (await two.groups()).map(g => [g.name, g.owner, g.members]),
+    [['Lớp N4 tối thứ 3', false, 2]],
+  );
+  await two.score({ gameType: 'DUEL', score: 7 });
+  const board = await one.weekly(group.code);
+  assert.equal(board.group.members, 2);
+  assert.deepEqual(
+    board.entries.map(e => e.points),
+    [7],
+  );
+  for (let i = 0; i < 4; i++) await one.createGroup({ name: 'Nhóm ' + i });
+  await assert.rejects(one.createGroup({ name: 'Nhóm thứ sáu' }), { status: 409 });
+  await two.leave({ code: group.code });
+  await one.leave({ code: group.code });
+  assert.equal(
+    (await db.prepare('SELECT COUNT(*) n FROM study_groups WHERE code=?').bind(group.code).first()).n,
+    0,
+    'the last member leaving removes the group',
+  );
+});
+
+test('game routes: the weekly board is public, groups and scores need an account', async () => {
+  assert.equal((await http('/games/weekly')).status, 200);
+  assert.equal((await http('/groups')).status, 401);
+  assert.equal((await http('/games/score', { method: 'POST', body: { gameType: 'FUJI', score: 3 } })).status, 401);
+  const session = await new Auth(env).providerLogin(
+    'https://test.supabase.co',
+    crypto.randomUUID(),
+    'game@test.invalid',
+    'email',
+  );
+  const token = session.data.accessToken;
+  assert.equal(
+    (await http('/games/score', { method: 'POST', token, body: { gameType: 'FUJI', score: 3 } })).status,
+    201,
+  );
+  const created = await http('/groups', { method: 'POST', token, body: { name: 'Bạn bè' } });
+  assert.equal(created.status, 201);
+  const { code } = (await created.json()).data;
+  const board = await (await http('/games/weekly?group=' + code, { token })).json();
+  assert.deepEqual([board.data.group.name, board.data.me.points], ['Bạn bè', 3]);
+  assert.equal((await http('/games/name', { method: 'PUT', token, body: { name: 'Minh' } })).status, 200);
+  assert.equal((await (await http('/games/name', { token })).json()).data.name, 'Minh');
 });
