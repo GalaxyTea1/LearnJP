@@ -177,17 +177,24 @@ export class Srs extends LearningDB {
   async stats() {
     const rows = (
       await this.sql(
-        `SELECT status,count(*) n,sum(CASE WHEN next_review<=? THEN 1 ELSE 0 END) due FROM user_flashcard_progress WHERE user_id=? AND ${publicSrs} GROUP BY status`,
+        `SELECT item_type,status,count(*) n,sum(CASE WHEN next_review<=? THEN 1 ELSE 0 END) due FROM user_flashcard_progress WHERE user_id=? AND ${publicSrs} GROUP BY item_type,status`,
         utcNow(),
         this.userId,
       ).all()
     ).results;
+    const count = (keep: (r: Row) => boolean) => rows.filter(keep).reduce((n, r) => n + Number(r.n), 0);
+    // Words and kanji counted apart, for the learner's progress panel.
+    const byType = (type: string) => ({
+      tracked: count(r => r.item_type === type),
+      mastered: count(r => r.item_type === type && r.status === 'MASTERED'),
+    });
     return {
       dueCount: rows.reduce((n, r) => n + Number(r.due), 0),
-      learning: Number(rows.find(r => r.status === 'LEARNING')?.n || 0),
-      reviewing: Number(rows.find(r => r.status === 'REVIEWING')?.n || 0),
-      mastered: Number(rows.find(r => r.status === 'MASTERED')?.n || 0),
-      totalTracked: rows.reduce((n, r) => n + Number(r.n), 0),
+      learning: count(r => r.status === 'LEARNING'),
+      reviewing: count(r => r.status === 'REVIEWING'),
+      mastered: count(r => r.status === 'MASTERED'),
+      totalTracked: count(() => true),
+      byType: { VOCAB: byType('VOCAB'), KANJI: byType('KANJI') },
     };
   }
 }

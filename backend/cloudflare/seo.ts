@@ -463,6 +463,27 @@ async function referenceItem(kind: Kind, raw: string, content: Content): Promise
         `<li><a href="${wordPath(word)}" lang="ja">${escape(word)}</a>${reading && reading !== word ? ` (<span lang="ja">${escape(reading)}</span>)` : ''}: ${escape(vietnamese(wordMeaning))} — ${escape(level)}</li>`,
     )
     .join('');
+  // Every kanji page, N1 ones too, gets more than a line: a plain summary from its own data, the
+  // other kanji of its lesson and the kanji read with the same Hán Việt sound.
+  const kanjiMeaning = (r: ReferenceItem) => vietnamese(String(r.meaning ?? '').replace(/^[^—]*—\s*/, ''));
+  const kanjiLink = (r: ReferenceItem) => {
+    const sound = hanVietOf(r.name);
+    return `<li><a href="${itemPath(kind, r)}" lang="ja">${escape(r.name)}</a>${sound ? ` (${escape(sound)})` : ''}: ${escape(kanjiMeaning(r))} — ${escape(r.level)}</li>`;
+  };
+  const sameLesson = all.filter(r => r.moduleId === entry.moduleId && r !== entry).slice(0, 20);
+  const sameSound = hanViet ? all.filter(r => r !== entry && hanVietOf(r.name) === hanViet).slice(0, 12) : [];
+  const summary = [
+    `Chữ <span lang="ja">${escape(entry.name)}</span>${hanViet ? ` có âm Hán Việt là ${escape(hanViet)},` : ''} nghĩa là ${escape(meaning)}.`,
+    item.onyomi ? ` Âm On (cách đọc theo âm Hán) là <span lang="ja">${escape(item.onyomi)}</span>.` : '',
+    item.kunyomi ? ` Âm Kun (cách đọc thuần Nhật) là <span lang="ja">${escape(item.kunyomi)}</span>.` : '',
+    item.strokeCount ? ` Chữ được viết với ${escape(item.strokeCount)} nét` : '',
+    item.strokeCount && item.radical
+      ? `, thuộc bộ <span lang="ja">${escape(item.radical)}</span>.`
+      : item.strokeCount
+        ? '.'
+        : '',
+    ` Đây là Kanji cấp JLPT ${escape(entry.level)}, học trong ${escape(entry.level)} Bài ${entry.unitNumber}.`,
+  ].join('');
   const name = `Kanji ${entry.name}${hanViet ? ` (${hanViet})` : ''}`;
   const description = clip(
     `Chữ ${entry.name}${hanViet ? `, âm Hán Việt ${hanViet}` : ''}: ${meaning}. Âm On ${item.onyomi || '—'}, âm Kun ${item.kunyomi || '—'}${item.strokeCount ? `, ${item.strokeCount} nét` : ''}. Kanji ${entry.level}.`,
@@ -478,6 +499,13 @@ async function referenceItem(kind: Kind, raw: string, content: Content): Promise
       `<ul><li>Âm On: <span lang="ja">${escape(item.onyomi || '—')}</span></li><li>Âm Kun: <span lang="ja">${escape(item.kunyomi || '—')}</span></li>${item.strokeCount ? `<li>Số nét: ${escape(item.strokeCount)}</li>` : ''}${item.radical ? `<li>Bộ: <span lang="ja">${escape(item.radical)}</span></li>` : ''}</ul>`,
       words ? `<section><h2>Từ ví dụ</h2><ul>${words}</ul></section>` : '',
       courseWords ? `<section><h2>Từ vựng có chữ ${escape(entry.name)}</h2><ul>${courseWords}</ul></section>` : '',
+      `<p>${summary}</p>`,
+      sameLesson.length
+        ? `<section><h2>Kanji khác trong bài</h2><ul>${sameLesson.map(kanjiLink).join('')}</ul></section>`
+        : '',
+      sameSound.length
+        ? `<section><h2>Kanji cùng âm Hán Việt ${escape(hanViet)}</h2><ul>${sameSound.map(kanjiLink).join('')}</ul></section>`
+        : '',
       lesson,
       `<p>${nav}</p>`,
     ].join(''),

@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { ReminderCard } from '../components/ReminderCard';
+import { InstallCard } from '../components/InstallCard';
 import { saveReminderState } from '../services/reminderState';
 import { navigateUrl, openStudyModule } from '../services/navigation';
 import { ArrowRight, BookMarked, ClipboardCheck, Flame, Languages, Layers, PenTool } from 'lucide-react';
@@ -47,13 +48,15 @@ export default function HomePage({ setPage }: { setPage: (p: Page) => void }) {
   }, [ready, lessonKey]);
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 md:py-14 flex flex-col gap-12 md:gap-16">
-      <section className="fade-up flex flex-col lg:flex-row lg:items-center gap-8 lg:gap-14">
+      <section className="flex flex-col lg:flex-row lg:items-center gap-8 lg:gap-14">
         <div className="flex-1 min-w-0">
+          {/* Fixed text, drawn as soon as the page is: text that changed when the lessons arrive would
+              make the browser count the page as drawn only then. The lesson counts are in the list below. */}
           <h1 className="text-[2rem] leading-[1.15] sm:text-5xl sm:leading-[1.1] font-bold max-w-[20ch]">
-            Học tiếng Nhật từ chữ cái đầu tiên đến JLPT {levels[levels.length - 1] ?? 'N3'}
+            Học tiếng Nhật từ chữ cái đầu tiên đến JLPT N1
           </h1>
           <p className="text-muted-foreground text-base sm:text-lg leading-relaxed mt-5 max-w-[56ch]">
-            {total > 0 && `${total} bài học theo thứ tự. `}Mỗi bài khoảng 30–45 phút: học từ, Hán tự, ngữ pháp, nghe hội
+            Các bài học xếp theo thứ tự từ N5 đến N1. Mỗi bài khoảng 30–45 phút: học từ, Hán tự, ngữ pháp, nghe hội
             thoại rồi làm bài kiểm tra ngắn. Đạt 70% là bài được đóng dấu hoàn thành.
           </p>
           <div className="flex flex-col sm:flex-row gap-3 mt-7">
@@ -280,6 +283,9 @@ export default function HomePage({ setPage }: { setPage: (p: Page) => void }) {
             ))}
         </div>
       </section>
+      {/* Last on the page: the browser's install offer arrives after load, and a card higher up
+          would push the page down when it appears. */}
+      <InstallCard />
     </div>
   );
 }

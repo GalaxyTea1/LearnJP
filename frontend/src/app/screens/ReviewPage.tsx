@@ -4,6 +4,7 @@ import { useAuth } from '../components/auth/AuthProvider';
 import { reviewApi, type ReviewStats } from '../services/api';
 import { navigateUrl } from '../services/navigation';
 import { ReminderCard } from '../components/ReminderCard';
+import { ProgressPanel } from '../components/ProgressPanel';
 import { speak } from '../utils/helpers';
 import { answerCard, buildQueue, cardFace, GRADES, NEW_CARDS_PER_ROUND, type QueuedCard } from './review/reviewSession';
 
@@ -322,6 +323,8 @@ export default function ReviewPage() {
           </div>
         </div>
       )}
+      {/* Not under a card in review: it would only pull the eye away from the card. */}
+      {(phase === 'done' || phase === 'error') && <ProgressPanel stats={stats} />}
     </div>
   );
 }

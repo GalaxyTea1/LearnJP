@@ -9,10 +9,13 @@ import TracePractice from '../components/ui/TracePractice';
 import { ReferenceSearch } from '../components/ReferenceSearch';
 import { AddToReview } from '../components/AddToReview';
 import { LinkedJapanese, useLinkIndex } from '../components/LinkedJapanese';
+import { Link, kanjiMeaning, referencePath, vietnamese, wordPath, type ReferenceKind } from '../utils/referenceLinks';
+
+// Re-exported for the pages that already import them from here.
+export { Link, kanjiMeaning, referencePath, vietnamese, wordPath, type ReferenceKind };
 
 // Grammar patterns and kanji, each with a page of its own: /ngu-phap?mau=16, /kanji?chu=父.
 // The lists come one level at a time: /ngu-phap is N5, /ngu-phap?cap=N4 the next level.
-export type ReferenceKind = 'grammar' | 'kanji';
 interface Item {
   id: number;
   name: string;
@@ -39,19 +42,6 @@ const KIND = {
 } as const;
 const levelPath = (kind: ReferenceKind, level: string) =>
   level === 'N5' ? KIND[kind].root : `${KIND[kind].root}?cap=${level}`;
-export const referencePath = (kind: ReferenceKind, item: Pick<Item, 'id' | 'name'>) =>
-  kind === 'grammar' ? `/ngu-phap?mau=${item.id}` : `/kanji?chu=${encodeURIComponent(item.name)}`;
-export const wordPath = (word: string) => `/tu-vung?tu=${encodeURIComponent(word)}`;
-// Stored meanings are sometimes "english / tiếng Việt" (a slash between Vietnamese alternatives stays);
-// kanji meanings may start with the Han-Viet reading.
-export const vietnamese = (text: string) => {
-  const i = text.indexOf(' / ');
-  return i !== -1 && /^[\x20-\x7e]+$/.test(text.slice(0, i)) && /[a-z]/i.test(text.slice(0, i))
-    ? text.slice(i + 3)
-    : text;
-};
-export const kanjiMeaning = (text: string) => vietnamese(text.replace(/^[^—]*—\s*/, ''));
-
 const lists: Partial<Record<ReferenceKind, Promise<Item[]>>> = {};
 function loadList(kind: ReferenceKind) {
   lists[kind] ??= contentApi
@@ -62,22 +52,6 @@ function loadList(kind: ReferenceKind) {
       throw error;
     });
   return lists[kind]!;
-}
-
-export function Link({ href, className, children }: { href: string; className?: string; children: React.ReactNode }) {
-  return (
-    <a
-      href={href}
-      className={className}
-      onClick={event => {
-        if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
-        event.preventDefault();
-        navigateUrl(href);
-      }}
-    >
-      {children}
-    </a>
-  );
 }
 
 // The three reference lists, one switch away from each other, under one search across all of them.
@@ -298,11 +272,14 @@ function ItemView({ kind, entry, items }: { kind: ReferenceKind; entry: Item; it
   const strokes = useKanjiStrokes(kind === 'kanji' ? entry.name : '');
   const ready = (!!detail || failed) && wordsDone && (kind !== 'kanji' || strokes !== null);
   const links = useLinkIndex(kind === 'grammar' && detail?.examples?.length ? entry.level : undefined);
-  const sameLesson = kind === 'grammar' ? items.filter(i => i.moduleId === entry.moduleId && i !== entry) : [];
+  const sameLesson = items.filter(i => i.moduleId === entry.moduleId && i !== entry).slice(0, 20);
   const at = siblings.indexOf(entry);
   const [prev, next] = [siblings[at - 1], siblings[at + 1]];
   const hanViet = kind === 'kanji' ? hanVietOf(entry.name) : '';
   const meaning = kind === 'kanji' ? kanjiMeaning(entry.meaning) : vietnamese(entry.meaning);
+  // Kanji read with the same Hán Việt sound: a help to Vietnamese learners, and the same list the
+  // server page has.
+  const sameSound = hanViet ? items.filter(i => i !== entry && hanVietOf(i.name) === hanViet).slice(0, 12) : [];
 
   useEffect(() => {
     let active = true;
@@ -476,23 +453,41 @@ function ItemView({ kind, entry, items }: { kind: ReferenceKind; entry: Item; it
         </section>
       )}
 
-      {ready && !!sameLesson.length && (
-        <section className="flex flex-col gap-2">
-          <h2 className="text-sm font-semibold text-muted-foreground">Mẫu khác trong bài</h2>
-          <ul className="flex flex-col gap-2">
-            {sameLesson.map(i => (
-              <li key={i.id}>
-                <Link href={referencePath(kind, i)} className="flex flex-wrap items-baseline gap-x-3 hover:text-accent">
-                  <span lang="ja" className="font-medium">
-                    {i.name}
-                  </span>
-                  <span className="text-sm text-muted-foreground">{vietnamese(i.meaning)}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      {ready &&
+        (
+          [
+            [kind === 'grammar' ? 'Mẫu khác trong bài' : 'Kanji khác trong bài', sameLesson],
+            [`Kanji cùng âm Hán Việt ${hanViet}`, sameSound],
+          ] as const
+        ).map(
+          ([heading, list]) =>
+            !!list.length && (
+              <section key={heading} className="flex flex-col gap-2">
+                <h2 className="text-sm font-semibold text-muted-foreground">{heading}</h2>
+                <ul className="flex flex-col gap-2">
+                  {list.map(i => (
+                    <li key={i.id}>
+                      <Link
+                        href={referencePath(kind, i)}
+                        className="flex flex-wrap items-baseline gap-x-3 hover:text-accent"
+                      >
+                        <span lang="ja" className="font-medium">
+                          {i.name}
+                        </span>
+                        {kind === 'kanji' && <span className="text-xs text-muted-foreground">{hanVietOf(i.name)}</span>}
+                        <span className="text-sm text-muted-foreground">
+                          {kind === 'kanji' ? kanjiMeaning(i.meaning) : vietnamese(i.meaning)}
+                        </span>
+                        {kind === 'kanji' && i.level !== entry.level && (
+                          <span className="text-xs text-muted-foreground">{i.level}</span>
+                        )}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ),
+        )}
 
       {/* Shown once everything above has loaded: appearing at the end moves nothing, while showing it
           first would push it down as the details, strokes and word list arrive. */}
