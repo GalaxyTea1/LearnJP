@@ -593,6 +593,46 @@ export const pushApi = {
   },
 };
 
+export type GameType = 'FUJI' | 'KANJI_DAILY' | 'DUEL';
+export type WeeklyEntry = { rank: number; name: string | null; points: number; days: number; me: boolean };
+export type WeeklyBoard = {
+  weekStart: string;
+  group: { code: string; name: string; members: number } | null;
+  entries: WeeklyEntry[];
+  me: { rank: number; points: number } | null;
+};
+export type StudyGroup = { code: string; name: string; owner: boolean; members: number };
+export const gamesApi = {
+  /** Saves a finished round for the weekly board. `saved` is false when it no longer counts (a second kanji of the day). */
+  score(gameType: GameType, score: number, details?: Record<string, unknown>) {
+    return apiFetch<{ saved: boolean }>('/games/score', {
+      method: 'POST',
+      body: JSON.stringify({ gameType, score, ...(details ? { details } : {}) }),
+    });
+  },
+  weekly(group?: string) {
+    return apiFetch<WeeklyBoard>(`/games/weekly${group ? `?group=${encodeURIComponent(group)}` : ''}`);
+  },
+  name() {
+    return apiFetch<{ name: string | null }>('/games/name');
+  },
+  setName(name: string) {
+    return apiFetch<{ name: string }>('/games/name', { method: 'PUT', body: JSON.stringify({ name }) });
+  },
+  groups() {
+    return apiFetch<StudyGroup[]>('/groups');
+  },
+  createGroup(name: string) {
+    return apiFetch<StudyGroup>('/groups', { method: 'POST', body: JSON.stringify({ name }) });
+  },
+  join(code: string) {
+    return apiFetch<{ code: string; name: string }>('/groups/join', { method: 'POST', body: JSON.stringify({ code }) });
+  },
+  leave(code: string) {
+    return apiFetch<{ left: boolean }>('/groups/leave', { method: 'POST', body: JSON.stringify({ code }) });
+  },
+};
+
 export const testsApi = {
   list(level?: string) {
     return timedApiFetch<MockTestTemplate[]>(`/tests/templates${level ? `?level=${encodeURIComponent(level)}` : ''}`);

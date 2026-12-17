@@ -96,6 +96,17 @@ function page(ok: boolean) {
     },
   );
 }
+/** What GET /auth/google/config answers, also written into every page (seo.ts). */
+export function googleSignInEnabled(env: GoogleEnv) {
+  try {
+    validateAuthSettings(env);
+    config(env);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function handleGoogleAuth(request: Request, env: GoogleEnv): Promise<Response | null> {
   const url = new URL(request.url),
     path = url.pathname;

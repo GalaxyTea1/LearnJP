@@ -4,6 +4,8 @@
 // URL and a plain-HTML copy of its content inside #root; React replaces it on start.
 import { Content, type ReferenceItem, type VocabItem } from './content';
 import { edgeCache } from './content-cache';
+import { googleSignInEnabled } from './google-auth';
+import { emailSignInEnabled } from './email-auth';
 import type { Row } from './learning-db';
 import hanVietTable from '../../frontend/src/app/data/hanViet.json';
 import { loadMinnaLesson, minnaBookOf, minnaBooks, minnaLessons } from '../../frontend/src/app/data/minna';
@@ -77,7 +79,35 @@ function kanaBody() {
   ].join('');
 }
 
+// The games page as readable text.
+function gamesBody() {
+  return [
+    '<h1>Trò chơi tiếng Nhật</h1>',
+    '<p>Ôn Kanji, từ vựng và ngữ pháp JLPT N5–N1 bằng trò chơi, miễn phí và không cần tài khoản.</p>',
+    '<h2>Chinh phục Phú Sĩ</h2><p>15 câu hỏi khó dần từ N5 đến N1, có trạm nghỉ ở bậc 5 và bậc 10 và ba quyền trợ giúp. Số bậc leo được cho biết trình độ hiện tại của bạn.</p>',
+    '<h2>Thách đấu bạn bè</h2><p>Trả lời 10 câu có tính giờ rồi gửi link qua Zalo hoặc Messenger. Bạn bè trả lời đúng 10 câu đó và thấy ngay ai thắng.</p>',
+    '<h2>Kanji mỗi ngày</h2><p>Mỗi ngày một chữ Hán cho mọi người. Đoán âm Hán Việt qua sáu gợi ý: số nét, bộ thủ, nghĩa, âm On và Kun, từ ví dụ.</p>',
+    '<h2>Bảng xếp hạng tuần và nhóm học</h2><p>Điểm cộng dồn từ thứ Hai đến Chủ nhật. Tạo nhóm cho lớp học hoặc nhóm bạn để thi đua riêng.</p>',
+  ].join('');
+}
+/** A shared challenge link (/tro-choi?thach=1.N5.8.74.…​.Name) previews as the challenge itself. */
+function challengePage(raw: string | null): Omit<Page, 'path'> | null {
+  const [version, level, score, , questions, ...rest] = (raw ?? '').split('.');
+  const name = rest.join('.').trim().slice(0, 24) || 'Một người bạn';
+  if (version !== '1' || !/^N[1-5]$/.test(level) || !/^(10|\d)$/.test(score) || !questions) return null;
+  return {
+    title: `${name} thách bạn đấu tiếng Nhật ${level}: ${score}/10 câu — ${SITE}`,
+    description: `${name} trả lời đúng ${score}/10 câu tiếng Nhật ${level}. Nhận lời thách đấu: trả lời đúng 10 câu đó, có tính giờ, xem ai thắng.`,
+    noindex: true,
+  };
+}
+
 const STATIC: Record<string, Omit<Page, 'path'>> = {
+  '/tro-choi': {
+    title: 'Trò chơi học tiếng Nhật: Kanji mỗi ngày, thách đấu bạn bè — LearnJP',
+    description:
+      'Ôn Kanji, từ vựng và ngữ pháp N5–N1 bằng trò chơi miễn phí: leo núi Phú Sĩ để biết trình độ, thách đấu bạn bè qua link, đoán chữ Hán mỗi ngày và bảng xếp hạng tuần.',
+  },
   '/minna': {
     title: 'Minna no Nihongo sơ cấp 1 và 2: 50 bài từ vựng, ngữ pháp, hội thoại — LearnJP',
     description:
@@ -260,6 +290,7 @@ const STATIC_CRUMBS: Record<string, string> = {
   '/tests': 'Đề thi thử',
   '/dictionary': 'Từ điển',
   '/writing': 'Bảng chữ cái',
+  '/tro-choi': 'Trò chơi',
   '/about': 'Giới thiệu',
   '/privacy': 'Quyền riêng tư',
 };
@@ -769,11 +800,12 @@ export async function describePage(url: URL, content: Content): Promise<Page> {
       path,
       ...(STATIC_CRUMBS[path] ? { jsonLd: [breadcrumbs(['Trang chủ', '/'], [STATIC_CRUMBS[path], path])] } : {}),
       ...(path === '/writing' ? { body: kanaBody() } : {}),
+      ...(path === '/tro-choi' ? { body: gamesBody(), ...challengePage(url.searchParams.get('thach')) } : {}),
     };
   return { title: `Không tìm thấy trang — ${SITE}`, description: '', path, noindex: true, status: 404 };
 }
 
-export function renderShell(shell: string, page: Page, origin: string) {
+export function renderShell(shell: string, page: Page, origin: string, signIn?: { google: boolean; email: boolean }) {
   const canonical = origin + page.path;
   const description = escape(page.description);
   const title = escape(page.title);
@@ -794,7 +826,12 @@ export function renderShell(shell: string, page: Page, origin: string) {
   const head =
     (page.noindex
       ? '<meta name="robots" content="noindex" />'
-      : `<link rel="canonical" href="${escape(canonical)}" />`) + '\n  </head>';
+      : `<link rel="canonical" href="${escape(canonical)}" />`) +
+    // The sign-in methods this site offers, so the app does not ask the API on every page load.
+    (signIn
+      ? `\n    <meta name="learnjp-sign-in" content="${[signIn.google && 'google', signIn.email && 'email'].filter(Boolean).join(' ')}" />`
+      : '') +
+    '\n  </head>';
   html = html.replace(/<\/head>/, head);
   if (page.jsonLd) {
     // A data block, not a script, so the CSP does not apply. "<" is escaped so text cannot close it.
@@ -815,7 +852,17 @@ export function renderShell(shell: string, page: Page, origin: string) {
   return html;
 }
 
-const STATIC_SITEMAP = ['/', '/learning', '/minna', '/tests', '/dictionary', '/writing', '/about', '/privacy'];
+const STATIC_SITEMAP = [
+  '/',
+  '/learning',
+  '/minna',
+  '/tests',
+  '/tro-choi',
+  '/dictionary',
+  '/writing',
+  '/about',
+  '/privacy',
+];
 
 export async function serveSitemap(request: Request, env: Env, waitUntil: (p: Promise<unknown>) => void) {
   const url = new URL(request.url);
@@ -893,7 +940,7 @@ function sitemapXml(
 }
 
 const PAGE_PATHS =
-  /^\/(learning|minna|tests|ngu-phap|kanji|tu-vung|dictionary|writing|review|translate|admin|about|privacy)?\/?$/;
+  /^\/(learning|minna|tests|tro-choi|ngu-phap|kanji|tu-vung|dictionary|writing|review|translate|admin|about|privacy)?\/?$/;
 
 // Returns null for anything that is not a page load (assets, API, unknown files).
 export async function servePage(request: Request, env: Env, waitUntil: (p: Promise<unknown>) => void) {
@@ -925,6 +972,9 @@ export async function servePage(request: Request, env: Env, waitUntil: (p: Promi
   headers.delete('content-length');
   headers.delete('etag');
   headers.set('Cache-Control', 'no-cache');
-  const body = renderShell(shell, page, new URL(env.FRONTEND_URL).origin);
+  const body = renderShell(shell, page, new URL(env.FRONTEND_URL).origin, {
+    google: googleSignInEnabled(env),
+    email: emailSignInEnabled(env),
+  });
   return new Response(request.method === 'HEAD' ? null : body, { status: page.status ?? 200, headers });
 }

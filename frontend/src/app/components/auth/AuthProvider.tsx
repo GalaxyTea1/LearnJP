@@ -75,18 +75,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let active = true;
-    authApi
-      .googleConfig()
-      .then(res => {
-        if (active) setGoogleEnabled(res.data.enabled);
-      })
-      .catch(() => {});
-    authApi
-      .emailConfig()
-      .then(res => {
-        if (active) setEmailEnabled(res.data.enabled);
-      })
-      .catch(() => {});
+    // The Worker writes the sign-in methods into every page. Ask the API only when the page has no
+    // such tag (a page saved before it existed).
+    const offered = document.querySelector<HTMLMetaElement>('meta[name="learnjp-sign-in"]')?.content;
+    if (offered !== undefined) {
+      const methods = offered.split(' ');
+      setGoogleEnabled(methods.includes('google'));
+      setEmailEnabled(methods.includes('email'));
+    } else {
+      authApi
+        .googleConfig()
+        .then(res => {
+          if (active) setGoogleEnabled(res.data.enabled);
+        })
+        .catch(() => {});
+      authApi
+        .emailConfig()
+        .then(res => {
+          if (active) setEmailEnabled(res.data.enabled);
+        })
+        .catch(() => {});
+    }
     return () => {
       active = false;
       googleAbort.current?.abort();
@@ -342,7 +351,7 @@ export function AccountButton() {
       <button
         disabled={checking}
         onClick={() => (user ? setOpen(true) : openLogin())}
-        className="btn-outline min-h-11 gap-1.5 px-3 text-sm font-medium disabled:opacity-50"
+        className="btn-outline min-h-11 gap-1.5 px-3 text-sm font-medium whitespace-nowrap disabled:opacity-50"
       >
         {checking ? (
           <Loader2 size={16} className="animate-spin" />
