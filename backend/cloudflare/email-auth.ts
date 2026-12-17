@@ -68,6 +68,17 @@ function parse<T>(schema: Schema<T>, input: unknown): T {
   if (!result.success) throw new HttpError(400, 'Invalid email authentication data');
   return result.data;
 }
+/** What GET /auth/email/config answers, also written into every page (seo.ts). */
+export function emailSignInEnabled(env: EmailEnv) {
+  try {
+    validateAuthSettings(env);
+    settings(env);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function handleEmailAuth(request: Request, env: EmailEnv): Promise<Response | null> {
   const path = new URL(request.url).pathname;
   if (!path.startsWith(prefix)) return null;

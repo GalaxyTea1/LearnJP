@@ -42,6 +42,16 @@ test('a lesson page carries its own title, description, canonical URL and readab
   assert.equal(html.match(/<title>/g).length, 1);
   assert.ok(html.includes(`<title>${p.title.replace(/&/g, '&amp;')}</title>`));
   assert.doesNotMatch(html, /noindex/);
+  assert.doesNotMatch(html, /learnjp-sign-in/, 'no tag unless the Worker says which sign-in methods exist');
+  // The app reads the sign-in methods from the page instead of asking the API on every load.
+  assert.match(
+    renderShell(shell, p, origin, { google: true, email: false }),
+    /<meta name="learnjp-sign-in" content="google" \/>/,
+  );
+  assert.match(
+    renderShell(shell, p, origin, { google: false, email: false }),
+    /<meta name="learnjp-sign-in" content="" \/>/,
+  );
 });
 
 test('drafts, missing and malformed lessons are not indexed', async () => {

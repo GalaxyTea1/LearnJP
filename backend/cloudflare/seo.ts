@@ -4,6 +4,8 @@
 // URL and a plain-HTML copy of its content inside #root; React replaces it on start.
 import { Content, type ReferenceItem, type VocabItem } from './content';
 import { edgeCache } from './content-cache';
+import { googleSignInEnabled } from './google-auth';
+import { emailSignInEnabled } from './email-auth';
 import type { Row } from './learning-db';
 import hanVietTable from '../../frontend/src/app/data/hanViet.json';
 import { loadMinnaLesson, minnaBookOf, minnaBooks, minnaLessons } from '../../frontend/src/app/data/minna';
@@ -773,7 +775,7 @@ export async function describePage(url: URL, content: Content): Promise<Page> {
   return { title: `Không tìm thấy trang — ${SITE}`, description: '', path, noindex: true, status: 404 };
 }
 
-export function renderShell(shell: string, page: Page, origin: string) {
+export function renderShell(shell: string, page: Page, origin: string, signIn?: { google: boolean; email: boolean }) {
   const canonical = origin + page.path;
   const description = escape(page.description);
   const title = escape(page.title);
@@ -794,7 +796,12 @@ export function renderShell(shell: string, page: Page, origin: string) {
   const head =
     (page.noindex
       ? '<meta name="robots" content="noindex" />'
-      : `<link rel="canonical" href="${escape(canonical)}" />`) + '\n  </head>';
+      : `<link rel="canonical" href="${escape(canonical)}" />`) +
+    // The sign-in methods this site offers, so the app does not ask the API on every page load.
+    (signIn
+      ? `\n    <meta name="learnjp-sign-in" content="${[signIn.google && 'google', signIn.email && 'email'].filter(Boolean).join(' ')}" />`
+      : '') +
+    '\n  </head>';
   html = html.replace(/<\/head>/, head);
   if (page.jsonLd) {
     // A data block, not a script, so the CSP does not apply. "<" is escaped so text cannot close it.
@@ -925,6 +932,9 @@ export async function servePage(request: Request, env: Env, waitUntil: (p: Promi
   headers.delete('content-length');
   headers.delete('etag');
   headers.set('Cache-Control', 'no-cache');
-  const body = renderShell(shell, page, new URL(env.FRONTEND_URL).origin);
+  const body = renderShell(shell, page, new URL(env.FRONTEND_URL).origin, {
+    google: googleSignInEnabled(env),
+    email: emailSignInEnabled(env),
+  });
   return new Response(request.method === 'HEAD' ? null : body, { status: page.status ?? 200, headers });
 }

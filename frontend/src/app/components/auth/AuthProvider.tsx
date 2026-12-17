@@ -75,18 +75,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let active = true;
-    authApi
-      .googleConfig()
-      .then(res => {
-        if (active) setGoogleEnabled(res.data.enabled);
-      })
-      .catch(() => {});
-    authApi
-      .emailConfig()
-      .then(res => {
-        if (active) setEmailEnabled(res.data.enabled);
-      })
-      .catch(() => {});
+    // The Worker writes the sign-in methods into every page. Ask the API only when the page has no
+    // such tag (a page saved before it existed).
+    const offered = document.querySelector<HTMLMetaElement>('meta[name="learnjp-sign-in"]')?.content;
+    if (offered !== undefined) {
+      const methods = offered.split(' ');
+      setGoogleEnabled(methods.includes('google'));
+      setEmailEnabled(methods.includes('email'));
+    } else {
+      authApi
+        .googleConfig()
+        .then(res => {
+          if (active) setGoogleEnabled(res.data.enabled);
+        })
+        .catch(() => {});
+      authApi
+        .emailConfig()
+        .then(res => {
+          if (active) setEmailEnabled(res.data.enabled);
+        })
+        .catch(() => {});
+    }
     return () => {
       active = false;
       googleAbort.current?.abort();
