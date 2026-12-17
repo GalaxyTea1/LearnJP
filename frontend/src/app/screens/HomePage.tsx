@@ -47,7 +47,7 @@ export default function HomePage({ setPage }: { setPage: (p: Page) => void }) {
   }, [ready, lessonKey]);
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 md:py-14 flex flex-col gap-12 md:gap-16">
-      <section className="fade-up flex flex-col lg:flex-row lg:items-center gap-8 lg:gap-14">
+      <section className="flex flex-col lg:flex-row lg:items-center gap-8 lg:gap-14">
         <div className="flex-1 min-w-0">
           <h1 className="text-[2rem] leading-[1.15] sm:text-5xl sm:leading-[1.1] font-bold max-w-[20ch]">
             Học tiếng Nhật từ chữ cái đầu tiên đến JLPT {levels[levels.length - 1] ?? 'N3'}

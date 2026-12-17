@@ -24,3 +24,7 @@
 # Kanji stroke order from KanjiVG; it changes only with a package update.
 /strokes/*
   Cache-Control: public, max-age=2592000
+
+# Share images: the name stays when a lesson's image is redrawn, so a week rather than a year.
+/og/*
+  Cache-Control: public, max-age=604800
