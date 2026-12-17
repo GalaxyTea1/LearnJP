@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { ReminderCard } from '../components/ReminderCard';
+import { InstallCard } from '../components/InstallCard';
 import { saveReminderState } from '../services/reminderState';
 import { navigateUrl, openStudyModule } from '../services/navigation';
 import { ArrowRight, BookMarked, ClipboardCheck, Flame, Languages, Layers, PenTool } from 'lucide-react';
@@ -280,6 +281,9 @@ export default function HomePage({ setPage }: { setPage: (p: Page) => void }) {
             ))}
         </div>
       </section>
+      {/* Last on the page: the browser's install offer arrives after load, and a card higher up
+          would push the page down when it appears. */}
+      <InstallCard />
     </div>
   );
 }
