@@ -482,6 +482,8 @@ export interface ReviewStats {
   reviewing: number;
   mastered: number;
   totalTracked: number;
+  /** Absent from a server older than this app. */
+  byType?: Record<'VOCAB' | 'KANJI', { tracked: number; mastered: number }>;
 }
 export interface LearnerStats {
   currentStreak: number;

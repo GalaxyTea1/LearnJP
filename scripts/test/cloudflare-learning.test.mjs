@@ -321,6 +321,11 @@ test('a reference page adds its item to the deck due now, once, never a draft, n
   assert.equal(await xp(), 0);
   // Reviewing it later is the usual first review.
   assert.equal((await srs.review({ itemType: 'VOCAB', itemId: 1, quality: 4 })).interval, 1);
+  // The progress panel counts words and kanji apart.
+  assert.deepEqual((await srs.stats()).byType, {
+    VOCAB: { tracked: 1, mastered: 0 },
+    KANJI: { tracked: 0, mastered: 0 },
+  });
   await assert.rejects(srs.add({ itemType: 'VOCAB', itemId: 4 }), { status: 404 });
   await assert.rejects(srs.add({ itemType: 'VOCAB', itemId: 1, quality: 5 }), { status: 400 });
   assert.equal((await new Srs(db, 2).tracked('VOCAB', 1)).tracked, false);
