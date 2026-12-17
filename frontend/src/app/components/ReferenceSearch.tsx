@@ -4,7 +4,7 @@ import { contentApi } from '../services/api';
 import { navigateUrl } from '../services/navigation';
 import { JLPT_LEVELS } from '../services/courseSummary';
 import { hanVietOf } from '../utils/hanViet';
-import { Link, kanjiMeaning, referencePath, vietnamese, wordPath } from '../screens/ReferencePage';
+import { Link, kanjiMeaning, referencePath, vietnamese, wordPath } from '../utils/referenceLinks';
 
 // One box for words, kanji and grammar. The lists are the edge-cached reference indexes, loaded on the
 // first keystroke and searched in the browser: a search costs no database read.

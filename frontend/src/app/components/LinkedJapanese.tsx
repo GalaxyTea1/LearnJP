@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { contentApi } from '../services/api';
 import { linkSegments } from '../utils/linkText';
-import { Link, referencePath, wordPath } from '../screens/ReferencePage';
+import { Link, referencePath, wordPath } from '../utils/referenceLinks';
 
 // Example sentences whose words and kanji open their own pages. The word lists are the edge-cached
 // reference indexes: the page's level plus N5 and N4, where most everyday words are.

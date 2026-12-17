@@ -11,9 +11,12 @@ import '@fontsource/be-vietnam-pro/700.css';
 import './styles/index.css';
 
 registerServiceWorker();
-// The Japanese font rules are large, so they load beside the app instead of blocking the first
-// paint. Offline or on a failed load the system's Japanese font is used.
-void import('./styles/fonts-jp').catch(() => {});
+// The Japanese display font loads after the page has: on a slow phone network its files would
+// otherwise share the bandwidth the first paint needs. Until then, and offline, the system's
+// Japanese font is used.
+const loadJapaneseFont = () => void import('./styles/fonts-jp').catch(() => {});
+if (document.readyState === 'complete') setTimeout(loadJapaneseFont, 0);
+else window.addEventListener('load', () => setTimeout(loadJapaneseFont, 0), { once: true });
 
 createRoot(document.getElementById('root')!).render(
   <ErrorBoundary>
