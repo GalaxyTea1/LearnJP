@@ -11,6 +11,7 @@ import {
   Shield,
   Loader2,
   Library,
+  Gamepad2,
 } from 'lucide-react';
 import {
   useBrowserUrl,
@@ -36,6 +37,7 @@ const pageTitles: Partial<Record<Page, string>> = {
   translate: 'Dịch văn bản tiếng Nhật — LearnJP',
   dictionary: 'Từ điển Nhật – Việt: tra nghĩa, cách đọc, ví dụ — LearnJP',
   writing: 'Bảng chữ cái tiếng Nhật Hiragana, Katakana: cách đọc, thứ tự nét, tập viết — LearnJP',
+  'tro-choi': 'Trò chơi học tiếng Nhật: Kanji mỗi ngày, thách đấu bạn bè — LearnJP',
   admin: 'Quản trị — LearnJP',
   about: 'Giới thiệu LearnJP',
   privacy: 'Quyền riêng tư — LearnJP',
@@ -58,6 +60,7 @@ const TestsPage = lazyScreen(() => import('./screens/TestsPage'));
 const TranslatePage = lazyScreen(() => import('./screens/TranslatePage'));
 const DictionaryPage = lazyScreen(() => import('./screens/DictionaryPage'));
 const WritingPage = lazyScreen(() => import('./screens/WritingPage'));
+const GamesPage = lazyScreen(() => import('./screens/GamesPage'));
 const AdminPage = lazyScreen(() => import('./screens/AdminPage'));
 const AboutPage = lazyScreen(() => import('./screens/AboutPage'));
 const PrivacyPage = lazyScreen(() => import('./screens/PrivacyPage'));
@@ -97,6 +100,7 @@ function AppContent() {
     { label: 'Ôn tập', page: 'review', icon: <Layers size={14} /> },
     { label: 'Minna', page: 'minna', icon: <BookMarked size={14} /> },
     { label: 'Thi thử', page: 'tests', icon: <ClipboardCheck size={14} /> },
+    { label: 'Trò chơi', page: 'tro-choi', icon: <Gamepad2 size={14} /> },
     ...(translationEnabled
       ? [{ label: 'Dịch văn bản', page: 'translate' as Page, icon: <ArrowLeftRight size={14} /> }]
       : []),
@@ -150,7 +154,9 @@ function AppContent() {
                 aria-current={isActive(link.page) ? 'page' : undefined}
                 className={`flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-full whitespace-nowrap ${isActive(link.page) ? 'bg-accent-soft text-accent font-semibold' : 'text-muted-foreground hover:text-foreground hover:bg-muted/70'}`}
               >
-                {link.icon} {link.label}
+                {/* Icons only where the bar has room for all the links. */}
+                <span className="hidden xl:inline-flex">{link.icon}</span>
+                {link.label}
               </button>
             ))}
           </div>
@@ -242,6 +248,7 @@ function AppContent() {
             ))}
           {page === 'dictionary' && <DictionaryPage />}
           {page === 'writing' && <WritingPage />}
+          {page === 'tro-choi' && <GamesPage />}
           {page === 'admin' && <AdminPage />}
           {page === 'about' && <AboutPage />}
           {page === 'privacy' && <PrivacyPage />}

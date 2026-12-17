@@ -3,7 +3,7 @@ import { ReminderCard } from '../components/ReminderCard';
 import { InstallCard } from '../components/InstallCard';
 import { saveReminderState } from '../services/reminderState';
 import { navigateUrl, openStudyModule } from '../services/navigation';
-import { ArrowRight, BookMarked, ClipboardCheck, Flame, Languages, Layers, PenTool } from 'lucide-react';
+import { ArrowRight, BookMarked, ClipboardCheck, Flame, Gamepad2, Languages, Layers, PenTool } from 'lucide-react';
 import { reviewApi } from '../services/api';
 import type { Page } from '../data/basicData';
 import { useAuth } from '../components/auth/AuthProvider';
@@ -259,6 +259,7 @@ export default function HomePage({ setPage }: { setPage: (p: Page) => void }) {
         <div className="flex flex-wrap gap-3 mt-5">
           {(
             [
+              ['tro-choi', Gamepad2, 'Trò chơi', 'Leo núi Phú Sĩ, thách đấu bạn bè, Kanji mỗi ngày'],
               ['tests', ClipboardCheck, 'Thi thử', 'Đề bốn phần như JLPT, bấm giờ, có giải thích'],
               ['minna', BookMarked, 'Minna no Nihongo', '25 bài sơ cấp: từ vựng, ngữ pháp, hội thoại, nghe'],
               ['writing', PenTool, 'Luyện viết', 'Hiragana, Katakana theo thứ tự nét'],

@@ -351,7 +351,7 @@ export function AccountButton() {
       <button
         disabled={checking}
         onClick={() => (user ? setOpen(true) : openLogin())}
-        className="btn-outline min-h-11 gap-1.5 px-3 text-sm font-medium disabled:opacity-50"
+        className="btn-outline min-h-11 gap-1.5 px-3 text-sm font-medium whitespace-nowrap disabled:opacity-50"
       >
         {checking ? (
           <Loader2 size={16} className="animate-spin" />

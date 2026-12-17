@@ -115,6 +115,21 @@ test('static pages, private pages and unknown paths', async () => {
   assert.equal(unknown.noindex, true);
 });
 
+test('the games page is indexable; a shared challenge previews as the challenge but is not indexed', async () => {
+  const games = await page('/tro-choi');
+  assert.match(games.title, /Trò chơi/);
+  assert.match(games.body, /<h2>Kanji mỗi ngày<\/h2>/);
+  assert.notEqual(games.noindex, true);
+  assert.equal((await page('/tro-choi?choi=kanji')).path, '/tro-choi');
+  const challenge = await page('/tro-choi?thach=' + encodeURIComponent('1.N4.7.83.h1-2-3-41.Lan <Anh>'));
+  assert.match(challenge.title, /^Lan <Anh> thách bạn đấu tiếng Nhật N4: 7\/10 câu/);
+  assert.equal(challenge.noindex, true);
+  assert.equal(challenge.path, '/tro-choi');
+  assert.ok(!renderShell(shell, challenge, origin).includes('<Anh>'), 'the name is escaped in the page');
+  for (const bad of ['2.N4.7.83.x.Lan', '1.N9.7.83.x.Lan', '1.N4.11.83.x.Lan'])
+    assert.doesNotMatch((await page('/tro-choi?thach=' + bad)).title, /thách bạn/);
+});
+
 test('each Minna lesson is its own indexable page with structured data', async () => {
   for (const n of [1, 26, 50]) {
     const p = await page(`/minna?bai=${n}`);
@@ -308,6 +323,7 @@ test('the sitemap lists fixed pages and published lessons only', async () => {
   assert.match(res.headers.get('content-type'), /application\/xml/);
   const xml = await res.text();
   assert.match(xml, /<loc>https:\/\/learnjp.dev\/tests<\/loc>/);
+  assert.match(xml, /<loc>https:\/\/learnjp.dev\/tro-choi<\/loc>/);
   assert.match(xml, /moduleId=1<\/loc>/);
   assert.doesNotMatch(xml, /moduleId=3/);
   assert.match(xml, /\/minna\?bai=50<\/loc>/);
