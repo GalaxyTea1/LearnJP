@@ -186,6 +186,9 @@ test('every grammar pattern and kanji has a page; repeats point at the lesson th
   assert.match(kanji.title, /^Kanji 考 \(KHẢO\): suy xét — /);
   assert.equal(kanji.path, '/kanji?chu=%E8%80%83');
   assert.match((await page('/kanji?chu=日')).title, /^Kanji 日 \(NHẬT\): mặt trời, ngày/);
+  // Every kanji page says in a sentence what its data says, so a page with no example words is not empty.
+  assert.match(kanji.body, /<p>Chữ <span lang="ja">考<\/span> có âm Hán Việt là KHẢO, nghĩa là suy xét\./);
+  assert.match(kanji.body, /Đây là Kanji cấp JLPT N\d, học trong N\d Bài \d+\./);
 
   const list = await page('/ngu-phap');
   assert.match(list.body, /href="\/ngu-phap\?mau=1"/);

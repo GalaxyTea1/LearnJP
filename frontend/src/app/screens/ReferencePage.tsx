@@ -298,11 +298,14 @@ function ItemView({ kind, entry, items }: { kind: ReferenceKind; entry: Item; it
   const strokes = useKanjiStrokes(kind === 'kanji' ? entry.name : '');
   const ready = (!!detail || failed) && wordsDone && (kind !== 'kanji' || strokes !== null);
   const links = useLinkIndex(kind === 'grammar' && detail?.examples?.length ? entry.level : undefined);
-  const sameLesson = kind === 'grammar' ? items.filter(i => i.moduleId === entry.moduleId && i !== entry) : [];
+  const sameLesson = items.filter(i => i.moduleId === entry.moduleId && i !== entry).slice(0, 20);
   const at = siblings.indexOf(entry);
   const [prev, next] = [siblings[at - 1], siblings[at + 1]];
   const hanViet = kind === 'kanji' ? hanVietOf(entry.name) : '';
   const meaning = kind === 'kanji' ? kanjiMeaning(entry.meaning) : vietnamese(entry.meaning);
+  // Kanji read with the same Hán Việt sound: a help to Vietnamese learners, and the same list the
+  // server page has.
+  const sameSound = hanViet ? items.filter(i => i !== entry && hanVietOf(i.name) === hanViet).slice(0, 12) : [];
 
   useEffect(() => {
     let active = true;
@@ -476,23 +479,41 @@ function ItemView({ kind, entry, items }: { kind: ReferenceKind; entry: Item; it
         </section>
       )}
 
-      {ready && !!sameLesson.length && (
-        <section className="flex flex-col gap-2">
-          <h2 className="text-sm font-semibold text-muted-foreground">Mẫu khác trong bài</h2>
-          <ul className="flex flex-col gap-2">
-            {sameLesson.map(i => (
-              <li key={i.id}>
-                <Link href={referencePath(kind, i)} className="flex flex-wrap items-baseline gap-x-3 hover:text-accent">
-                  <span lang="ja" className="font-medium">
-                    {i.name}
-                  </span>
-                  <span className="text-sm text-muted-foreground">{vietnamese(i.meaning)}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      {ready &&
+        (
+          [
+            [kind === 'grammar' ? 'Mẫu khác trong bài' : 'Kanji khác trong bài', sameLesson],
+            [`Kanji cùng âm Hán Việt ${hanViet}`, sameSound],
+          ] as const
+        ).map(
+          ([heading, list]) =>
+            !!list.length && (
+              <section key={heading} className="flex flex-col gap-2">
+                <h2 className="text-sm font-semibold text-muted-foreground">{heading}</h2>
+                <ul className="flex flex-col gap-2">
+                  {list.map(i => (
+                    <li key={i.id}>
+                      <Link
+                        href={referencePath(kind, i)}
+                        className="flex flex-wrap items-baseline gap-x-3 hover:text-accent"
+                      >
+                        <span lang="ja" className="font-medium">
+                          {i.name}
+                        </span>
+                        {kind === 'kanji' && <span className="text-xs text-muted-foreground">{hanVietOf(i.name)}</span>}
+                        <span className="text-sm text-muted-foreground">
+                          {kind === 'kanji' ? kanjiMeaning(i.meaning) : vietnamese(i.meaning)}
+                        </span>
+                        {kind === 'kanji' && i.level !== entry.level && (
+                          <span className="text-xs text-muted-foreground">{i.level}</span>
+                        )}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ),
+        )}
 
       {/* Shown once everything above has loaded: appearing at the end moves nothing, while showing it
           first would push it down as the details, strokes and word list arrive. */}
