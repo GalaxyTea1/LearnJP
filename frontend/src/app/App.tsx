@@ -137,7 +137,7 @@ function AppContent() {
           <button
             onClick={() => navigate('home')}
             className="group flex items-center gap-2.5"
-            aria-label="Về trang chủ"
+            aria-label="LearnJP, về trang chủ"
           >
             <LogoMark />
             <span className="text-[15px] font-bold tracking-tight text-foreground">LearnJP</span>
@@ -257,7 +257,7 @@ function AppContent() {
             <LogoMark small />
             <span className="text-sm text-muted-foreground">LearnJP, học tiếng Nhật theo lộ trình JLPT</span>
           </div>
-          <p className="text-xs text-muted-foreground/50">頑張ってください — Hãy tiếp tục cố gắng nhé.</p>
+          <p className="text-xs text-muted-foreground">頑張ってください — Hãy tiếp tục cố gắng nhé.</p>
           <nav className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm" aria-label="Thông tin">
             {(['tu-vung', 'ngu-phap', 'kanji', 'dictionary', 'about', 'privacy'] as const).map(target => (
               <a
