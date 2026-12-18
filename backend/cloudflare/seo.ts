@@ -84,17 +84,18 @@ function gamesBody() {
   return [
     '<h1>Trò chơi tiếng Nhật</h1>',
     '<p>Ôn Kanji, từ vựng và ngữ pháp JLPT N5–N1 bằng trò chơi, miễn phí và không cần tài khoản.</p>',
-    '<h2>Chinh phục Phú Sĩ</h2><p>15 câu hỏi khó dần từ N5 đến N1, có trạm nghỉ ở bậc 5 và bậc 10 và ba quyền trợ giúp. Số bậc leo được cho biết trình độ hiện tại của bạn.</p>',
+    '<h2>Chinh phục Phú Sĩ</h2><p>Chọn cấp N5–N1 rồi leo 15 bậc qua ba chặng khó dần: nghĩa của từ và mẫu ngữ pháp, cách đọc từ và âm On, rồi âm Kun và các bài cuối cấp. Có trạm nghỉ ở bậc 5 và bậc 10 và ba quyền trợ giúp. Leo tới đỉnh thì thử cấp cao hơn.</p>',
     '<h2>Thách đấu bạn bè</h2><p>Trả lời 10 câu có tính giờ rồi gửi link qua Zalo hoặc Messenger. Bạn bè trả lời đúng 10 câu đó và thấy ngay ai thắng.</p>',
     '<h2>Kanji mỗi ngày</h2><p>Mỗi ngày một chữ Hán cho mọi người. Đoán âm Hán Việt qua sáu gợi ý: số nét, bộ thủ, nghĩa, âm On và Kun, từ ví dụ.</p>',
     '<h2>Bảng xếp hạng tuần và nhóm học</h2><p>Điểm cộng dồn từ thứ Hai đến Chủ nhật. Tạo nhóm cho lớp học hoặc nhóm bạn để thi đua riêng.</p>',
   ].join('');
 }
-/** A shared challenge link (/tro-choi?thach=1.N5.8.74.…​.Name) previews as the challenge itself. */
+/** A shared challenge link (/tro-choi?thach=2.N5.8.74.…​.Name) previews as the challenge itself. */
 function challengePage(raw: string | null): Omit<Page, 'path'> | null {
   const [version, level, score, , questions, ...rest] = (raw ?? '').split('.');
   const name = rest.join('.').trim().slice(0, 24) || 'Một người bạn';
-  if (version !== '1' || !/^N[1-5]$/.test(level) || !/^(10|\d)$/.test(score) || !questions) return null;
+  // Version 2 is the link the games write now (games/questions.ts VERSION).
+  if (version !== '2' || !/^N[1-5]$/.test(level) || !/^(10|\d)$/.test(score) || !questions) return null;
   return {
     title: `${name} thách bạn đấu tiếng Nhật ${level}: ${score}/10 câu — ${SITE}`,
     description: `${name} trả lời đúng ${score}/10 câu tiếng Nhật ${level}. Nhận lời thách đấu: trả lời đúng 10 câu đó, có tính giờ, xem ai thắng.`,

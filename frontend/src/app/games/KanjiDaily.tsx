@@ -4,17 +4,8 @@ import { useAuth } from '../components/auth/AuthProvider';
 import { contentApi } from '../services/api';
 import { hanVietOf } from '../utils/hanViet';
 import { Link, kanjiMeaning } from '../utils/referenceLinks';
-import {
-  DAILY_TRIES,
-  dailyShare,
-  dayNumber,
-  guessMatches,
-  kanjiOfDay,
-  maskReading,
-  meaningClue,
-  plain,
-} from './questions';
-import { PoolState, saveScore, shareText, usePool } from './shared';
+import { DAILY_TRIES, dailyShare, dayNumber, guessMatches, kanjiOfDay, maskReading, meaningClue, plain } from './daily';
+import { PoolState, saveScore, shareText, useKanjiList } from './shared';
 
 // Kanji of the day: the same kanji for everyone in Vietnam each day. A clue is shown, the learner types
 // the Han-Viet reading (marks optional), and every wrong guess opens the next clue. The last clue is the
@@ -74,10 +65,10 @@ function untilMidnight(now: number) {
 }
 
 export function KanjiDaily() {
-  const { pool, failed, retry } = usePool();
+  const { list: kanjiList, failed, retry } = useKanjiList();
   const { user } = useAuth();
   const day = useMemo(() => dayNumber(), []);
-  const target = pool ? kanjiOfDay(pool.kanji, day) : null;
+  const target = kanjiList ? kanjiOfDay(kanjiList, day) : null;
   const [detail, setDetail] = useState<Detail | null>(null);
   const [detailFailed, setDetailFailed] = useState(false);
   const [saved, setSaved] = useState<Saved>(() => {
@@ -101,7 +92,7 @@ export function KanjiDaily() {
     };
   }, [target?.id]);
 
-  if (!pool) return <PoolState failed={failed} retry={retry} />;
+  if (!kanjiList) return <PoolState failed={failed} retry={retry} />;
   if (!target) return <p className="text-muted-foreground py-8">Chưa có chữ cho hôm nay.</p>;
   if (!detail)
     return detailFailed ? (

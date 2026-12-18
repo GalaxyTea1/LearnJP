@@ -121,12 +121,12 @@ test('the games page is indexable; a shared challenge previews as the challenge 
   assert.match(games.body, /<h2>Kanji mỗi ngày<\/h2>/);
   assert.notEqual(games.noindex, true);
   assert.equal((await page('/tro-choi?choi=kanji')).path, '/tro-choi');
-  const challenge = await page('/tro-choi?thach=' + encodeURIComponent('1.N4.7.83.h1-2-3-41.Lan <Anh>'));
+  const challenge = await page('/tro-choi?thach=' + encodeURIComponent('2.N4.7.83.m1-2-3-41.Lan <Anh>'));
   assert.match(challenge.title, /^Lan <Anh> thách bạn đấu tiếng Nhật N4: 7\/10 câu/);
   assert.equal(challenge.noindex, true);
   assert.equal(challenge.path, '/tro-choi');
   assert.ok(!renderShell(shell, challenge, origin).includes('<Anh>'), 'the name is escaped in the page');
-  for (const bad of ['2.N4.7.83.x.Lan', '1.N9.7.83.x.Lan', '1.N4.11.83.x.Lan'])
+  for (const bad of ['1.N4.7.83.x.Lan', '2.N9.7.83.x.Lan', '2.N4.11.83.x.Lan'])
     assert.doesNotMatch((await page('/tro-choi?thach=' + bad)).title, /thách bạn/);
 });
 
@@ -231,6 +231,23 @@ test('every grammar pattern and kanji has a page; repeats point at the lesson th
   assert.doesNotMatch(xml, /chu=%E8%8D%89/, 'draft kanji are left out');
   assert.equal((await page('/kanji?chu=%E6%97%A5')).image, '/og/kanji-065e5.png');
   assert.equal((await page('/kanji')).image, '/og/kanji-level-N5.png');
+  // The games read On and Kun for the same published kanji, in lesson order.
+  assert.deepEqual(
+    (await content().kanjiReadings('N5')).map(k => [k.name, k.onyomi, k.kunyomi]),
+    [
+      ['日', 'ニチ', 'ひ'],
+      ['考', 'コウ', 'かんがえる'],
+    ],
+  );
+  assert.deepEqual(await content().kanjiReadings('N1'), []);
+  const { readContent } = await load('content');
+  const route = level =>
+    readContent(new Request(origin + '/api/v1/reference/kanji-readings?level=' + level), {
+      DB: db,
+      QUIZ_REVISION_SECRET: 'x',
+    });
+  assert.equal((await route('N5')).data.length, 2, 'the route is served');
+  await assert.rejects(route('N9'), { status: 400 });
 });
 
 test('every word has a page linked to its kanji and lesson; kanji pages list their words', async () => {

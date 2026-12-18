@@ -63,6 +63,13 @@ export interface ReferenceItem {
   unitNumber: number;
 }
 
+/** A kanji's On and Kun readings as stored ("ニチ, ジツ", "ひ, -び, -か"). */
+export interface KanjiReadings {
+  id: number;
+  name: string;
+  onyomi: string | null;
+  kunyomi: string | null;
+}
 /** One word of a level's vocabulary list. */
 export interface VocabItem {
   id: number;
@@ -404,6 +411,23 @@ export class Content {
     });
   }
 
+  /** On and Kun readings of a level's kanji, for the games: the same kanji, in the same order, as reference('kanji'). */
+  async kanjiReadings(level: string): Promise<KanjiReadings[]> {
+    return this.cached(`reference:kanji-readings:${level}`, async () => {
+      const own = new Set((await this.reference('kanji')).filter(k => k.level === level).map(k => Number(k.id)));
+      const { results } = await this.db
+        .prepare(
+          `SELECT t.id, t.character AS name, t.onyomi, t.kunyomi
+           FROM kanji t JOIN learning_modules m ON m.id=t.module_id JOIN jlpt_levels l ON l.id=m.level_id
+           WHERE l.level=? AND m.id IN (SELECT id FROM learning_modules WHERE ${this.modulesWhere})
+           ORDER BY m.unit_number, t.id`,
+        )
+        .bind(level)
+        .all<KanjiReadings>();
+      return results.filter(r => own.has(Number(r.id)));
+    });
+  }
+
   /** Keeps a value built from public content (a rendered page, the sitemap) under the same cache rules. */
   remember<T>(key: string, compute: () => Promise<T>): Promise<T> {
     return this.cached(key, compute);
@@ -577,7 +601,7 @@ export async function readContent(
     path = url.pathname.replace(/\/$/, ''),
     p = url.searchParams;
   const isContent =
-    /^\/api\/v1\/(levels|modules|vocabulary|kanji|grammar|reference\/(grammar|kanji-words|kanji|vocab|word)|quizzes\/module|tests\/templates|dictionary\/(search|jisho)|announcements\/(active|all))(\/|$)/.test(
+    /^\/api\/v1\/(levels|modules|vocabulary|kanji|grammar|reference\/(grammar|kanji-words|kanji-readings|kanji|vocab|word)|quizzes\/module|tests\/templates|dictionary\/(search|jisho)|announcements\/(active|all))(\/|$)/.test(
       path,
     );
   if (!isContent) return null;
@@ -636,6 +660,11 @@ export async function readContent(
     const level = p.get('level') ?? '';
     if (!REFERENCE_LEVELS.includes(level)) throw new HttpError(400, 'Unknown level');
     return { data: await content.vocabulary(level) };
+  }
+  if (path === '/api/v1/reference/kanji-readings') {
+    const level = p.get('level') ?? '';
+    if (!REFERENCE_LEVELS.includes(level)) throw new HttpError(400, 'Unknown level');
+    return { data: await content.kanjiReadings(level) };
   }
   if (path === '/api/v1/reference/word') {
     const word = p.get('w')?.trim() ?? '';

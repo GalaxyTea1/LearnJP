@@ -336,6 +336,10 @@ export const contentApi = {
   async getReference(kind: 'grammar' | 'kanji') {
     return apiFetch(`/reference/${kind}`);
   },
+  /** On and Kun readings of a level's kanji (the games). */
+  async getKanjiReadings(level: string) {
+    return apiFetch(`/reference/kanji-readings?level=${encodeURIComponent(level)}`);
+  },
   async getVocabList(level: string) {
     return apiFetch(`/reference/vocab?level=${encodeURIComponent(level)}`);
   },

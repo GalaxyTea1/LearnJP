@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Check, X } from 'lucide-react';
 import { contentApi, gamesApi, type GameType } from '../services/api';
-import type { Pool, Question } from './questions';
-import { VOCAB_LEVELS } from './questions';
+import type { KanjiRef } from './daily';
+import type { Level, Pool, Question } from './questions';
 
 // What the games share: the question pool, one question on screen, saving a round, and sharing.
 
@@ -15,42 +15,75 @@ export function showGame() {
   );
 }
 
-let poolPromise: Promise<Pool> | null = null;
-/** Kanji, grammar and the N5/N4 word lists: the edge-cached reference indexes the app already uses. */
-export function loadPool() {
-  poolPromise ??= Promise.all([
-    contentApi.getReference('kanji'),
-    contentApi.getReference('grammar'),
-    ...VOCAB_LEVELS.map(level => contentApi.getVocabList(level)),
-  ]).then(
-    ([kanji, grammar, ...vocab]) => ({
-      kanji: kanji.data,
-      grammar: grammar.data,
-      vocab: Object.fromEntries(VOCAB_LEVELS.map((level, i) => [level, vocab[i].data])),
-    }),
-    error => {
-      poolPromise = null;
-      throw error;
-    },
-  );
-  return poolPromise;
+/** One promise per key, dropped on failure so a retry asks again. */
+function memo<T>(store: Map<string, Promise<T>>, key: string, load: () => Promise<T>) {
+  if (!store.has(key))
+    store.set(
+      key,
+      load().catch(error => {
+        store.delete(key);
+        throw error;
+      }),
+    );
+  return store.get(key)!;
 }
-export function usePool() {
+const pools = new Map<string, Promise<Pool>>();
+/** One level's words, kanji with On/Kun readings, and grammar: edge-cached reference indexes. */
+export function loadPool(level: Level) {
+  return memo(pools, level, async () => {
+    const [kanji, grammar, words, kanjiReadings] = await Promise.all([
+      contentApi.getReference('kanji'),
+      contentApi.getReference('grammar'),
+      contentApi.getVocabList(level),
+      contentApi.getKanjiReadings(level),
+    ]);
+    const meanings = new Map((kanji.data as KanjiRef[]).map(k => [k.id, k.meaning]));
+    return {
+      level,
+      words: words.data,
+      grammar: (grammar.data as { level: string }[]).filter(g => g.level === level),
+      kanji: (kanjiReadings.data as { id: number }[]).map(k => ({ ...k, meaning: meanings.get(k.id) })),
+    } as Pool;
+  });
+}
+/** The pool of a level, or null while it loads (and while no level is chosen). */
+export function usePool(level: Level | null) {
   const [pool, setPool] = useState<Pool | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
+    setPool(null);
+    if (!level) return;
     let active = true;
     setFailed(false);
-    loadPool().then(
+    loadPool(level).then(
       value => active && setPool(value),
       () => active && setFailed(true),
     );
     return () => {
       active = false;
     };
-  }, [attempt]);
+  }, [level, attempt]);
   return { pool, failed, retry: () => setAttempt(n => n + 1) };
+}
+const kanjiLists = new Map<string, Promise<KanjiRef[]>>();
+/** Every published kanji with its meaning, for the kanji of the day. */
+export function useKanjiList() {
+  const [list, setList] = useState<KanjiRef[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let active = true;
+    setFailed(false);
+    memo(kanjiLists, 'all', () => contentApi.getReference('kanji').then(r => r.data as KanjiRef[])).then(
+      value => active && setList(value),
+      () => active && setFailed(true),
+    );
+    return () => {
+      active = false;
+    };
+  }, [attempt]);
+  return { list, failed, retry: () => setAttempt(n => n + 1) };
 }
 
 export function PoolState({ failed, retry }: { failed: boolean; retry: () => void }) {
@@ -87,15 +120,17 @@ export function QuestionCard({
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-col items-center gap-2 text-center py-4">
-        <span className="text-xs font-semibold text-muted-foreground">
-          {question.level} · {question.ask}
-        </span>
-        <span
-          lang="ja"
-          className={`font-jp font-semibold break-words max-w-full ${question.prompt.length > 8 ? 'text-2xl md:text-3xl' : 'text-5xl md:text-6xl'}`}
-        >
-          {question.prompt}
-        </span>
+        <span className="text-sm font-semibold text-muted-foreground">{question.ask}</span>
+        {question.japanesePrompt ? (
+          <span
+            lang="ja"
+            className={`font-jp font-semibold break-words max-w-full ${question.prompt.length > 8 ? 'text-2xl md:text-3xl' : 'text-5xl md:text-6xl'}`}
+          >
+            {question.prompt}
+          </span>
+        ) : (
+          <span className="text-xl md:text-2xl font-semibold max-w-xl">{question.prompt}</span>
+        )}
         {hint && <span className="text-sm text-accent">{hint}</span>}
       </div>
       <div className="flex flex-col md:flex-row md:flex-wrap gap-3">
@@ -120,7 +155,10 @@ export function QuestionCard({
               }`}
             >
               <span className="text-xs font-semibold text-muted-foreground w-4 shrink-0">{LETTERS[i]}</span>
-              <span lang={question.kind === 'vr' ? 'ja' : undefined} className={`flex-1 ${gone ? 'invisible' : ''}`}>
+              <span
+                lang={question.japaneseOptions ? 'ja' : undefined}
+                className={`flex-1 ${question.japaneseOptions ? 'font-jp text-lg' : ''} ${gone ? 'invisible' : ''}`}
+              >
                 {option}
               </span>
               {right && <Check size={18} className="text-success shrink-0" aria-label="Đúng" />}

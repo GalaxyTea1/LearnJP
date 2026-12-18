@@ -3,6 +3,9 @@ import { ArrowRight, RefreshCw, Swords, Timer } from 'lucide-react';
 import { useAuth } from '../components/auth/AuthProvider';
 import {
   DUEL_QUESTIONS,
+  DUEL_TIERS,
+  LEVELS,
+  newSeed,
   decodeChallenge,
   encodeChallenge,
   makeQuestion,
@@ -18,7 +21,7 @@ import { navigateUrl } from '../services/navigation';
 // A challenge between friends without playing at the same time: the ten questions and the
 // challenger's score travel in the link, so the friend answers exactly the same questions.
 const NAME_KEY = 'learnjp_duel_name';
-const DUEL_LEVELS: Level[] = ['N5', 'N4', 'N3'];
+const DUEL_LEVELS = LEVELS;
 const readName = () => {
   try {
     return localStorage.getItem(NAME_KEY) ?? '';
@@ -32,12 +35,13 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2,
 type Result = { score: number; seconds: number; specs: Spec[]; level: Level };
 
 export function Duel({ link }: { link: string | null }) {
-  const { pool, failed, retry } = usePool();
   const { user } = useAuth();
   const challenge = decodeChallenge(link);
   const own = user?.displayName && user.displayName !== user.username ? user.displayName : '';
   const [name, setName] = useState(() => readName() || own);
   const [level, setLevel] = useState<Level>(challenge?.level ?? 'N5');
+  // A challenge's questions come from its own level.
+  const { pool, failed, retry } = usePool(challenge?.level ?? level);
   const [questions, setQuestions] = useState<Question[] | null>(null);
   const [index, setIndex] = useState(0);
   const [chosen, setChosen] = useState<number | null>(null);
@@ -76,9 +80,9 @@ export function Duel({ link }: { link: string | null }) {
     showGame();
   };
   const fresh = () => {
-    const rng = random((Date.now() ^ (Math.random() * 2 ** 32)) >>> 0),
+    const rng = random(newSeed()),
       used = new Set<string>();
-    const specs = Array.from({ length: DUEL_QUESTIONS }, () => makeQuestion(pool, level, rng, used));
+    const specs = DUEL_TIERS.map(tier => makeQuestion(pool, tier, rng, used));
     if (specs.some(s => !s)) return;
     begin(
       specs.map(s => resolve(pool, s!)!),

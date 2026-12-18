@@ -13,7 +13,7 @@ const GAMES = [
     key: 'phu-si',
     label: 'Chinh phục Phú Sĩ',
     icon: Mountain,
-    lead: 'Leo 15 bậc từ N5 lên N1 để biết trình độ của bạn.',
+    lead: 'Chọn cấp N5–N1 và leo 15 bậc, câu hỏi khó dần theo từng chặng.',
   },
   { key: 'thach-dau', label: 'Thách đấu', icon: Swords, lead: 'Trả lời 10 câu, gửi link để bạn bè đấu lại.' },
   { key: 'kanji', label: 'Kanji mỗi ngày', icon: PenLine, lead: 'Mỗi ngày một chữ Hán, đoán âm Hán Việt qua gợi ý.' },
