@@ -44,10 +44,6 @@ const pageTitles: Partial<Record<Page, string>> = {
 };
 
 const footerLabels = {
-  'tu-vung': 'Từ vựng',
-  'ngu-phap': 'Ngữ pháp',
-  kanji: 'Kanji',
-  dictionary: 'Từ điển',
   about: 'Giới thiệu',
   privacy: 'Quyền riêng tư',
 };
@@ -273,7 +269,7 @@ function AppContent() {
           </div>
           <p className="text-xs text-muted-foreground">頑張ってください — Hãy tiếp tục cố gắng nhé.</p>
           <nav className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm" aria-label="Thông tin">
-            {(['tu-vung', 'ngu-phap', 'kanji', 'dictionary', 'about', 'privacy'] as const).map(target => (
+            {(['about', 'privacy'] as const).map(target => (
               <a
                 key={target}
                 href={pathFor(target)}
