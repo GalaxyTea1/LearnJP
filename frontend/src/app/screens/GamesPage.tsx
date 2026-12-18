@@ -42,7 +42,7 @@ export default function GamesPage() {
           không cần tài khoản.
         </p>
       </header>
-      <nav className="flex gap-2 overflow-x-auto -mx-6 px-6 pb-1" aria-label="Chọn trò chơi">
+      <nav className="flex gap-2 overflow-x-auto scrollbar-none scroll-fade -mx-6 px-6" aria-label="Chọn trò chơi">
         {GAMES.map(g => {
           const Icon = g.icon;
           const selected = g.key === game;
@@ -50,11 +50,8 @@ export default function GamesPage() {
             <Link
               key={g.key}
               href={`/tro-choi?choi=${g.key}`}
-              className={`shrink-0 flex items-center gap-2 px-4 min-h-11 rounded-full border text-sm font-semibold ${
-                selected
-                  ? 'border-accent bg-accent text-accent-foreground'
-                  : 'border-border bg-card hover:border-foreground'
-              }`}
+              aria-current={selected ? 'page' : undefined}
+              className="chip shrink-0"
             >
               <Icon size={16} /> {g.label}
             </Link>

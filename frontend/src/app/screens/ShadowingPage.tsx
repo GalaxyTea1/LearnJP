@@ -38,7 +38,7 @@ function Message({ title, text }: { title: string; text: string }) {
   }, [title]);
   return (
     <section className="max-w-4xl mx-auto px-6 py-12 flex flex-col items-start gap-4">
-      <h1 className="text-2xl font-semibold">{title}</h1>
+      <h1 className="text-2xl font-bold">{title}</h1>
       <p className="text-sm text-muted-foreground">{text}</p>
       <Link href={ROOT} className="btn-outline px-5">
         Xem các bài shadowing

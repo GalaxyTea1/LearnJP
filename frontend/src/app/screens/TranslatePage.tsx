@@ -124,7 +124,7 @@ export default function TranslatePage() {
             <button
               onClick={translate}
               disabled={!text.trim() || isTranslating || isOcrLoading}
-              className="bg-primary text-primary-foreground text-sm px-4 py-1.5 hover:bg-accent transition-colors disabled:opacity-50 flex items-center gap-2"
+              className="btn-accent px-4 text-sm disabled:opacity-50"
             >
               {isTranslating ? (
                 <>

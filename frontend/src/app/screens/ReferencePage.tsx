@@ -55,7 +55,14 @@ function loadList(kind: ReferenceKind) {
 }
 
 // The three reference lists, one switch away from each other, under one search across all of them.
-export function ReferenceTabs({ current }: { current: 'tu-vung' | 'kanji' | 'ngu-phap' }) {
+// A level's list has its own filter box, so it leaves out the search over everything: one box per page.
+export function ReferenceTabs({
+  current,
+  search = true,
+}: {
+  current: 'tu-vung' | 'kanji' | 'ngu-phap';
+  search?: boolean;
+}) {
   const tabs = [
     ['tu-vung', '/tu-vung', 'Từ vựng'],
     ['kanji', '/kanji', 'Kanji'],
@@ -63,7 +70,7 @@ export function ReferenceTabs({ current }: { current: 'tu-vung' | 'kanji' | 'ngu
   ] as const;
   return (
     <div className="flex flex-col gap-4">
-      <ReferenceSearch />
+      {search && <ReferenceSearch />}
       <nav className="flex gap-1 border-b border-border" aria-label="Tra cứu">
         {tabs.map(([key, href, label]) => (
           <Link
@@ -132,7 +139,7 @@ export default function ReferencePage({ kind }: { kind: ReferenceKind }) {
 function NotFound({ kind }: { kind: ReferenceKind }) {
   return (
     <section className="max-w-4xl mx-auto px-6 py-12 flex flex-col items-start gap-4">
-      <h1 className="text-2xl font-semibold">Không tìm thấy trang này</h1>
+      <h1 className="text-2xl font-bold">Không tìm thấy trang này</h1>
       <Link href={KIND[kind].root} className="btn-outline px-5 py-3">
         Xem danh sách {KIND[kind].label.toLowerCase()}
       </Link>
@@ -191,9 +198,9 @@ function ListView({ kind, level, items }: { kind: ReferenceKind; level: string; 
 
   return (
     <section className="max-w-5xl mx-auto px-6 py-10 flex flex-col gap-6">
-      <ReferenceTabs current={kind === 'grammar' ? 'ngu-phap' : 'kanji'} />
+      <ReferenceTabs current={kind === 'grammar' ? 'ngu-phap' : 'kanji'} search={false} />
       <header className="flex flex-col gap-3">
-        <h1 className="text-3xl font-medium">{title}</h1>
+        <h1 className="text-3xl font-bold">{title}</h1>
         <p className="text-sm text-muted-foreground leading-relaxed max-w-3xl">
           {kind === 'grammar'
             ? `${inLevel.length} mẫu ngữ pháp ${level} theo từng bài, mỗi mẫu có giải thích bằng tiếng Việt và câu ví dụ.`
@@ -202,26 +209,24 @@ function ListView({ kind, level, items }: { kind: ReferenceKind; level: string; 
       </header>
       <div className="flex flex-wrap gap-2" aria-label="Chọn cấp độ">
         {levels.map(l => (
-          <Link
-            key={l}
-            href={levelPath(kind, l)}
-            className={`min-h-11 px-5 border text-sm font-semibold flex items-center ${l === level ? 'border-foreground bg-foreground text-background' : 'border-border text-muted-foreground hover:text-foreground'}`}
-          >
+          <Link key={l} href={levelPath(kind, l)} aria-current={l === level ? 'page' : undefined} className="chip px-5">
             {l}
           </Link>
         ))}
       </div>
-      <label className="flex items-center gap-2 border border-border px-3 min-h-11 max-w-md">
+      <label className="flex items-center gap-2 rounded-xl border border-border bg-card px-3 min-h-11 max-w-md focus-within:border-accent">
         <Search size={16} className="text-muted-foreground" />
         <input
           value={query}
           onChange={e => setQuery(e.target.value)}
-          placeholder={`Lọc danh sách ${level}…`}
+          placeholder={kind === 'grammar' ? 'Tìm mẫu câu hoặc nghĩa…' : 'Tìm chữ, nghĩa, âm Hán Việt…'}
           className="flex-1 bg-transparent outline-none text-sm py-2"
-          aria-label={`Lọc danh sách ${level}`}
+          aria-label={`Tìm trong danh sách ${level}`}
         />
       </label>
-      {!shown.length && <p className="text-sm text-muted-foreground">Không có kết quả phù hợp.</p>}
+      {!shown.length && (
+        <p className="text-sm text-muted-foreground">Không có trong {level}. Hãy thử cấp độ khác ở trên.</p>
+      )}
       {units.map(unit => {
         const group = shown.filter(i => i.unitNumber === unit);
         return (
@@ -231,11 +236,11 @@ function ListView({ kind, level, items }: { kind: ReferenceKind; level: string; 
             </h2>
             <ul className={`flex flex-wrap gap-2 ${kind === 'kanji' ? '' : 'flex-col'}`}>
               {group.map(i => (
-                <li key={i.id}>
+                <li key={i.id} className={kind === 'kanji' ? 'basis-[calc(25%-0.375rem)] sm:basis-24' : undefined}>
                   {kind === 'kanji' ? (
                     <Link
                       href={referencePath(kind, i)}
-                      className="w-24 h-24 border border-border flex flex-col items-center justify-center gap-1 ref-card"
+                      className="w-full aspect-square rounded-xl border border-border flex flex-col items-center justify-center gap-1 ref-card"
                     >
                       <span lang="ja" className="text-3xl">
                         {i.name}
@@ -245,7 +250,7 @@ function ListView({ kind, level, items }: { kind: ReferenceKind; level: string; 
                   ) : (
                     <Link
                       href={referencePath(kind, i)}
-                      className="border border-border px-4 py-3 flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-4 ref-card"
+                      className="rounded-xl border border-border px-4 py-3 flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-4 ref-card"
                     >
                       <span lang="ja" className="font-medium">
                         {i.name}
@@ -320,7 +325,7 @@ function ItemView({ kind, entry, items }: { kind: ReferenceKind; entry: Item; it
             </span>
             <div className="flex flex-col gap-1">
               {hanViet && <span className="text-sm font-semibold tracking-wide text-accent">{hanViet}</span>}
-              <h1 className="text-2xl font-medium">{meaning}</h1>
+              <h1 className="text-2xl font-bold">{meaning}</h1>
             </div>
           </div>
         ) : (
@@ -493,7 +498,7 @@ function ItemView({ kind, entry, items }: { kind: ReferenceKind; entry: Item; it
           first would push it down as the details, strokes and word list arrive. */}
       {ready && (
         <>
-          <div className="border border-border p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="rounded-xl border border-border p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <p className="text-sm">
               Học {kind === 'grammar' ? 'mẫu này' : 'chữ này'} trong{' '}
               <strong>
@@ -504,7 +509,7 @@ function ItemView({ kind, entry, items }: { kind: ReferenceKind; entry: Item; it
             </p>
             <button
               onClick={() => openStudyModule(entry.moduleId)}
-              className="btn-solid min-h-11 px-5 text-sm shrink-0"
+              className="btn-accent min-h-11 px-5 text-sm shrink-0"
             >
               <BookOpen size={15} /> Vào bài học
             </button>

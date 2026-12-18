@@ -107,7 +107,7 @@ export function VocabStudyTab({
           <div className="flex rounded-lg border border-border p-0.5 bg-muted/40">
             <button
               onClick={() => setViewMode('list')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
+              className={`flex items-center gap-1.5 px-3 min-h-10 sm:min-h-8 rounded-md text-sm sm:text-xs font-medium transition-colors ${
                 viewMode === 'list'
                   ? 'bg-background text-foreground shadow-xs'
                   : 'text-muted-foreground hover:text-foreground'
@@ -117,7 +117,7 @@ export function VocabStudyTab({
             </button>
             <button
               onClick={() => setViewMode('flashcard')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
+              className={`flex items-center gap-1.5 px-3 min-h-10 sm:min-h-8 rounded-md text-sm sm:text-xs font-medium transition-colors ${
                 viewMode === 'flashcard'
                   ? 'bg-background text-foreground shadow-xs'
                   : 'text-muted-foreground hover:text-foreground'
@@ -134,27 +134,29 @@ export function VocabStudyTab({
 
         {/* Search & Filter */}
         <div className="flex items-center gap-2 w-full sm:w-auto">
-          <div className="relative flex-1 sm:w-60">
+          <div className="relative flex-1 min-w-0 sm:w-60">
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <input
               type="text"
-              placeholder="Tìm từ vựng, romaji, nghĩa..."
+              placeholder="Tìm từ hoặc nghĩa…"
+              aria-label="Tìm trong từ vựng của bài"
               value={searchQuery}
               onChange={e => {
                 setSearchQuery(e.target.value);
                 setCardIndex(0);
               }}
-              className="w-full pl-8 pr-3 py-1.5 text-xs bg-background border border-border rounded-lg focus:outline-hidden focus:border-accent"
+              className="w-full pl-8 pr-3 min-h-11 sm:min-h-8 text-base sm:text-xs bg-background border border-border rounded-lg focus:outline-hidden focus:border-accent"
             />
           </div>
 
           <select
+            aria-label="Lọc từ theo trạng thái thuộc"
             value={filterLearned}
             onChange={e => {
               setFilterLearned(e.target.value as any);
               setCardIndex(0);
             }}
-            className="text-xs py-1.5 px-2 bg-background border border-border rounded-lg text-muted-foreground"
+            className="w-32 sm:w-auto shrink-0 min-h-11 sm:min-h-8 text-base sm:text-xs px-2 bg-background border border-border rounded-lg text-muted-foreground"
           >
             <option value="all">Tất cả</option>
             <option value="learning">Chưa thuộc ({vocabulary.length - masteredIds.size})</option>
@@ -178,8 +180,9 @@ export function VocabStudyTab({
                 <div className="flex items-center gap-2">
                   <button
                     onClick={handleShuffle}
-                    className="p-1.5 rounded hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+                    className="size-11 sm:size-8 flex items-center justify-center rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
                     title="Xáo trộn thứ tự thẻ"
+                    aria-label="Xáo trộn thứ tự thẻ"
                   >
                     <Shuffle size={14} />
                   </button>
@@ -187,9 +190,9 @@ export function VocabStudyTab({
                     onClick={() => toggleMastered(currentCard.id)}
                     aria-pressed={masteredIds.has(currentCard.id)}
                     disabled={!progressReady}
-                    className={`flex items-center gap-1 px-2.5 py-1 rounded-md transition-colors ${
+                    className={`flex items-center gap-1 px-3 min-h-11 sm:min-h-8 rounded-md transition-colors ${
                       masteredIds.has(currentCard.id)
-                        ? 'bg-green-100 text-green-700 dark:bg-green-950/40'
+                        ? 'bg-green-100 text-green-700'
                         : 'bg-muted text-muted-foreground hover:text-foreground'
                     }`}
                   >
@@ -300,7 +303,7 @@ export function VocabStudyTab({
                 </button>
                 <button
                   onClick={handleNextCard}
-                  className="h-11 px-6 rounded-xl bg-accent text-accent-foreground enabled:hover:bg-[#a53125] enabled:hover:-translate-y-0.5 enabled:hover:shadow-md text-sm font-medium flex items-center gap-2 shadow-xs active:scale-95 transition-all"
+                  className="h-11 px-6 rounded-xl bg-accent text-accent-foreground enabled:hover:bg-accent-hover enabled:hover:-translate-y-0.5 enabled:hover:shadow-md text-sm font-medium flex items-center gap-2 shadow-xs active:scale-95 transition-all"
                 >
                   Từ tiếp theo <ChevronRight size={16} />
                 </button>
@@ -324,7 +327,7 @@ export function VocabStudyTab({
                 <div
                   key={item.id}
                   className={`bg-card border rounded-xl p-4 flex flex-col justify-between transition-all duration-150 hover:shadow-xs ${
-                    isMastered ? 'border-green-500/30 bg-green-50/20 dark:bg-green-950/10' : 'border-border'
+                    isMastered ? 'border-green-500/30 bg-green-50/20' : 'border-border'
                   }`}
                 >
                   <div>
@@ -349,7 +352,7 @@ export function VocabStudyTab({
                       <div className="flex items-center gap-1 shrink-0 pt-1">
                         <button
                           onClick={() => speakJapanese(item.japanese)}
-                          className="w-8 h-8 rounded-lg hover:bg-muted flex items-center justify-center text-muted-foreground hover:text-accent transition-colors"
+                          className="size-11 sm:size-9 rounded-lg hover:bg-muted flex items-center justify-center text-muted-foreground hover:text-accent transition-colors"
                           title="Nghe phát âm"
                           aria-label={`Nghe phát âm ${item.japanese}`}
                         >
@@ -359,10 +362,8 @@ export function VocabStudyTab({
                           onClick={() => toggleMastered(item.id)}
                           aria-pressed={isMastered}
                           disabled={!progressReady}
-                          className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${
-                            isMastered
-                              ? 'text-green-600 bg-green-100 dark:bg-green-950/50'
-                              : 'text-muted-foreground hover:bg-muted'
+                          className={`size-11 sm:size-9 rounded-lg flex items-center justify-center transition-colors ${
+                            isMastered ? 'text-green-600 bg-green-100' : 'text-muted-foreground hover:bg-muted'
                           }`}
                           title={isMastered ? 'Đã thuộc' : 'Đánh dấu đã thuộc'}
                           aria-label={isMastered ? 'Bỏ đánh dấu đã thuộc' : 'Đánh dấu đã thuộc'}
@@ -416,10 +417,11 @@ export function VocabStudyTab({
                           </p>
                           <button
                             onClick={() => speakJapanese(item.exampleJp!)}
-                            className="text-muted-foreground hover:text-accent p-0.5 shrink-0"
+                            className="size-10 -m-2.5 shrink-0 rounded-full flex items-center justify-center text-muted-foreground hover:text-accent hover:bg-muted"
                             title="Nghe câu ví dụ"
+                            aria-label={`Nghe câu ví dụ ${item.exampleJp}`}
                           >
-                            <Volume2 size={12} />
+                            <Volume2 size={14} />
                           </button>
                         </div>
                         {item.exampleEn && <p className="text-[11px] text-muted-foreground italic">{item.exampleEn}</p>}

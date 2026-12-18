@@ -271,9 +271,7 @@ export function QuizStudyTab({ moduleId, quizQuestions, onCompleteTab, revision,
         <div className="bg-card border border-border rounded-2xl p-6 sm:p-8 shadow-sm flex flex-col items-center text-center gap-6">
           <div
             className={`w-20 h-20 rounded-full flex items-center justify-center shadow-md ${
-              result.passed
-                ? 'bg-green-100 text-green-600 dark:bg-green-950/40'
-                : 'bg-amber-100 text-amber-600 dark:bg-amber-950/40'
+              result.passed ? 'bg-green-100 text-green-600' : 'bg-amber-100 text-amber-600'
             }`}
           >
             <Award size={40} />
@@ -282,9 +280,7 @@ export function QuizStudyTab({ moduleId, quizQuestions, onCompleteTab, revision,
           <div>
             <span
               className={`inline-block px-3 py-1 rounded-full text-xs font-bold mb-2 ${
-                result.passed
-                  ? 'bg-green-100 text-green-700 dark:bg-green-950/60'
-                  : 'bg-amber-100 text-amber-700 dark:bg-amber-950/60'
+                result.passed ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'
               }`}
             >
               {result.passed ? '🎉 Chúc mừng bạn đã Vượt qua!' : 'Cần ôn tập thêm'}
@@ -302,7 +298,7 @@ export function QuizStudyTab({ moduleId, quizQuestions, onCompleteTab, revision,
             {result.passed && next && (
               <button
                 onClick={next.open}
-                className="px-5 py-2.5 rounded-xl bg-green-700 text-white hover:bg-green-800 text-sm font-medium flex items-center gap-2 shadow-xs transition-colors"
+                className="px-5 py-2.5 rounded-xl bg-success-solid text-white hover:bg-success-solid-hover text-sm font-medium flex items-center gap-2 shadow-xs transition-colors"
               >
                 Học tiếp {next.label} <ArrowRight size={15} />
               </button>
@@ -337,9 +333,7 @@ export function QuizStudyTab({ moduleId, quizQuestions, onCompleteTab, revision,
                 <div
                   key={q.id || idx}
                   className={`p-4 rounded-xl border ${
-                    isCorrect
-                      ? 'bg-green-50/20 border-green-500/30 dark:bg-green-950/10'
-                      : 'bg-rose-50/20 border-rose-500/30 dark:bg-rose-950/10'
+                    isCorrect ? 'bg-green-50/20 border-green-500/30' : 'bg-rose-50/20 border-rose-500/30'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2 mb-2">
@@ -347,7 +341,7 @@ export function QuizStudyTab({ moduleId, quizQuestions, onCompleteTab, revision,
                       {isCorrect ? (
                         <CheckCircle2 size={18} className="text-green-600 shrink-0" />
                       ) : (
-                        <XCircle size={18} className="text-rose-600 shrink-0" />
+                        <XCircle size={18} className="text-rose-700 shrink-0" />
                       )}
                       <p className="text-sm font-medium text-foreground">
                         Câu {idx + 1}: {q.question}
@@ -372,9 +366,9 @@ export function QuizStudyTab({ moduleId, quizQuestions, onCompleteTab, revision,
                           key={optIdx}
                           className={`w-full sm:w-[calc(50%-0.25rem)] min-w-0 gap-2 p-2.5 rounded-lg border text-sm flex items-center justify-between ${
                             isActualCorrect
-                              ? 'bg-green-100/60 border-green-500 font-semibold text-green-900 dark:text-green-200'
+                              ? 'bg-green-100/60 border-green-500 font-semibold text-green-900'
                               : isUserChoice && !isCorrect
-                                ? 'bg-rose-100/60 border-rose-500 font-semibold text-rose-900 dark:text-rose-200'
+                                ? 'bg-rose-100/60 border-rose-500 font-semibold text-rose-900'
                                 : 'border-border/60 bg-background/50 text-muted-foreground'
                           }`}
                         >
@@ -412,7 +406,7 @@ export function QuizStudyTab({ moduleId, quizQuestions, onCompleteTab, revision,
                 <button
                   key={q.id || idx}
                   onClick={() => setCurrentIndex(idx)}
-                  className={`w-8 h-8 rounded-lg text-xs font-bold transition-all ${
+                  className={`size-10 sm:size-8 rounded-lg text-xs font-bold transition-all ${
                     isCurrent
                       ? 'bg-accent text-accent-foreground shadow-xs ring-2 ring-accent/40 scale-105'
                       : isAnswered

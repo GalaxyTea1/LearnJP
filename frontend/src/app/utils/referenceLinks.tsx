@@ -19,11 +19,11 @@ export const vietnamese = (text: string) => {
 export const kanjiMeaning = (text: string) => vietnamese(text.replace(/^[^—]*—\s*/, ''));
 
 /** An in-app link: a real href for new tabs and crawlers, client navigation on a plain click. */
-export function Link({ href, className, children }: { href: string; className?: string; children: React.ReactNode }) {
+export function Link({ href, children, ...rest }: React.AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) {
   return (
     <a
+      {...rest}
       href={href}
-      className={className}
       onClick={event => {
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
         event.preventDefault();

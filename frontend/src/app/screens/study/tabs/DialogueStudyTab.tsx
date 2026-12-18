@@ -251,7 +251,7 @@ export function DialogueStudyTab({
           {activeConv && activeConv.lines && activeConv.lines.length > 0 && (
             <button
               onClick={handlePlayAll}
-              className="px-3 py-1.5 rounded-lg text-xs font-medium bg-accent text-accent-foreground enabled:hover:bg-[#a53125] enabled:hover:-translate-y-0.5 enabled:hover:shadow-md flex items-center gap-1.5 shadow-xs transition-colors"
+              className="px-3 py-1.5 rounded-lg text-xs font-medium bg-accent text-accent-foreground enabled:hover:bg-accent-hover enabled:hover:-translate-y-0.5 enabled:hover:shadow-md flex items-center gap-1.5 shadow-xs transition-colors"
             >
               {isPlayingAll ? <Pause size={13} /> : <Play size={13} />}
               {isPlayingAll ? 'Dừng phát' : 'Phát cả bài'}
@@ -281,7 +281,7 @@ export function DialogueStudyTab({
               }}
               className={`px-4 py-2 rounded-lg text-xs font-medium whitespace-nowrap transition-all ${
                 activeConvIndex === idx
-                  ? 'bg-foreground text-background font-semibold'
+                  ? 'bg-accent text-accent-foreground font-semibold'
                   : 'bg-card border border-border text-muted-foreground hover:text-foreground'
               }`}
             >

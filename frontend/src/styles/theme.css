@@ -18,10 +18,16 @@
   --accent: #2b4c7e;
   --accent-foreground: #ffffff;
   --accent-soft: #e3e9f3;
+  --accent-hover: #213c66;
   --seal: #d2452b;
   --seal-soft: #fbe6e1;
   --success: #3f7a34;
   --success-soft: #e4efdf;
+  /* Filled buttons keep white text in both themes, so their colour does not change at night. */
+  --success-solid: #3f7a34;
+  --success-solid-hover: #33652a;
+  --danger-solid: #b8322a;
+  --danger-solid-hover: #9a2a23;
   --destructive: #c0392b;
   --destructive-foreground: #ffffff;
   --border: rgba(26, 34, 48, 0.12);
@@ -59,40 +65,107 @@
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.145 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.145 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.985 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.396 0.141 25.723);
-  --destructive-foreground: oklch(0.637 0.237 25.331);
-  --border: oklch(0.269 0 0);
-  --input: oklch(0.269 0 0);
-  --ring: oklch(0.439 0 0);
-  --font-weight-medium: 500;
-  --font-weight-normal: 400;
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(0.269 0 0);
-  --sidebar-ring: oklch(0.439 0 0);
+  /* Night: sumi ink paper, pale washi text, the indigo lifted so it reads on dark. */
+  color-scheme: dark;
+  --background: #12161d;
+  --foreground: #e7e5de;
+  --card: #1a1f28;
+  --card-foreground: #e7e5de;
+  --popover: #1a1f28;
+  --popover-foreground: #e7e5de;
+  --primary: #e7e5de;
+  --primary-foreground: #12161d;
+  --secondary: #252c37;
+  --secondary-foreground: #e7e5de;
+  --muted: #252c37;
+  --muted-foreground: #a4aab5;
+  --accent: #93b1e6;
+  --accent-foreground: #0e1626;
+  --accent-soft: #1f2b40;
+  --accent-hover: #abc3ee;
+  --seal: #e8664d;
+  --seal-soft: #3a211c;
+  --success: #8cc77d;
+  --success-soft: #1e2c1b;
+  --destructive: #e5675a;
+  --border: rgba(231, 229, 222, 0.13);
+  --input-background: #252c37;
+  --switch-background: #3a4250;
+  --ring: rgba(147, 177, 230, 0.55);
+  --sidebar: #1a1f28;
+  --sidebar-foreground: #e7e5de;
+  --sidebar-primary: #93b1e6;
+  --sidebar-primary-foreground: #0e1626;
+  --sidebar-accent: #252c37;
+  --sidebar-accent-foreground: #e7e5de;
+  --sidebar-border: rgba(231, 229, 222, 0.13);
+  --sidebar-ring: rgba(147, 177, 230, 0.55);
+  /* Status colours written as Tailwind shades (text-green-700, bg-red-50) flip light for dark, so a pale
+     tint becomes a deep one and dark text becomes light. Mid shades stay as they are. */
+  --color-red-50: oklch(25.8% 0.092 26.042);
+  --color-red-100: oklch(39.6% 0.141 25.723);
+  --color-red-200: oklch(44.4% 0.177 26.899);
+  --color-red-300: oklch(50.5% 0.213 27.518);
+  --color-red-700: oklch(80.8% 0.114 19.571);
+  --color-red-800: oklch(88.5% 0.062 18.334);
+  --color-red-900: oklch(93.6% 0.032 17.717);
+  --color-red-950: oklch(97.1% 0.013 17.38);
+  --color-rose-50: oklch(27.1% 0.105 12.094);
+  --color-rose-100: oklch(41% 0.159 10.272);
+  --color-rose-200: oklch(45.5% 0.188 13.697);
+  --color-rose-300: oklch(51.4% 0.222 16.935);
+  --color-rose-700: oklch(81% 0.117 11.638);
+  --color-rose-800: oklch(89.2% 0.058 10.001);
+  --color-rose-900: oklch(94.1% 0.03 12.58);
+  --color-rose-950: oklch(96.9% 0.015 12.422);
+  --color-orange-50: oklch(26.6% 0.079 36.259);
+  --color-orange-100: oklch(40.8% 0.123 38.172);
+  --color-orange-200: oklch(47% 0.157 37.304);
+  --color-orange-300: oklch(55.3% 0.195 38.402);
+  --color-orange-700: oklch(83.7% 0.128 66.29);
+  --color-orange-800: oklch(90.1% 0.076 70.697);
+  --color-orange-900: oklch(95.4% 0.038 75.164);
+  --color-orange-950: oklch(98% 0.016 73.684);
+  --color-amber-50: oklch(27.9% 0.077 45.635);
+  --color-amber-100: oklch(41.4% 0.112 45.904);
+  --color-amber-200: oklch(47.3% 0.137 46.201);
+  --color-amber-300: oklch(55.5% 0.163 48.998);
+  --color-amber-700: oklch(87.9% 0.169 91.605);
+  --color-amber-800: oklch(92.4% 0.12 95.746);
+  --color-amber-900: oklch(96.2% 0.059 95.617);
+  --color-amber-950: oklch(98.7% 0.022 95.277);
+  --color-yellow-50: oklch(28.6% 0.066 53.813);
+  --color-yellow-100: oklch(42.1% 0.095 57.708);
+  --color-yellow-200: oklch(47.6% 0.114 61.907);
+  --color-yellow-300: oklch(55.4% 0.135 66.442);
+  --color-yellow-700: oklch(90.5% 0.182 98.111);
+  --color-yellow-800: oklch(94.5% 0.129 101.54);
+  --color-yellow-900: oklch(97.3% 0.071 103.193);
+  --color-yellow-950: oklch(98.7% 0.026 102.212);
+  --color-green-50: oklch(26.6% 0.065 152.934);
+  --color-green-100: oklch(39.3% 0.095 152.535);
+  --color-green-200: oklch(44.8% 0.119 151.328);
+  --color-green-300: oklch(52.7% 0.154 150.069);
+  --color-green-700: oklch(87.1% 0.15 154.449);
+  --color-green-800: oklch(92.5% 0.084 155.995);
+  --color-green-900: oklch(96.2% 0.044 156.743);
+  --color-green-950: oklch(98.2% 0.018 155.826);
+  --color-emerald-50: oklch(26.2% 0.051 172.552);
+  --color-emerald-100: oklch(37.8% 0.077 168.94);
+  --color-emerald-200: oklch(43.2% 0.095 166.913);
+  --color-emerald-300: oklch(50.8% 0.118 165.612);
+  --color-emerald-700: oklch(84.5% 0.143 164.978);
+  --color-emerald-800: oklch(90.5% 0.093 164.15);
+  --color-emerald-900: oklch(95% 0.052 163.051);
+  --color-emerald-950: oklch(97.9% 0.021 166.113);
+  --color-gray-50: oklch(13% 0.028 261.692);
+  --color-gray-100: oklch(21% 0.034 264.665);
+  --color-gray-200: oklch(27.8% 0.033 256.848);
+  --color-gray-300: oklch(37.3% 0.034 259.733);
+  --color-gray-700: oklch(87.2% 0.01 258.338);
+  --color-gray-800: oklch(92.8% 0.006 264.531);
+  --color-gray-900: oklch(96.7% 0.003 264.542);
+  --color-gray-950: oklch(98.5% 0.002 247.839);
 }
 
 @theme inline {
@@ -114,10 +187,15 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent-soft: var(--accent-soft);
+  --color-accent-hover: var(--accent-hover);
   --color-seal: var(--seal);
   --color-seal-soft: var(--seal-soft);
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
+  --color-success-solid: var(--success-solid);
+  --color-success-solid-hover: var(--success-solid-hover);
+  --color-danger-solid: var(--danger-solid);
+  --color-danger-solid-hover: var(--danger-solid-hover);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
@@ -256,8 +334,7 @@
 }
 
 @layer components {
-  /* Buttons: solid ink, indigo action, outline. A small lift on hover; the arrow nudges forward. */
-  .btn-solid,
+  /* Buttons: indigo for the main action, outline for the rest. A small lift on hover; the arrow nudges forward. */
   .btn-accent,
   .btn-outline {
     display: inline-flex;
@@ -268,13 +345,6 @@
     border-radius: 999px;
     font-weight: 600;
   }
-  .btn-solid {
-    background: var(--foreground);
-    color: var(--background);
-  }
-  .btn-solid:not(:disabled):hover {
-    background: #2c3647;
-  }
   .btn-accent {
     background: var(--accent);
     color: var(--accent-foreground);
@@ -283,7 +353,7 @@
       0 6px 16px -8px rgba(43, 76, 126, 0.7);
   }
   .btn-accent:not(:disabled):hover {
-    background: #213c66;
+    background: var(--accent-hover);
     translate: 0 -1px;
   }
   .btn-outline {
@@ -294,13 +364,43 @@
   .btn-outline:not(:disabled):hover {
     border-color: var(--foreground);
   }
-  .btn-solid svg:last-child,
   .btn-accent svg:last-child {
     transition: translate 0.25s var(--ease-out);
   }
-  .btn-solid:not(:disabled):hover svg:last-child,
   .btn-accent:not(:disabled):hover svg:last-child {
     translate: 3px 0;
+  }
+
+  /* One choice among a few (a level, a game, a mode): a pill, indigo when chosen. */
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0 1rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--card);
+    color: var(--foreground);
+    font-size: 0.875rem;
+    font-weight: 600;
+    white-space: nowrap;
+    transition:
+      background-color 0.15s var(--ease-out),
+      border-color 0.15s var(--ease-out),
+      color 0.15s var(--ease-out);
+  }
+  .chip:hover {
+    border-color: var(--foreground);
+  }
+  .chip[aria-selected='true'],
+  .chip[aria-checked='true'],
+  .chip[aria-current='page'],
+  .chip[aria-pressed='true'] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-foreground);
   }
 
   /* Clickable card: border darkens and it lifts a little. */
@@ -321,6 +421,7 @@
   /* Tiles of the reference lists (words, kanji, grammar): a clear accent on hover and keyboard focus. */
   .ref-card {
     background: var(--card);
+    border-radius: calc(var(--radius) + 4px);
     transition:
       background-color 0.15s var(--ease-out),
       border-color 0.15s var(--ease-out),
@@ -342,6 +443,10 @@
   /* Horizontal strips (tabs) scroll by swipe without showing a desktop scrollbar. */
   .scrollbar-none {
     scrollbar-width: none;
+  }
+  /* A row that scrolls sideways fades at both ends, so a cut-off item reads as "more this way". */
+  .scroll-fade {
+    mask-image: linear-gradient(to right, transparent, #000 1.5rem, #000 calc(100% - 1.5rem), transparent);
   }
   .scrollbar-none::-webkit-scrollbar {
     display: none;

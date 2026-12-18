@@ -53,13 +53,13 @@ export default function StrokeAnimation({
         {/* ghost character / background paths */}
         <div className="absolute inset-0 flex items-center justify-center">
           {svgPaths.length > 0 ? (
-            <svg viewBox="0 0 109 109" width="160" height="160" className="opacity-15">
+            <svg viewBox="0 0 109 109" width="160" height="160" className="opacity-15 text-foreground">
               {svgPaths.map((d, i) => (
                 <path
                   key={i}
                   d={d}
                   fill="none"
-                  stroke="#1A2230"
+                  stroke="currentColor"
                   strokeWidth="4"
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -82,7 +82,7 @@ export default function StrokeAnimation({
         {/* animated strokes */}
         <div className="absolute inset-0 flex items-center justify-center">
           {svgPaths.length > 0 ? (
-            <svg viewBox="0 0 109 109" width="160" height="160">
+            <svg viewBox="0 0 109 109" width="160" height="160" className="text-foreground">
               {svgPaths.map((d, i) => {
                 const isDrawn = i < step;
                 const isAnimating = i === step && running;
@@ -91,7 +91,7 @@ export default function StrokeAnimation({
                     key={i}
                     d={d}
                     fill="none"
-                    stroke="#1A2230"
+                    stroke="currentColor"
                     strokeWidth="4"
                     strokeLinecap="round"
                     strokeLinejoin="round"
@@ -118,7 +118,7 @@ export default function StrokeAnimation({
                 className="text-8xl select-none"
                 style={{
                   fontFamily: 'var(--font-jp)',
-                  color: '#1A2230',
+                  color: 'var(--foreground)',
                 }}
               >
                 {char}

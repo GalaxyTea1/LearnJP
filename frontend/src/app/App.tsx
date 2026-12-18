@@ -12,7 +12,12 @@ import {
   Loader2,
   Library,
   Gamepad2,
+  Mic,
+  Dumbbell,
+  Moon,
+  Sun,
 } from 'lucide-react';
+import { useTheme } from './services/theme';
 import {
   useBrowserUrl,
   pageFromUrl,
@@ -103,6 +108,8 @@ function AppContent() {
   const href = useBrowserUrl();
   const page = pageFromUrl(href);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [practiceOpen, setPracticeOpen] = useState(false);
+  const { theme, toggle: toggleTheme } = useTheme();
 
   // Old links to /home land on the root address, which is the home page.
   useEffect(() => {
@@ -129,6 +136,7 @@ function AppContent() {
     { label: 'Minna', page: 'minna', icon: <BookMarked size={14} /> },
     { label: 'Thi thử', page: 'tests', icon: <ClipboardCheck size={14} /> },
     { label: 'Trò chơi', page: 'tro-choi', icon: <Gamepad2 size={14} /> },
+    { label: 'Shadowing', page: 'shadowing', icon: <Mic size={14} /> },
     ...(translationEnabled
       ? [{ label: 'Dịch văn bản', page: 'translate' as Page, icon: <ArrowLeftRight size={14} /> }]
       : []),
@@ -139,15 +147,28 @@ function AppContent() {
       : []),
   ];
 
-  // Phone/tablet tab bar: the four places a learner returns to daily. The lesson viewer has its own bottom bar.
+  // Phone/tablet tab bar: the places a learner returns to daily, and one tab that opens the practice tools.
+  // The lesson viewer has its own bottom bar.
   const studying = moduleFromUrl(href) !== null || minnaLessonFromUrl(href) !== null;
   const tabLinks: { label: string; page: Page; icon: React.ReactNode }[] = [
     { label: 'Trang chủ', page: 'home', icon: <Home size={20} /> },
     { label: 'Bài học', page: 'learning', icon: <Map size={20} /> },
     { label: 'Minna', page: 'minna', icon: <BookMarked size={20} /> },
     { label: 'Ôn tập', page: 'review', icon: <Layers size={20} /> },
-    { label: 'Thi thử', page: 'tests', icon: <ClipboardCheck size={20} /> },
   ];
+  const practiceLinks: { label: string; hint: string; page: Page; icon: React.ReactNode }[] = [
+    { label: 'Thi thử', hint: 'Đề theo cấp độ JLPT', page: 'tests', icon: <ClipboardCheck size={20} /> },
+    { label: 'Shadowing', hint: 'Nghe và nói theo hội thoại', page: 'shadowing', icon: <Mic size={20} /> },
+    { label: 'Trò chơi', hint: 'Leo Phú Sĩ, thách đấu bạn bè', page: 'tro-choi', icon: <Gamepad2 size={20} /> },
+    { label: 'Luyện viết', hint: 'Hiragana, Katakana theo nét', page: 'writing', icon: <PenTool size={20} /> },
+  ];
+  const practising = practiceLinks.some(link => link.page === page);
+  useEffect(() => {
+    if (!practiceOpen) return;
+    const close = (e: KeyboardEvent) => e.key === 'Escape' && setPracticeOpen(false);
+    window.addEventListener('keydown', close);
+    return () => window.removeEventListener('keydown', close);
+  }, [practiceOpen]);
 
   // "Tra cứu" covers the word, kanji and grammar pages.
   const isActive = (target: Page) =>
@@ -155,12 +176,24 @@ function AppContent() {
 
   const navigate = (nextPage: Page) => {
     setMenuOpen(false);
+    setPracticeOpen(false);
     navigateUrl(pathFor(nextPage));
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col">
+      {/* First stop for keyboard users: jump past the navigation. Focus moves without touching the address. */}
+      <a
+        href="#main-content"
+        onClick={e => {
+          e.preventDefault();
+          document.getElementById('main-content')?.focus();
+        }}
+        className="btn-accent px-5 text-sm fixed left-3 top-2 z-[60] -translate-y-20 focus:translate-y-0 transition-transform"
+      >
+        Bỏ qua đến nội dung chính
+      </a>
       <nav
         className="fixed top-0 left-0 right-0 z-50 bg-background/90 backdrop-blur-sm border-b border-border"
         aria-label="Điều hướng chính"
@@ -180,7 +213,7 @@ function AppContent() {
                 key={link.page}
                 onClick={() => navigate(link.page)}
                 aria-current={isActive(link.page) ? 'page' : undefined}
-                className={`flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-full whitespace-nowrap ${isActive(link.page) ? 'bg-accent-soft text-accent font-semibold' : 'text-muted-foreground hover:text-foreground hover:bg-muted/70'}`}
+                className={`flex items-center gap-1.5 text-sm px-2.5 xl:px-3 py-1.5 rounded-full whitespace-nowrap ${isActive(link.page) ? 'bg-accent-soft text-accent font-semibold' : 'text-muted-foreground hover:text-foreground hover:bg-muted/70'}`}
               >
                 {/* Icons only where the bar has room for all the links. */}
                 <span className="hidden xl:inline-flex">{link.icon}</span>
@@ -188,7 +221,15 @@ function AppContent() {
               </button>
             ))}
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1">
+            <button
+              onClick={toggleTheme}
+              className="size-10 flex items-center justify-center rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/70"
+              aria-label={theme === 'dark' ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
+              title={theme === 'dark' ? 'Giao diện sáng' : 'Giao diện tối'}
+            >
+              {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+            </button>
             <AccountButton />
             <button
               className="lg:hidden text-foreground p-2 -mr-2 rounded-md hover:bg-muted/60"
@@ -244,12 +285,55 @@ function AppContent() {
                 </button>
               );
             })}
+            <button
+              onClick={() => setPracticeOpen(open => !open)}
+              aria-expanded={practiceOpen}
+              aria-controls="practice-menu"
+              className={`flex-1 min-w-0 flex flex-col items-center gap-0.5 pt-2 pb-1.5 text-[11px] ${practising || practiceOpen ? 'text-accent font-semibold' : 'text-muted-foreground'}`}
+            >
+              <span
+                className={`flex items-center justify-center h-7 w-12 rounded-full transition-colors ${practising || practiceOpen ? 'bg-accent-soft' : ''}`}
+              >
+                <Dumbbell size={20} />
+              </span>
+              <span className="truncate max-w-full">Luyện tập</span>
+            </button>
           </div>
         </nav>
       )}
+      {!studying && practiceOpen && (
+        <>
+          <button
+            className="lg:hidden fixed inset-0 z-30 bg-black/30 cursor-default"
+            aria-label="Đóng menu luyện tập"
+            onClick={() => setPracticeOpen(false)}
+          />
+          <div
+            id="practice-menu"
+            className="lg:hidden fixed inset-x-3 z-40 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] max-w-xl mx-auto rounded-2xl border border-border bg-card shadow-lg p-2 flex flex-col"
+          >
+            {practiceLinks.map(link => (
+              <button
+                key={link.page}
+                onClick={() => navigate(link.page)}
+                aria-current={page === link.page ? 'page' : undefined}
+                className={`flex items-center gap-3 min-h-14 px-3 rounded-xl text-left ${page === link.page ? 'bg-accent-soft text-accent' : 'hover:bg-muted/70'}`}
+              >
+                <span className="shrink-0 size-10 rounded-full bg-accent-soft text-accent flex items-center justify-center">
+                  {link.icon}
+                </span>
+                <span className="flex flex-col min-w-0">
+                  <span className="text-sm font-semibold">{link.label}</span>
+                  <span className="text-xs text-muted-foreground truncate">{link.hint}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
 
       {/* At least a screen tall, so the footer never shows above the fold and jumps down when the page loads. */}
-      <main className="pt-14 flex-1 min-h-dvh" id="main-content">
+      <main className="pt-14 flex-1 min-h-dvh outline-none" id="main-content" tabIndex={-1}>
         <Suspense
           fallback={
             <div className="flex h-[50vh] items-center justify-center">
@@ -267,7 +351,7 @@ function AppContent() {
               <TranslatePage />
             ) : (
               <section className="max-w-3xl mx-auto px-6 py-12 flex flex-col items-start gap-5">
-                <h1 className="text-2xl font-semibold">Dịch văn bản hiện chưa khả dụng</h1>
+                <h1 className="text-2xl font-bold">Dịch văn bản hiện chưa khả dụng</h1>
                 <p className="text-muted-foreground">Bạn có thể tra từng từ trong từ điển.</p>
                 <button onClick={() => navigate('dictionary')} className="btn-outline px-5 py-3">
                   Mở từ điển

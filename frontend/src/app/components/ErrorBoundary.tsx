@@ -25,10 +25,10 @@ class ErrorBoundary extends Component<Props, State> {
   public render() {
     if (this.state.hasError) {
       return (
-        <div className="flex flex-col items-center justify-center min-h-screen bg-gray-50 text-gray-800 p-4">
-          <div className="bg-white p-8 rounded-xl shadow-lg max-w-lg w-full">
+        <div className="flex flex-col items-center justify-center min-h-screen bg-background text-foreground p-4">
+          <div className="bg-card border border-border p-8 rounded-xl shadow-lg max-w-lg w-full">
             <div className="flex items-center justify-center mb-6">
-              <svg className="w-16 h-16 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <svg className="w-16 h-16 text-red-700" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -38,7 +38,7 @@ class ErrorBoundary extends Component<Props, State> {
               </svg>
             </div>
             <h1 className="text-2xl font-bold text-center mb-2">Đã xảy ra lỗi</h1>
-            <p className="text-gray-600 text-center mb-6">
+            <p className="text-muted-foreground text-center mb-6">
               Rất tiếc, đã có lỗi hệ thống xảy ra. Vui lòng tải lại trang hoặc thử lại sau.
             </p>
             {import.meta.env?.MODE === 'development' && this.state.error && (
@@ -47,10 +47,7 @@ class ErrorBoundary extends Component<Props, State> {
                 <pre className="whitespace-pre-wrap">{this.state.error.stack}</pre>
               </div>
             )}
-            <button
-              onClick={() => window.location.reload()}
-              className="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-3 px-4 rounded-lg transition-colors"
-            >
+            <button onClick={() => window.location.reload()} className="btn-accent w-full px-4">
               Tải lại trang
             </button>
           </div>

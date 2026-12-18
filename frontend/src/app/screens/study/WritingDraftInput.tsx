@@ -65,7 +65,7 @@ export function WritingDraftInput({ moduleId, taskId, userId, checking, prompt }
       <p
         id={`${id}-status`}
         role="status"
-        className={`text-xs leading-relaxed ${warning ? 'text-amber-700 dark:text-amber-400' : 'text-muted-foreground'}`}
+        className={`text-xs leading-relaxed ${warning ? 'text-amber-700' : 'text-muted-foreground'}`}
       >
         {!draft
           ? 'Đang mở bản nháp…'

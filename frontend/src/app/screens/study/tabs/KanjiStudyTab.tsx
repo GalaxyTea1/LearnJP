@@ -100,7 +100,7 @@ export function KanjiStudyTab({ kanjiList, onCompleteTab, isCompleted, progressR
                   </span>
                   <button
                     onClick={() => speakJapanese(selectedKanji.character)}
-                    className="absolute bottom-2 right-2 w-8 h-8 rounded-full bg-accent/10 hover:bg-accent text-accent hover:text-accent-foreground flex items-center justify-center transition-all"
+                    className="absolute bottom-1 right-1 size-11 sm:size-9 rounded-full bg-accent/10 hover:bg-accent text-accent hover:text-accent-foreground flex items-center justify-center transition-all"
                     title="Phát âm Kanji"
                   >
                     <Volume2 size={16} />
@@ -123,7 +123,7 @@ export function KanjiStudyTab({ kanjiList, onCompleteTab, isCompleted, progressR
               {/* Mnemonic / Gợi nhớ */}
               {selectedKanji.mnemonic && (
                 <div className="mt-4 p-3 bg-amber-500/10 border border-amber-500/20 rounded-xl text-left w-full">
-                  <div className="flex items-center gap-1.5 text-amber-700 dark:text-amber-400 font-semibold text-xs mb-1">
+                  <div className="flex items-center gap-1.5 text-amber-700 font-semibold text-xs mb-1">
                     <Sparkles size={13} /> Mẹo nhớ mặt chữ:
                   </div>
                   <p className="text-xs text-foreground/80 leading-relaxed">{selectedKanji.mnemonic}</p>
@@ -160,9 +160,7 @@ export function KanjiStudyTab({ kanjiList, onCompleteTab, isCompleted, progressR
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="p-4 bg-background border border-border rounded-xl">
                   <div className="flex items-center justify-between mb-1.5">
-                    <span className="text-xs font-semibold text-rose-600 dark:text-rose-400">
-                      Âm On (Onyomi - 音読み)
-                    </span>
+                    <span className="text-xs font-semibold text-rose-700">Âm On (Onyomi - 音読み)</span>
                     <button
                       onClick={() => speakJapanese(selectedKanji.onyomi)}
                       className="text-muted-foreground hover:text-foreground p-0.5"
@@ -179,9 +177,7 @@ export function KanjiStudyTab({ kanjiList, onCompleteTab, isCompleted, progressR
 
                 <div className="p-4 bg-background border border-border rounded-xl">
                   <div className="flex items-center justify-between mb-1.5">
-                    <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-                      Âm Kun (Kunyomi - 訓読み)
-                    </span>
+                    <span className="text-xs font-semibold text-emerald-600">Âm Kun (Kunyomi - 訓読み)</span>
                     <button
                       onClick={() => speakJapanese(selectedKanji.kunyomi)}
                       className="text-muted-foreground hover:text-foreground p-0.5"
