@@ -2,22 +2,24 @@
 
 [![CI](https://github.com/GalaxyTea1/LearnJP/actions/workflows/ci.yml/badge.svg)](https://github.com/GalaxyTea1/LearnJP/actions/workflows/ci.yml)
 
-A Japanese course for Vietnamese learners, from JLPT N5 to N2, running entirely on Cloudflare's
-free tier.
+A free Japanese course for Vietnamese learners, JLPT N5 to N1. It runs on Cloudflare Workers, D1 and R2.
 
-**Live:** https://learnjp.dev
+Live: https://learnjp.dev
 
-- 62 lessons (N5: 12, N4: 14, N3: 16, N2: 20) with vocabulary, kanji, grammar, dialogues, listening,
-  reading, writing practice and a quiz at the end of every lesson
-- Timed mock tests for N5, N4 and N3 in the four-section JLPT format, with explanations after
-  submission
-- Learn without an account; sign in with email or Google to sync progress across devices
-- A page for every word, grammar pattern and kanji, and optional daily study reminders over Web Push
-- Admin tools for editing and publishing lessons
+## Features
 
-## Screenshots
+- 86 lessons (N5 12, N4 14, N3 16, N2 20, N1 24). Each lesson covers vocabulary, kanji, grammar, a dialogue,
+  listening and reading, and ends with a quiz.
+- Timed JLPT-style mock tests for N5, N4 and N3, with explanations after grading.
+- Spaced-repetition review, shadowing on the lesson dialogues, kana writing practice and Minna no Nihongo lessons.
+- Games: Fuji climb, challenge a friend by link, weekly leaderboard and study groups.
+- A page for every word, kanji and grammar pattern, plus a dictionary.
+- No account needed. Sign in with email or Google to keep progress across devices. Anything studied before
+  signing in is saved to the account.
+- Installable PWA with daily reminders and dark mode. There is also an Android app (Trusted Web Activity).
+- Admin pages for editing and publishing lessons.
 
-| Home                                    | Lesson (N3 grammar)                    |
+| Home                                    | Lesson                                 |
 | --------------------------------------- | -------------------------------------- |
 | ![Home page](docs/screenshots/home.png) | ![Lesson](docs/screenshots/lesson.png) |
 
@@ -27,59 +29,54 @@ free tier.
 
 ## Stack
 
-| Layer    | Technology                                                                               |
-| -------- | ---------------------------------------------------------------------------------------- |
-| Frontend | React 18, TypeScript, Vite, Tailwind CSS                                                 |
-| API      | Cloudflare Workers (TypeScript), one origin for the app and `/api/v1`                    |
-| Database | Cloudflare D1 (SQLite) with SQL migrations                                               |
-| Sign-in  | Supabase Auth (email, Google); sessions are HS256 JWTs issued by the Worker              |
-| Caching  | Cache API for public course content, invalidated through a version bumped by D1 triggers |
+- Frontend: React 18, TypeScript, Vite 6, Tailwind CSS 4
+- API: one Worker serves the app and `/api/v1` from the same origin
+- Data: D1 (SQLite) with SQL migrations, R2 for lesson audio
+- Sign-in: Supabase Auth for email and Google. The Worker issues its own sessions (HS256 JWT).
 
-## Engineering highlights
+## Design notes
 
-- **Ported from Express + Prisma/PostgreSQL to Workers + D1.** Interactive transactions became
-  single D1 batches with conditional SQL and unique constraints, so quiz submission, token
-  refresh and progress updates stay atomic.
-- **Under the 10 ms free-tier CPU limit.** Replacing `jose` and `zod` on the request path with
-  Web Crypto JWTs and a small compatible validator cut the bundle from 987 KiB to 193 KiB, and
-  quiz submission from 11–17 ms to 3–7 ms CPU. Details in [docs/performance.md](docs/performance.md).
-- **Cheap reads.** Trigger-maintained counts took the catalog query from 2,239 to 59 rows read,
-  and a content version in the cache key makes edits visible immediately without purging.
-- **Safe content releases.** Lessons are authored as data, imported as drafts, published
-  separately and promoted to production by scripts that dry-run first, back up before writing
-  and verify every row afterwards. See [docs/content-pipeline.md](docs/content-pipeline.md).
+- The app was ported from Express + Prisma/PostgreSQL. Each transaction is now a single D1 batch with
+  conditional SQL, so quiz submission, token refresh and progress updates stay atomic.
+- It fits the free plan's 10 ms CPU limit: JWTs use Web Crypto and requests go through a small validator instead
+  of `jose` and `zod`. Numbers are in [docs/performance.md](docs/performance.md).
+- Public content is served from the Cache API. A content version, bumped by D1 triggers, is part of the cache key,
+  so edits show up without a purge.
+- Lessons are written as data, imported as drafts and published separately. Scripts promote them to production
+  with a dry run, a backup and a check of every row: [docs/content-pipeline.md](docs/content-pipeline.md).
 
-More in [docs/architecture.md](docs/architecture.md) and [docs/deployment.md](docs/deployment.md).
+More: [architecture](docs/architecture.md), [deployment](docs/deployment.md), [Android](docs/android.md).
 
-## Project layout
+## Layout
 
 ```
-backend/cloudflare/   Worker source and D1 migrations
-frontend/             React app (installable PWA)
-android/              Play Store app (Trusted Web Activity), see docs/android.md
-content/              Course content (N4–N2 lessons, N5 review data and translations, mock tests)
-scripts/              Build, local database, tests and content tooling
-docs/                 Architecture, deployment, performance and content pipeline notes
+backend/cloudflare/   Worker and D1 migrations
+frontend/             React app (PWA)
+android/              Android app (Trusted Web Activity)
+content/              Lessons N1–N5, mock tests, kanji data
+scripts/              Build, local database, tests, content tools
+docs/                 Notes on architecture, deployment, performance, content
 ```
 
 ## Running locally
 
-Requires Node.js 22 or later.
+Node.js 22 or later.
 
 ```bash
 npm install
 npm --prefix frontend install
 npm run db:migrate:local   # create the local D1 database
-npm run db:seed:local      # load N5–N2 and the mock tests
+npm run db:seed:local      # N5, N4, N3 and the mock tests
 npm run build
 npm run dev                # http://127.0.0.1:8787
 ```
 
-## Tests
+## Checks
 
 ```bash
-npm run build              # the routing tests serve the built frontend
-npm test                   # Worker, database and content tests (Node test runner)
-npm --prefix frontend test # frontend logic tests
+npm run build              # routing tests serve the built frontend
+npm test                   # Worker, database and content tests
+npm --prefix frontend test # frontend tests
 npm run typecheck
+npm run format:check
 ```
