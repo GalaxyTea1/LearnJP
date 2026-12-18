@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
-import { Volume2, Eye, EyeOff, MessageSquare, Headphones, Play, Pause, Music, CheckCircle2 } from 'lucide-react';
+import { Volume2, Eye, EyeOff, MessageSquare, Headphones, Play, Pause, Music, CheckCircle2, Mic } from 'lucide-react';
+import { Link } from '../../../utils/referenceLinks';
 import type { SectionItem, Conversation, ListeningItem } from '../types';
 import { createDialoguePlayer, hasListeningAudio, isTtsListening, listeningSpeechLines } from '../dialoguePlayer';
 import { createClipPlayer } from '../clipPlayer';
@@ -256,6 +257,14 @@ export function DialogueStudyTab({
               {isPlayingAll ? 'Dừng phát' : 'Phát cả bài'}
             </button>
           )}
+          {activeConv?.id && activeConv.lines?.length && recordedUrls(activeConv.lines) ? (
+            <Link
+              href={`/shadowing?bai=${activeConv.id}`}
+              className="px-3 py-1.5 rounded-lg text-xs font-medium border border-accent text-accent hover:bg-accent-soft flex items-center gap-1.5"
+            >
+              <Mic size={13} /> Luyện shadowing
+            </Link>
+          ) : null}
         </div>
       </div>
 

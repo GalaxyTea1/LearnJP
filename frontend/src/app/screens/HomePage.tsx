@@ -3,7 +3,7 @@ import { ReminderCard } from '../components/ReminderCard';
 import { InstallCard } from '../components/InstallCard';
 import { saveReminderState } from '../services/reminderState';
 import { navigateUrl, openStudyModule } from '../services/navigation';
-import { ArrowRight, BookMarked, ClipboardCheck, Flame, Gamepad2, Languages, Layers, PenTool } from 'lucide-react';
+import { ArrowRight, BookMarked, ClipboardCheck, Flame, Gamepad2, Languages, Layers, Mic, PenTool } from 'lucide-react';
 import { reviewApi } from '../services/api';
 import type { Page } from '../data/basicData';
 import { useAuth } from '../components/auth/AuthProvider';
@@ -259,6 +259,7 @@ export default function HomePage({ setPage }: { setPage: (p: Page) => void }) {
         <div className="flex flex-wrap gap-3 mt-5">
           {(
             [
+              ['shadowing', Mic, 'Shadowing', 'Nghe từng câu hội thoại, nói theo, ghi âm để so sánh'],
               ['tro-choi', Gamepad2, 'Trò chơi', 'Leo núi Phú Sĩ, thách đấu bạn bè, bảng xếp hạng tuần'],
               ['tests', ClipboardCheck, 'Thi thử', 'Đề bốn phần như JLPT, bấm giờ, có giải thích'],
               ['minna', BookMarked, 'Minna no Nihongo', '25 bài sơ cấp: từ vựng, ngữ pháp, hội thoại, nghe'],
@@ -271,7 +272,7 @@ export default function HomePage({ setPage }: { setPage: (p: Page) => void }) {
               <button
                 key={page}
                 onClick={() => setPage(page)}
-                className="card-hover flex-1 basis-full sm:basis-[calc(50%-0.75rem)] lg:basis-0 min-w-0 text-left border border-border p-5 flex gap-4 items-start"
+                className="card-hover flex-1 basis-full sm:basis-[calc(50%-0.75rem)] lg:basis-[calc(33.333%-0.75rem)] min-w-0 text-left border border-border p-5 flex gap-4 items-start"
               >
                 <span className="h-10 w-10 shrink-0 rounded-xl bg-accent-soft text-accent flex items-center justify-center">
                   <Icon size={20} />

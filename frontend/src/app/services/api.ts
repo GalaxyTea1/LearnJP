@@ -7,6 +7,26 @@ interface ApiResponse<T = any> {
   data: T;
   meta?: any;
 }
+/** One line of a dialogue with its own recording. */
+export interface DialogueLine {
+  id: number;
+  speaker: string;
+  japanese: string;
+  hiragana: string | null;
+  romaji: string | null;
+  translation: string | null;
+  audioUrl: string;
+}
+export interface Dialogue {
+  id: number;
+  title: string;
+  context: string | null;
+  level: string;
+  moduleId: number;
+  unitNumber: number;
+  lessonTitle: string;
+  lines: DialogueLine[];
+}
 export const SESSION_CHANGED = 'nihongo-session-changed';
 const SESSION_REVISION = 'nihongo-session-revision';
 export const STORAGE_UNAVAILABLE =
@@ -340,6 +360,13 @@ export const contentApi = {
   async getKanjiReadings(level: string) {
     return apiFetch(`/reference/kanji-readings?level=${encodeURIComponent(level)}`);
   },
+  /** A level's dialogues whose every line has a recording (shadowing). */
+  async getDialogues(level: string) {
+    return apiFetch<Dialogue[]>(`/reference/dialogues?level=${encodeURIComponent(level)}`);
+  },
+  async getDialogue(id: number) {
+    return apiFetch<Dialogue>(`/reference/dialogue?id=${id}`);
+  },
   async getVocabList(level: string) {
     return apiFetch(`/reference/vocab?level=${encodeURIComponent(level)}`);
   },
@@ -514,6 +541,10 @@ export const reviewApi = {
   },
   async learner() {
     return apiFetch<LearnerStats>('/gamification/me', { signal: reviewTimeout() });
+  },
+  /** Counts today toward the streak (practice that saves nothing else, such as shadowing). */
+  async checkin() {
+    return apiFetch<{ streak: number; streakUpdated: boolean }>('/gamification/checkin', { method: 'POST' });
   },
   /** Whether a word or kanji is in the learner's deck. */
   async item(itemType: ReviewItemType, itemId: number) {

@@ -2,7 +2,7 @@
 // this every URL returned the same empty shell: one title, no text and no links for search
 // engines or link previews. The Worker now fills in each page's title, description, canonical
 // URL and a plain-HTML copy of its content inside #root; React replaces it on start.
-import { Content, type ReferenceItem, type VocabItem } from './content';
+import { Content, type Dialogue, type ReferenceItem, type VocabItem } from './content';
 import { edgeCache } from './content-cache';
 import { googleSignInEnabled } from './google-auth';
 import { emailSignInEnabled } from './email-auth';
@@ -411,6 +411,65 @@ async function referenceList(kind: Kind, level: string, content: Content): Promi
   };
 }
 
+// —— Shadowing: a level's dialogues, and one dialogue line by line ——
+const SHADOWING_ROOT = '/shadowing';
+const shadowingLevelPath = (level: string) => (level === 'N5' ? SHADOWING_ROOT : `${SHADOWING_ROOT}?cap=${level}`);
+export const dialoguePath = (id: number) => `${SHADOWING_ROOT}?bai=${id}`;
+async function shadowingList(level: string, content: Content): Promise<Page> {
+  const items = await content.dialogues(level);
+  const path = shadowingLevelPath(level);
+  const name = `Luyện shadowing tiếng Nhật ${level}`;
+  const lines = items.reduce((n, d) => n + d.lines.length, 0);
+  const units = [...new Set(items.map(d => d.unitNumber))];
+  const groups = units
+    .map(unit => {
+      const group = items.filter(d => d.unitNumber === unit);
+      const list = group
+        .map(d => `<li><a href="${dialoguePath(d.id)}">${escape(d.title)}</a> (${d.lines.length} câu)</li>`)
+        .join('');
+      return `<section><h2><a href="${lessonPath(group[0].moduleId)}">${level} Bài ${unit}: ${escape(group[0].lessonTitle)}</a></h2><ul>${list}</ul></section>`;
+    })
+    .join('');
+  const others = LEVELS.filter(l => l !== level)
+    .map(l => `<a href="${shadowingLevelPath(l)}">Shadowing ${l}</a>`)
+    .join(' · ');
+  return {
+    title: `${name}: ${items.length} bài hội thoại có âm thanh từng câu — ${SITE}`,
+    description: `${items.length} bài hội thoại ${level} (${lines} câu) để luyện shadowing: nghe từng câu, nói theo, ẩn chữ dần và ghi âm giọng mình để so sánh. Miễn phí.`,
+    path,
+    body: `<h1>${escape(name)}</h1><p>Shadowing là nghe một câu rồi nói lại theo đúng nhịp và ngữ điệu của người đọc. Chọn một bài hội thoại để bắt đầu.</p><p>${others}</p>${groups}`,
+    jsonLd: [breadcrumbs(['Trang chủ', '/'], [`Shadowing ${level}`, path])],
+  };
+}
+function dialoguePage(d: Dialogue): Page {
+  const path = dialoguePath(d.id);
+  const name = `Shadowing ${d.level}: ${d.title}`;
+  const description = clip(
+    `Luyện shadowing hội thoại tiếng Nhật ${d.level} "${d.title}" (${d.level} Bài ${d.unitNumber}): ${d.lines.length} câu có âm thanh, cách đọc và nghĩa tiếng Việt.${d.context ? ' ' + d.context : ''}`,
+  );
+  const lines = d.lines
+    .map(
+      l =>
+        `<li><strong>${escape(l.speaker)}</strong>: <span lang="ja">${escape(l.japanese)}</span>${l.hiragana && l.hiragana !== l.japanese ? ` (<span lang="ja">${escape(l.hiragana)}</span>)` : ''}${l.translation ? ` — ${escape(l.translation)}` : ''}</li>`,
+    )
+    .join('');
+  return {
+    title: `${name} — hội thoại có âm thanh | ${SITE}`,
+    description,
+    path,
+    body: [
+      `<p><a href="${shadowingLevelPath(d.level)}">Shadowing ${escape(d.level)}</a> › <a href="${lessonPath(d.moduleId)}">${escape(d.level)} Bài ${d.unitNumber}</a></p>`,
+      `<h1>${escape(name)}</h1>`,
+      d.context ? `<p>${escape(d.context)}</p>` : '',
+      `<ol>${lines}</ol>`,
+    ].join(''),
+    jsonLd: [
+      learningResource(name, description, d.level, path),
+      breadcrumbs(['Trang chủ', '/'], [`Shadowing ${d.level}`, shadowingLevelPath(d.level)], [d.title, path]),
+    ],
+  };
+}
+
 // One grammar pattern or kanji. Pages of repeats (review lessons) point their canonical URL at the
 // lesson that teaches it first.
 async function referenceItem(kind: Kind, raw: string, content: Content): Promise<Page | null> {
@@ -707,6 +766,23 @@ export async function describePage(url: URL, content: Content): Promise<Page> {
     if (!LEVELS.includes(level)) return missing;
     return vocabList(level, content);
   }
+  if (path === SHADOWING_ROOT) {
+    const raw = url.searchParams.get('bai');
+    const missing = {
+      title: `Không tìm thấy bài hội thoại — ${SITE}`,
+      description: '',
+      path,
+      noindex: true,
+      status: 404,
+    };
+    if (raw !== null) {
+      const d = /^[1-9]\d{0,9}$/.test(raw) ? await content.dialogue(Number(raw)) : null;
+      return d ? dialoguePage(d) : missing;
+    }
+    const level = url.searchParams.get('cap') ?? 'N5';
+    if (!LEVELS.includes(level)) return missing;
+    return shadowingList(level, content);
+  }
   if (path === '/tests' && url.searchParams.has('de')) {
     const raw = url.searchParams.get('de')!;
     const test = /^[1-9]\d{0,9}$/.test(raw) ? await testPage(Number(raw), content) : null;
@@ -881,17 +957,18 @@ export async function serveSitemap(request: Request, env: Env, waitUntil: (p: Pr
   let xml: string;
   try {
     xml = await content.remember(`sitemap:${origin}`, async () => {
-      const [modules, tests, grammar, kanji, words] = await Promise.all([
+      const [modules, tests, grammar, kanji, words, dialogues] = await Promise.all([
         content.modules(new URLSearchParams()),
         content.templates(new URLSearchParams()) as Promise<Row[]>,
         content.reference('grammar'),
         content.reference('kanji'),
         content.vocabWords(),
+        Promise.all(LEVELS.map(l => content.dialogues(l))),
       ]);
-      return sitemapXml(origin, modules, tests, grammar, kanji, words);
+      return sitemapXml(origin, modules, tests, grammar, kanji, words, dialogues.flat());
     });
   } catch {
-    xml = sitemapXml(origin, [], [], [], [], []);
+    xml = sitemapXml(origin, [], [], [], [], [], []);
   }
   return new Response(request.method === 'HEAD' ? null : xml, {
     headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' },
@@ -905,6 +982,7 @@ function sitemapXml(
   grammar: ReferenceItem[],
   kanji: ReferenceItem[],
   words: string[],
+  dialogues: Dialogue[],
 ) {
   const entries = [
     ...[...STATIC_SITEMAP, minnaBookPath(2), ...minnaLessons.map(m => minnaLessonPath(m.n))].map(
@@ -929,6 +1007,13 @@ function sitemapXml(
     ...(words.length ? [...LEVELS.map(vocabLevelPath), ...words.map(wordPath)] : []).map(
       path => `<url><loc>${escape(origin + path)}</loc></url>`,
     ),
+    ...(dialogues.length
+      ? [
+          ...LEVELS.filter(l => dialogues.some(d => d.level === l)).map(shadowingLevelPath),
+          ...dialogues.map(d => dialoguePath(d.id)),
+        ]
+      : []
+    ).map(path => `<url><loc>${escape(origin + path)}</loc></url>`),
   ];
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
@@ -940,7 +1025,7 @@ function sitemapXml(
 }
 
 const PAGE_PATHS =
-  /^\/(learning|minna|tests|tro-choi|ngu-phap|kanji|tu-vung|dictionary|writing|review|translate|admin|about|privacy)?\/?$/;
+  /^\/(learning|minna|tests|tro-choi|shadowing|ngu-phap|kanji|tu-vung|dictionary|writing|review|translate|admin|about|privacy)?\/?$/;
 
 // Returns null for anything that is not a page load (assets, API, unknown files).
 export async function servePage(request: Request, env: Env, waitUntil: (p: Promise<unknown>) => void) {

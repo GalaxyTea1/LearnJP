@@ -61,6 +61,7 @@ const TranslatePage = lazyScreen(() => import('./screens/TranslatePage'));
 const DictionaryPage = lazyScreen(() => import('./screens/DictionaryPage'));
 const WritingPage = lazyScreen(() => import('./screens/WritingPage'));
 const GamesPage = lazyScreen(() => import('./screens/GamesPage'));
+const ShadowingPage = lazyScreen(() => import('./screens/ShadowingPage'));
 const AdminPage = lazyScreen(() => import('./screens/AdminPage'));
 const AboutPage = lazyScreen(() => import('./screens/AboutPage'));
 const PrivacyPage = lazyScreen(() => import('./screens/PrivacyPage'));
@@ -90,7 +91,12 @@ function AppContent() {
     window.scrollTo({ top: 0, behavior: 'auto' });
     // Lessons and the grammar and kanji pages set their own titles.
     const ownTitle =
-      moduleFromUrl(href) || minnaLessonFromUrl(href) || page === 'ngu-phap' || page === 'kanji' || page === 'tu-vung';
+      moduleFromUrl(href) ||
+      minnaLessonFromUrl(href) ||
+      page === 'ngu-phap' ||
+      page === 'kanji' ||
+      page === 'tu-vung' ||
+      page === 'shadowing';
     if (!ownTitle) document.title = pageTitles[page] ?? DEFAULT_TITLE;
   }, [href]);
 
@@ -249,6 +255,7 @@ function AppContent() {
           {page === 'dictionary' && <DictionaryPage />}
           {page === 'writing' && <WritingPage />}
           {page === 'tro-choi' && <GamesPage />}
+          {page === 'shadowing' && <ShadowingPage />}
           {page === 'admin' && <AdminPage />}
           {page === 'about' && <AboutPage />}
           {page === 'privacy' && <PrivacyPage />}

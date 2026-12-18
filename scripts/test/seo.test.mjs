@@ -350,3 +350,69 @@ test('the sitemap lists fixed pages and published lessons only', async () => {
   assert.doesNotMatch(xml, /\/review/);
   assert.equal(await serveSitemap(new Request(origin + '/other.xml'), env, () => {}), null);
 });
+
+test('shadowing lists published dialogues whose every line has a recording, with a page each', async () => {
+  const audio = n => `/audio/${String(n).padStart(32, '0')}.mp3`;
+  await db.batch([
+    db.prepare(
+      "INSERT INTO lesson_sections(id,module_id,section_type,title,sort_order,status) VALUES (501,1,'KAIWA','Hội thoại',50,'PUBLISHED'),(502,3,'KAIWA','Hội thoại',50,'PUBLISHED')",
+    ),
+    db.prepare(
+      "INSERT INTO conversations(id,section_id,title,context,sort_order,status) VALUES (601,501,'Ảnh gia đình','Hai người xem ảnh.',1,'PUBLISHED'),(602,501,'Thiếu âm thanh',NULL,2,'PUBLISHED'),(603,501,'Bản nháp',NULL,3,'DRAFT'),(604,502,'Bài nháp',NULL,1,'PUBLISHED')",
+    ),
+    db.prepare(
+      `INSERT INTO conversation_lines(conversation_id,speaker,japanese,hiragana,translation,audio_url,sort_order) VALUES
+        (601,'B','はい、父です。','はい、ちちです。','Vâng, là bố tôi.','${audio(2)}',2),
+        (601,'A','この人は誰ですか。','このひとはだれですか。','Người này là ai?','${audio(1)}',1),
+        (602,'A','こんにちは。',NULL,'Xin chào.','${audio(3)}',1),
+        (602,'B','こんにちは。',NULL,'Xin chào.',NULL,2),
+        (603,'A','さようなら。',NULL,'Tạm biệt.','${audio(4)}',1),
+        (604,'A','ありがとう。',NULL,'Cảm ơn.','${audio(5)}',1)`,
+    ),
+  ]);
+  const dialogues = await content().dialogues('N5');
+  assert.deepEqual(
+    dialogues.map(d => d.id),
+    [601],
+    'only published dialogues of published lessons, every line recorded',
+  );
+  assert.deepEqual(
+    dialogues[0].lines.map(l => [l.speaker, l.japanese, l.audioUrl]),
+    [
+      ['A', 'この人は誰ですか。', audio(1)],
+      ['B', 'はい、父です。', audio(2)],
+    ],
+    'lines in order',
+  );
+  assert.equal(dialogues[0].moduleId, 1);
+  assert.equal((await content().dialogue(601)).title, 'Ảnh gia đình');
+  for (const id of [602, 603, 604, 9999]) assert.equal(await content().dialogue(id), null);
+
+  const { readContent } = await load('content');
+  const env = { DB: db, QUIZ_REVISION_SECRET: 'x' };
+  const read = path => readContent(new Request(origin + '/api/v1/reference/' + path), env);
+  assert.equal((await read('dialogues?level=N5')).data.length, 1);
+  assert.equal((await read('dialogue?id=601')).data.lines.length, 2);
+  await assert.rejects(read('dialogues?level=N9'), { status: 400 });
+  await assert.rejects(read('dialogue?id=abc'), { status: 400 });
+  await assert.rejects(read('dialogue?id=602'), { status: 404 });
+
+  const list = await page('/shadowing');
+  assert.match(list.title, /^Luyện shadowing tiếng Nhật N5: 1 bài hội thoại/);
+  assert.match(list.body, /href="\/shadowing\?bai=601"/);
+  assert.match(list.body, /href="\/shadowing\?cap=N4"/);
+  const one = await page('/shadowing?bai=601');
+  assert.equal(one.path, '/shadowing?bai=601');
+  assert.match(one.title, /^Shadowing N5: Ảnh gia đình/);
+  assert.match(one.body, /この人は誰ですか。.*Người này là ai\?/s);
+  assert.match(one.body, /href="\/learning\?moduleId=1"/);
+  assert.equal((await page('/shadowing?bai=602')).status, 404);
+  assert.equal((await page('/shadowing?cap=N9')).status, 404);
+
+  const xml = await (
+    await serveSitemap(new Request(origin + '/sitemap.xml'), { ...env, FRONTEND_URL: origin }, () => {})
+  ).text();
+  assert.match(xml, /<loc>https:\/\/learnjp.dev\/shadowing<\/loc>/);
+  assert.match(xml, /\/shadowing\?bai=601<\/loc>/);
+  assert.doesNotMatch(xml, /\/shadowing\?bai=60[234]/);
+});

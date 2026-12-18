@@ -70,6 +70,27 @@ export interface KanjiReadings {
   onyomi: string | null;
   kunyomi: string | null;
 }
+/** One line of a dialogue, with its own recording (shadowing). */
+export interface DialogueLine {
+  id: number;
+  speaker: string;
+  japanese: string;
+  hiragana: string | null;
+  romaji: string | null;
+  translation: string | null;
+  audioUrl: string;
+}
+/** A lesson's dialogue whose every line has a recording: the material of the shadowing page. */
+export interface Dialogue {
+  id: number;
+  title: string;
+  context: string | null;
+  level: string;
+  moduleId: number;
+  unitNumber: number;
+  lessonTitle: string;
+  lines: DialogueLine[];
+}
 /** One word of a level's vocabulary list. */
 export interface VocabItem {
   id: number;
@@ -428,6 +449,74 @@ export class Content {
     });
   }
 
+  /**
+   * A level's published dialogues in lesson order, each with all its lines, for shadowing. Only
+   * dialogues where every line has its own recording: shadowing is done one line at a time.
+   */
+  async dialogues(level: string): Promise<Dialogue[]> {
+    return this.cached(`reference:dialogues:${level}`, async () => {
+      const { results } = await this.db
+        .prepare(
+          `SELECT c.id, c.title, c.context, l.level, m.id AS moduleId, m.unit_number AS unitNumber, m.title AS lessonTitle,
+             cl.id AS lineId, cl.speaker, cl.japanese, cl.hiragana, cl.romaji, cl.translation, cl.audio_url AS audioUrl
+           FROM conversation_lines cl JOIN conversations c ON c.id=cl.conversation_id
+           JOIN lesson_sections s ON s.id=c.section_id JOIN learning_modules m ON m.id=s.module_id
+           JOIN jlpt_levels l ON l.id=m.level_id
+           WHERE l.level=? AND c.status='PUBLISHED' AND s.status='PUBLISHED'
+             AND m.id IN (SELECT id FROM learning_modules WHERE ${this.modulesWhere})
+           ORDER BY m.unit_number, s.sort_order, s.id, c.sort_order, c.id, cl.sort_order, cl.id`,
+        )
+        .bind(level)
+        .all<Row>();
+      const byId = new Map<number, Dialogue & { complete: boolean }>();
+      for (const r of results) {
+        const id = Number(r.id);
+        let d = byId.get(id);
+        if (!d)
+          byId.set(
+            id,
+            (d = {
+              id,
+              title: String(r.title ?? ''),
+              context: (r.context as string | null) ?? null,
+              level: String(r.level),
+              moduleId: Number(r.moduleId),
+              unitNumber: Number(r.unitNumber),
+              lessonTitle: String(r.lessonTitle ?? ''),
+              lines: [],
+              complete: true,
+            }),
+          );
+        const audioUrl = String(r.audioUrl ?? '').trim();
+        if (!/^\/audio\/[0-9a-f]{32}\.mp3$/.test(audioUrl)) d.complete = false;
+        d.lines.push({
+          id: Number(r.lineId),
+          speaker: String(r.speaker ?? ''),
+          japanese: String(r.japanese ?? ''),
+          hiragana: (r.hiragana as string | null) ?? null,
+          romaji: (r.romaji as string | null) ?? null,
+          translation: (r.translation as string | null) ?? null,
+          audioUrl,
+        });
+      }
+      return [...byId.values()].filter(d => d.complete && d.lines.length).map(({ complete: _, ...d }) => d);
+    });
+  }
+  /** One published dialogue with recordings, or null. */
+  async dialogue(id: number): Promise<Dialogue | null> {
+    const [row] = (
+      await this.db
+        .prepare(
+          `SELECT l.level FROM conversations c JOIN lesson_sections s ON s.id=c.section_id
+           JOIN learning_modules m ON m.id=s.module_id JOIN jlpt_levels l ON l.id=m.level_id WHERE c.id=?`,
+        )
+        .bind(id)
+        .all<{ level: string }>()
+    ).results;
+    if (!row || !REFERENCE_LEVELS.includes(row.level)) return null;
+    return (await this.dialogues(row.level)).find(d => d.id === id) ?? null;
+  }
+
   /** Keeps a value built from public content (a rendered page, the sitemap) under the same cache rules. */
   remember<T>(key: string, compute: () => Promise<T>): Promise<T> {
     return this.cached(key, compute);
@@ -601,7 +690,7 @@ export async function readContent(
     path = url.pathname.replace(/\/$/, ''),
     p = url.searchParams;
   const isContent =
-    /^\/api\/v1\/(levels|modules|vocabulary|kanji|grammar|reference\/(grammar|kanji-words|kanji-readings|kanji|vocab|word)|quizzes\/module|tests\/templates|dictionary\/(search|jisho)|announcements\/(active|all))(\/|$)/.test(
+    /^\/api\/v1\/(levels|modules|vocabulary|kanji|grammar|reference\/(grammar|kanji-words|kanji-readings|kanji|vocab|word|dialogues|dialogue)|quizzes\/module|tests\/templates|dictionary\/(search|jisho)|announcements\/(active|all))(\/|$)/.test(
       path,
     );
   if (!isContent) return null;
@@ -665,6 +754,18 @@ export async function readContent(
     const level = p.get('level') ?? '';
     if (!REFERENCE_LEVELS.includes(level)) throw new HttpError(400, 'Unknown level');
     return { data: await content.kanjiReadings(level) };
+  }
+  if (path === '/api/v1/reference/dialogues') {
+    const level = p.get('level') ?? '';
+    if (!REFERENCE_LEVELS.includes(level)) throw new HttpError(400, 'Unknown level');
+    return { data: await content.dialogues(level) };
+  }
+  if (path === '/api/v1/reference/dialogue') {
+    const raw = p.get('id') ?? '';
+    if (!/^[1-9]\d{0,9}$/.test(raw)) throw new HttpError(400, 'A dialogue id is required');
+    const dialogue = await content.dialogue(Number(raw));
+    if (!dialogue) throw new HttpError(404, 'Dialogue not found');
+    return { data: dialogue };
   }
   if (path === '/api/v1/reference/word') {
     const word = p.get('w')?.trim() ?? '';
