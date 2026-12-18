@@ -259,7 +259,7 @@ export default function HomePage({ setPage }: { setPage: (p: Page) => void }) {
         <div className="flex flex-wrap gap-3 mt-5">
           {(
             [
-              ['tro-choi', Gamepad2, 'Trò chơi', 'Leo núi Phú Sĩ, thách đấu bạn bè, Kanji mỗi ngày'],
+              ['tro-choi', Gamepad2, 'Trò chơi', 'Leo núi Phú Sĩ, thách đấu bạn bè, bảng xếp hạng tuần'],
               ['tests', ClipboardCheck, 'Thi thử', 'Đề bốn phần như JLPT, bấm giờ, có giải thích'],
               ['minna', BookMarked, 'Minna no Nihongo', '25 bài sơ cấp: từ vựng, ngữ pháp, hội thoại, nghe'],
               ['writing', PenTool, 'Luyện viết', 'Hiragana, Katakana theo thứ tự nét'],

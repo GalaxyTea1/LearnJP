@@ -5,7 +5,7 @@ import { Study } from './study';
 import { Srs } from './srs';
 import { HttpError } from './http';
 
-export const gameTypes = z.enum(['QUIZ', 'MATCH', 'SPEED', 'FUJI', 'KANJI_DAILY', 'DUEL']);
+export const gameTypes = z.enum(['QUIZ', 'MATCH', 'SPEED', 'FUJI', 'DUEL']);
 export const kanaTypes = z.enum(['HIRAGANA', 'KATAKANA']);
 function parsed<T>(schema: Schema<T>, input: unknown): T {
   const r = schema.safeParse(input);

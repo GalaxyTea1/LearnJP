@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Check, X } from 'lucide-react';
 import { contentApi, gamesApi, type GameType } from '../services/api';
-import type { KanjiRef } from './daily';
 import type { Level, Pool, Question } from './questions';
 
 // What the games share: the question pool, one question on screen, saving a round, and sharing.
@@ -37,7 +36,7 @@ export function loadPool(level: Level) {
       contentApi.getVocabList(level),
       contentApi.getKanjiReadings(level),
     ]);
-    const meanings = new Map((kanji.data as KanjiRef[]).map(k => [k.id, k.meaning]));
+    const meanings = new Map((kanji.data as { id: number; meaning: string }[]).map(k => [k.id, k.meaning]));
     return {
       level,
       words: words.data,
@@ -66,26 +65,6 @@ export function usePool(level: Level | null) {
   }, [level, attempt]);
   return { pool, failed, retry: () => setAttempt(n => n + 1) };
 }
-const kanjiLists = new Map<string, Promise<KanjiRef[]>>();
-/** Every published kanji with its meaning, for the kanji of the day. */
-export function useKanjiList() {
-  const [list, setList] = useState<KanjiRef[] | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [attempt, setAttempt] = useState(0);
-  useEffect(() => {
-    let active = true;
-    setFailed(false);
-    memo(kanjiLists, 'all', () => contentApi.getReference('kanji').then(r => r.data as KanjiRef[])).then(
-      value => active && setList(value),
-      () => active && setFailed(true),
-    );
-    return () => {
-      active = false;
-    };
-  }, [attempt]);
-  return { list, failed, retry: () => setAttempt(n => n + 1) };
-}
-
 export function PoolState({ failed, retry }: { failed: boolean; retry: () => void }) {
   return failed ? (
     <div className="flex flex-col items-start gap-3 py-8">

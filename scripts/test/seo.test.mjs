@@ -118,7 +118,8 @@ test('static pages, private pages and unknown paths', async () => {
 test('the games page is indexable; a shared challenge previews as the challenge but is not indexed', async () => {
   const games = await page('/tro-choi');
   assert.match(games.title, /Trò chơi/);
-  assert.match(games.body, /<h2>Kanji mỗi ngày<\/h2>/);
+  assert.match(games.body, /<h2>Chinh phục Phú Sĩ<\/h2>/);
+  assert.doesNotMatch(games.body, /Kanji mỗi ngày/);
   assert.notEqual(games.noindex, true);
   assert.equal((await page('/tro-choi?choi=kanji')).path, '/tro-choi');
   const challenge = await page('/tro-choi?thach=' + encodeURIComponent('2.N4.7.83.m1-2-3-41.Lan <Anh>'));

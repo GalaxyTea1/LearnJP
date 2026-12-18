@@ -16,7 +16,6 @@ async function load(file) {
   return import(`data:text/javascript;base64,${Buffer.from(output.outputFiles[0].text).toString('base64')}`);
 }
 const g = await load('questions.ts');
-const d = await load('daily.ts');
 
 // A small level in course order, shaped like the reference lists.
 const words = [
@@ -71,6 +70,10 @@ const grammar = [
   ['Cách đếm đồ vật', 'cách đếm đồ vật'],
   ['Ôn 1: thể thường', 'N4-01・03: phân biệt'],
   ['Vます bỏ ます＋ながら', 'vừa làm A vừa làm B'],
+  ['この/その/あの N', 'N này / N đó / N kia'],
+  ['この / その / あの + N', 'N này / N đó / N kia (ôn)'],
+  ['普通形・現在肯定', 'thể thông thường'],
+  ['可能形：V（ら）れる', 'thể khả năng'],
 ].map(([name, meaning], i) => ({ id: 200 + i, name, meaning, level: 'N5' }));
 const pool = { level: 'N5', words, kanji, grammar };
 
@@ -116,7 +119,7 @@ test('kanji questions ask On or Kun only: all four options the same script, neve
   assert.equal(g.readings('ひ, -び, -か').join(), 'ひ,び,か');
 });
 
-test('a word reading keeps the word kana in every option', () => {
+test('a word reading keeps the word kana; the wrong readings are look-alikes of the word itself', () => {
   const drink = of('vr').find(q => q.prompt === '飲みます');
   assert.ok(drink, 'asked at least once');
   assert.equal(drink.options[drink.answer], 'のみます');
@@ -138,37 +141,60 @@ test('a word reading keeps the word kana in every option', () => {
   assert.ok(!of('vr').some(q => q.prompt === 'これ'), 'a kana word has no reading question');
   assert.deepEqual(g.frame('飲み物', 'のみもの').slots, ['の', 'もの']);
   assert.equal(g.frame('飲みます', 'たべます'), null, 'reading that does not fit the word');
+
+  const alike = (name, reading) => g.lookAlikeReadings(pool, { name, reading });
+  // Another reading of the same kanji first (金: キン, コン), then one sound changed.
+  assert.deepEqual(alike('お金', 'おかね').slice(0, 2), ['おきん', 'おこん']);
+  assert.ok(alike('お金', 'おかね').includes('おがね'), 'voiced');
+  assert.ok(alike('学生', 'がくせい').includes('がくせ'), 'long vowel dropped');
+  assert.ok(alike('学生', 'がくせい').includes('かくせい'), 'unvoiced');
+  assert.deepEqual(alike('飲みます', 'たべます'), [], 'a reading that does not fit gives none');
+  assert.ok(alike('飲みます', 'のみます').length >= 3, 'a short reading still gets three');
+  assert.ok(alike('電車', 'でんしゃ').includes('でんしゃう') === false);
+  // Before written kana only marked Kun stems count: 食 (た.べる) gives た, never ショク or たべる.
+  const eat = alike('食べます', 'たべます');
+  assert.ok(!eat.some(o => /しょくべ|たべるべ/.test(o)), eat.join());
+  // A challenge stores the look-alikes by place, and gets the same text back.
+  for (const q of of('vr')) assert.ok(q.options.every(o => !o.includes('undefined')));
 });
 
-test('meaning options are the same type of word', () => {
+test('meaning options are the same type of word, without grammar notes', () => {
   for (const q of of('vm').filter(q => q.prompt.endsWith('ます')))
     assert.ok(
       q.options.every(o => ['uống', 'nghỉ', 'đọc', 'sống', 'viết'].includes(o)),
       q.options.join(),
     );
   for (const q of of('vm').filter(q => q.prompt === '十分'))
-    assert.ok(
-      q.options.every(o => o.includes('(tính từ na)')),
-      q.options.join(),
-    );
+    assert.deepEqual([...q.options].sort(), ['nổi tiếng', 'tiện lợi', 'yên tĩnh', 'đủ'].sort());
+  assert.ok(!of('vm').some(q => q.options.some(o => /\((?:nhóm|tính từ|na|i)\b/.test(o))), 'no grammar notes');
   const student = of('vm').find(q => q.prompt === '学生');
   if (student) assert.equal(student.options[student.answer], 'học sinh', 'English half dropped');
 });
 
-test('grammar: the meaning is asked, the options are patterns as written, reviews and topics left out', () => {
+test('grammar: the meaning is asked, the options are patterns as written, each once', () => {
   for (const q of of('gm')) {
     assert.ok(
       q.options.every(o => /[ぁ-んァ-ヶ一-龯]/.test(o)),
       q.options.join(),
     );
-    assert.ok(!q.options.some(o => /（|：|ôn|bỏ/.test(o)), q.options.join());
+    assert.ok(!q.options.some(o => /：|ôn|bỏ|普通形・|可能形/.test(o)), q.options.join());
+    assert.equal(new Set(q.options.map(o => o.replace(/[\s+＋]/g, ''))).size, 4, 'no pattern twice');
     assert.equal(q.japanesePrompt, false);
     assert.equal(q.japaneseOptions, true);
   }
   assert.equal(g.patternText('N（vật）を Vます'), 'N を Vます');
   assert.equal(g.patternText('Vている：進行'), 'Vている');
-  assert.equal(g.patternText('Tổng ôn trợ từ N5'), null);
-  assert.equal(g.patternText('Vます bỏ ます＋ながら'), null);
+  assert.equal(g.patternText('可能形：V（ら）れる'), 'V（ら）れる');
+  assert.equal(g.patternText('使役：許可（～させてあげる／させてくれる）'), '～させてあげる／させてくれる');
+  assert.equal(g.patternText('～間（あいだ）'), '～間（あいだ）');
+  for (const name of [
+    'Tổng ôn trợ từ N5',
+    'Vます bỏ ます＋ながら',
+    '普通形・現在肯定',
+    'と・たら・なら・ばの使い分け',
+    '受身形：グループ1・2・3',
+  ])
+    assert.equal(g.patternText(name), null, name);
 });
 
 test('the climb gets harder: first stage meanings of early lessons, last stage Kun and late lessons', () => {
@@ -221,30 +247,4 @@ test('a challenge survives the link; old and bad links are refused', () => {
   assert.equal(g.decodeChallenge('rubbish'), null);
   assert.equal(g.decodeChallenge(g.encodeChallenge({ ...challenge, name: '' })).name, 'Một người bạn');
   assert.equal(g.resolve({ ...pool, level: 'N4' }, specs[0]), null, 'a question of another level');
-});
-
-test('kanji of the day: one per Vietnam date, the same for everyone, no repeats within a round', () => {
-  const list = [...'日本人学生先語私月火水木金土山川田大小中上下口目耳手足力'].map((name, i) => ({
-    id: i + 1,
-    name,
-    meaning: 'x',
-    level: 'N5',
-  }));
-  const midnightVn = Date.UTC(2026, 11, 18, 17);
-  assert.equal(d.dayNumber(midnightVn), 1);
-  assert.equal(d.dayNumber(midnightVn - 1), 0);
-  const picks = list.map((_, i) => d.kanjiOfDay(list, i + 1).name);
-  assert.equal(new Set(picks).size, d.dailyCandidates(list).length);
-  assert.equal(d.kanjiOfDay(list, 3), d.kanjiOfDay([...list].reverse(), 3));
-});
-
-test('kanji of the day: guesses ignore marks; clues hide the reading; the share text hides the answer', () => {
-  assert.ok(d.guessMatches('hoc', '学'));
-  assert.ok(d.guessMatches(' HỌC ', '学'));
-  assert.ok(!d.guessMatches('sinh', '学'));
-  assert.ok(d.guessMatches('dai', '大'));
-  assert.equal(d.dailyShare(12, 3, true), 'Kanji mỗi ngày #12 · 3/6\n🟥🟥🟩');
-  assert.equal(d.maskReading('Chủ nhật', '日'), 'Chủ …');
-  assert.equal(d.meaningClue('heart / tâm', '心'), 'heart (tiếng Anh)');
-  assert.equal(d.meaningClue('NHẬT — mặt trời, ngày', '日'), 'mặt trời, ngày');
 });

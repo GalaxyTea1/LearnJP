@@ -18,3 +18,4 @@ it, but every lookup then reads the whole table: apply it before deploying.
 0011_games_and_groups.sql: the games' score types (FUJI, KANJI_DAILY, DUEL; user_game_scores is rebuilt to
 change its CHECK, rows copied), an index for the weekly board, and `study_groups` with `study_group_members`.
 Apply BEFORE deploying the Worker that has the games: saving a score and the group routes need it.
+KANJI_DAILY stays allowed by the CHECK, but nothing writes it since the kanji of the day was removed.

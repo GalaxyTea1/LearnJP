@@ -37,7 +37,7 @@ const pageTitles: Partial<Record<Page, string>> = {
   translate: 'Dịch văn bản tiếng Nhật — LearnJP',
   dictionary: 'Từ điển Nhật – Việt: tra nghĩa, cách đọc, ví dụ — LearnJP',
   writing: 'Bảng chữ cái tiếng Nhật Hiragana, Katakana: cách đọc, thứ tự nét, tập viết — LearnJP',
-  'tro-choi': 'Trò chơi học tiếng Nhật: Kanji mỗi ngày, thách đấu bạn bè — LearnJP',
+  'tro-choi': 'Trò chơi học tiếng Nhật: leo núi Phú Sĩ, thách đấu bạn bè — LearnJP',
   admin: 'Quản trị — LearnJP',
   about: 'Giới thiệu LearnJP',
   privacy: 'Quyền riêng tư — LearnJP',

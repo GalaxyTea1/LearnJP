@@ -86,7 +86,6 @@ function gamesBody() {
     '<p>Ôn Kanji, từ vựng và ngữ pháp JLPT N5–N1 bằng trò chơi, miễn phí và không cần tài khoản.</p>',
     '<h2>Chinh phục Phú Sĩ</h2><p>Chọn cấp N5–N1 rồi leo 15 bậc qua ba chặng khó dần: nghĩa của từ và mẫu ngữ pháp, cách đọc từ và âm On, rồi âm Kun và các bài cuối cấp. Có trạm nghỉ ở bậc 5 và bậc 10 và ba quyền trợ giúp. Leo tới đỉnh thì thử cấp cao hơn.</p>',
     '<h2>Thách đấu bạn bè</h2><p>Trả lời 10 câu có tính giờ rồi gửi link qua Zalo hoặc Messenger. Bạn bè trả lời đúng 10 câu đó và thấy ngay ai thắng.</p>',
-    '<h2>Kanji mỗi ngày</h2><p>Mỗi ngày một chữ Hán cho mọi người. Đoán âm Hán Việt qua sáu gợi ý: số nét, bộ thủ, nghĩa, âm On và Kun, từ ví dụ.</p>',
     '<h2>Bảng xếp hạng tuần và nhóm học</h2><p>Điểm cộng dồn từ thứ Hai đến Chủ nhật. Tạo nhóm cho lớp học hoặc nhóm bạn để thi đua riêng.</p>',
   ].join('');
 }
@@ -105,9 +104,9 @@ function challengePage(raw: string | null): Omit<Page, 'path'> | null {
 
 const STATIC: Record<string, Omit<Page, 'path'>> = {
   '/tro-choi': {
-    title: 'Trò chơi học tiếng Nhật: Kanji mỗi ngày, thách đấu bạn bè — LearnJP',
+    title: 'Trò chơi học tiếng Nhật: leo núi Phú Sĩ, thách đấu bạn bè — LearnJP',
     description:
-      'Ôn Kanji, từ vựng và ngữ pháp N5–N1 bằng trò chơi miễn phí: leo núi Phú Sĩ để biết trình độ, thách đấu bạn bè qua link, đoán chữ Hán mỗi ngày và bảng xếp hạng tuần.',
+      'Ôn Kanji, từ vựng và ngữ pháp N5–N1 bằng trò chơi miễn phí: leo núi Phú Sĩ theo cấp độ, thách đấu bạn bè qua link và bảng xếp hạng tuần.',
   },
   '/minna': {
     title: 'Minna no Nihongo sơ cấp 1 và 2: 50 bài từ vựng, ngữ pháp, hội thoại — LearnJP',

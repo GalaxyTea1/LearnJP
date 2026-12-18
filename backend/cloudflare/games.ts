@@ -6,9 +6,10 @@ import { LearningDB, isGuardError, type Row } from './learning-db';
 // groups. Questions are made in the browser; only finished rounds reach the server.
 
 /** Highest score of one round, per game. The old types keep their old limit. */
-const MAX_SCORE = { FUJI: 15, KANJI_DAILY: 6, DUEL: 10, QUIZ: 100000, MATCH: 100000, SPEED: 100000 } as const;
-export const GAMES = ['FUJI', 'KANJI_DAILY', 'DUEL'] as const;
-const gameType = z.enum(['FUJI', 'KANJI_DAILY', 'DUEL', 'QUIZ', 'MATCH', 'SPEED']);
+const MAX_SCORE = { FUJI: 15, DUEL: 10, QUIZ: 100000, MATCH: 100000, SPEED: 100000 } as const;
+export const GAMES = ['FUJI', 'DUEL'] as const;
+// KANJI_DAILY (the kanji of the day) was removed; the table's CHECK still allows it, nothing writes it.
+const gameType = z.enum(['FUJI', 'DUEL', 'QUIZ', 'MATCH', 'SPEED']);
 const ROUNDS_PER_DAY = 50;
 const GROUPS_OWNED = 5;
 const GROUPS_JOINED = 10;
@@ -77,18 +78,6 @@ export class Games extends LearningDB {
         ROUNDS_PER_DAY,
       ),
     ];
-    // The kanji of the day counts once a day.
-    if (d.gameType === 'KANJI_DAILY') {
-      const day = d.details?.day;
-      if (!Number.isInteger(day)) throw new HttpError(400, 'Invalid request data');
-      statements.push(
-        this.guard(
-          `NOT EXISTS(SELECT 1 FROM user_game_scores WHERE user_id=? AND game_type='KANJI_DAILY' AND json_extract(details,'$.day')=?)`,
-          this.userId,
-          day,
-        ),
-      );
-    }
     try {
       const r = await this.batch([
         ...statements,
@@ -120,7 +109,7 @@ export class Games extends LearningDB {
     }
     const scoped = group ? ' AND s.user_id IN (SELECT user_id FROM study_group_members WHERE group_id=?)' : '';
     const daily = `SELECT s.user_id, s.game_type, date(s.played_at,'+7 hours') AS d, MAX(s.score) AS best
-      FROM user_game_scores s WHERE s.played_at>=? AND s.game_type IN ('FUJI','KANJI_DAILY','DUEL')${scoped}
+      FROM user_game_scores s WHERE s.played_at>=? AND s.game_type IN ('FUJI','DUEL')${scoped}
       GROUP BY s.user_id, s.game_type, d`;
     const args = group ? [since, group.id] : [since];
     const totals = `SELECT t.user_id, SUM(t.best) AS points, COUNT(DISTINCT t.d) AS days FROM (${daily}) t GROUP BY t.user_id`;

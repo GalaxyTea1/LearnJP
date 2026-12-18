@@ -46,6 +46,7 @@ export function Duel({ link }: { link: string | null }) {
   const [index, setIndex] = useState(0);
   const [chosen, setChosen] = useState<number | null>(null);
   const [score, setScore] = useState(0);
+  const [picks, setPicks] = useState<number[]>([]);
   const [result, setResult] = useState<Result | null>(null);
   const [now, setNow] = useState(Date.now());
   const [shareStatus, setShareStatus] = useState('');
@@ -73,6 +74,7 @@ export function Duel({ link }: { link: string | null }) {
     setIndex(0);
     setChosen(null);
     setScore(0);
+    setPicks([]);
     setResult(null);
     setShareStatus('');
     started.current = Date.now();
@@ -95,17 +97,21 @@ export function Duel({ link }: { link: string | null }) {
     const right = i === questions[index].answer;
     const total = score + (right ? 1 : 0);
     setScore(total);
-    // A short look at the answer, then the next question.
-    timer.current = window.setTimeout(() => {
-      if (index + 1 < questions.length) {
-        setIndex(index + 1);
-        setChosen(null);
-      } else {
-        const r = { score: total, seconds: seconds(Date.now() - started.current), specs: questions, level };
-        setResult(r);
-        saveScore(!!user, 'DUEL', total, { seconds: r.seconds, level });
-      }
-    }, 900);
+    setPicks([...picks, i]);
+    // A short look at the answer (longer after a wrong one, to read the right answer), then the next question.
+    timer.current = window.setTimeout(
+      () => {
+        if (index + 1 < questions.length) {
+          setIndex(index + 1);
+          setChosen(null);
+        } else {
+          const r = { score: total, seconds: seconds(Date.now() - started.current), specs: questions, level };
+          setResult(r);
+          saveScore(!!user, 'DUEL', total, { seconds: r.seconds, level });
+        }
+      },
+      right ? 800 : 1800,
+    );
   };
   const share = async () => {
     if (!result) return;
@@ -208,6 +214,34 @@ export function Duel({ link }: { link: string | null }) {
             <p className="text-sm text-muted-foreground">Đăng nhập để điểm được tính vào bảng xếp hạng tuần.</p>
           )}
         </div>
+        {questions && picks.some((p, i) => p !== questions[i].answer) && (
+          <div className="flex flex-col gap-3">
+            <h3 className="font-semibold">Các câu trả lời sai</h3>
+            <ul className="flex flex-col gap-2">
+              {questions.map((q, i) =>
+                picks[i] === q.answer ? null : (
+                  <li key={i} className="border border-border rounded-lg px-4 py-3 flex flex-col gap-1 text-sm">
+                    <span
+                      lang={q.japanesePrompt ? 'ja' : undefined}
+                      className={q.japanesePrompt ? 'font-jp text-lg' : ''}
+                    >
+                      {q.prompt}
+                    </span>
+                    <span>
+                      Đáp án: <strong lang={q.japaneseOptions ? 'ja' : undefined}>{q.options[q.answer]}</strong>
+                      {picks[i] !== undefined && (
+                        <span className="text-muted-foreground">
+                          {' '}
+                          · bạn chọn <span lang={q.japaneseOptions ? 'ja' : undefined}>{q.options[picks[i]]}</span>
+                        </span>
+                      )}
+                    </span>
+                  </li>
+                ),
+              )}
+            </ul>
+          </div>
+        )}
       </div>
     );
   }
@@ -255,9 +289,13 @@ export function Duel({ link }: { link: string | null }) {
         Trả lời 10 câu thật nhanh, rồi gửi link cho bạn bè qua Zalo hay Messenger. Họ sẽ gặp đúng 10 câu đó, có tính
         giờ, và thấy ngay ai thắng.
       </p>
+      <p className="text-sm text-muted-foreground">
+        10 câu khó dần trong cấp bạn chọn: nghĩa của từ và mẫu ngữ pháp, rồi cách đọc và âm On, cuối cùng là âm Kun và
+        các bài cuối cấp.
+      </p>
       <div className="flex flex-col gap-2">
         <span className="text-sm font-semibold">Cấp độ</span>
-        <div className="flex gap-2" role="radiogroup" aria-label="Cấp độ">
+        <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Cấp độ">
           {DUEL_LEVELS.map(l => (
             <button
               key={l}
