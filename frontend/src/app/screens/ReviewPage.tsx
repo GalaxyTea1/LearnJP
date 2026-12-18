@@ -112,7 +112,7 @@ export default function ReviewPage() {
   const header = (
     <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
       <div>
-        <h1 className="text-3xl md:text-4xl font-medium text-foreground">Ôn đúng lúc sắp quên</h1>
+        <h1 className="text-3xl md:text-4xl font-bold text-foreground">Ôn đúng lúc sắp quên</h1>
       </div>
       {user && (
         <div
@@ -266,7 +266,7 @@ export default function ReviewPage() {
               ))}
             </div>
           ) : (
-            <button onClick={() => setRevealed(true)} className="btn-solid px-5 py-3 justify-center">
+            <button onClick={() => setRevealed(true)} className="btn-accent px-5 py-3 justify-center">
               Lật thẻ <span className="text-xs opacity-70 hidden sm:inline">(phím cách)</span>
             </button>
           )}
@@ -317,7 +317,7 @@ export default function ReviewPage() {
                 <RotateCcw size={16} /> Học thêm thẻ mới
               </button>
             )}
-            <button onClick={() => navigateUrl('/learning')} className="btn-solid px-5 py-3">
+            <button onClick={() => navigateUrl('/learning')} className="btn-accent px-5 py-3">
               Học bài tiếp theo <ArrowRight size={16} />
             </button>
           </div>

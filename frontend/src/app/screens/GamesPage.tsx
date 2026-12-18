@@ -1,9 +1,8 @@
-import { Mountain, Swords, Trophy, PenLine } from 'lucide-react';
+import { Mountain, Swords, Trophy } from 'lucide-react';
 import { useBrowserUrl } from '../services/navigation';
 import { Link } from '../utils/referenceLinks';
 import { FujiClimb } from '../games/FujiClimb';
 import { Duel } from '../games/Duel';
-import { KanjiDaily } from '../games/KanjiDaily';
 import { WeeklyBoard } from '../games/WeeklyBoard';
 
 // /tro-choi: learning games made from the course's own kanji, words and grammar.
@@ -13,10 +12,9 @@ const GAMES = [
     key: 'phu-si',
     label: 'Chinh phục Phú Sĩ',
     icon: Mountain,
-    lead: 'Leo 15 bậc từ N5 lên N1 để biết trình độ của bạn.',
+    lead: 'Chọn cấp N5–N1 và leo 15 bậc, câu hỏi khó dần theo từng chặng.',
   },
   { key: 'thach-dau', label: 'Thách đấu', icon: Swords, lead: 'Trả lời 10 câu, gửi link để bạn bè đấu lại.' },
-  { key: 'kanji', label: 'Kanji mỗi ngày', icon: PenLine, lead: 'Mỗi ngày một chữ Hán, đoán âm Hán Việt qua gợi ý.' },
   { key: 'bang-xep-hang', label: 'Bảng xếp hạng', icon: Trophy, lead: 'Điểm tuần của mọi người và của nhóm học.' },
 ] as const;
 type GameKey = (typeof GAMES)[number]['key'];
@@ -40,11 +38,11 @@ export default function GamesPage() {
       <header className="flex flex-col gap-2">
         <h1 className="text-3xl font-bold">Trò chơi tiếng Nhật</h1>
         <p className="text-muted-foreground">
-          Ôn Kanji, từ vựng và ngữ pháp N5–N1 bằng trò chơi: leo núi Phú Sĩ, thách đấu bạn bè, đoán chữ Hán mỗi ngày.
-          Chơi ngay không cần tài khoản.
+          Ôn Kanji, từ vựng và ngữ pháp N5–N1 bằng trò chơi: leo núi Phú Sĩ theo cấp độ và thách đấu bạn bè. Chơi ngay
+          không cần tài khoản.
         </p>
       </header>
-      <nav className="flex gap-2 overflow-x-auto -mx-6 px-6 pb-1" aria-label="Chọn trò chơi">
+      <nav className="flex gap-2 overflow-x-auto scrollbar-none scroll-fade -mx-6 px-6" aria-label="Chọn trò chơi">
         {GAMES.map(g => {
           const Icon = g.icon;
           const selected = g.key === game;
@@ -52,11 +50,8 @@ export default function GamesPage() {
             <Link
               key={g.key}
               href={`/tro-choi?choi=${g.key}`}
-              className={`shrink-0 flex items-center gap-2 px-4 min-h-11 rounded-full border text-sm font-semibold ${
-                selected
-                  ? 'border-accent bg-accent text-accent-foreground'
-                  : 'border-border bg-card hover:border-foreground'
-              }`}
+              aria-current={selected ? 'page' : undefined}
+              className="chip shrink-0"
             >
               <Icon size={16} /> {g.label}
             </Link>
@@ -70,7 +65,6 @@ export default function GamesPage() {
         </div>
         {game === 'phu-si' && <FujiClimb />}
         {game === 'thach-dau' && <Duel key={challenge ?? 'new'} link={challenge} />}
-        {game === 'kanji' && <KanjiDaily />}
         {game === 'bang-xep-hang' && <WeeklyBoard invite={invite} />}
       </div>
     </section>

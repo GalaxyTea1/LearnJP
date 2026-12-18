@@ -87,7 +87,7 @@ function NotFound() {
   }, []);
   return (
     <section className="max-w-4xl mx-auto px-6 py-12 flex flex-col items-start gap-4">
-      <h1 className="text-2xl font-semibold">Không tìm thấy từ này</h1>
+      <h1 className="text-2xl font-bold">Không tìm thấy từ này</h1>
       <p className="text-sm text-muted-foreground">Từ này chưa có trong các bài học của LearnJP.</p>
       <div className="flex flex-wrap gap-3">
         <Link href={ROOT} className="btn-outline px-5 py-3">
@@ -145,35 +145,33 @@ function ListView({ level }: { level: string }) {
 
   return (
     <section className="max-w-5xl mx-auto px-6 py-10 flex flex-col gap-6">
-      <ReferenceTabs current="tu-vung" />
+      <ReferenceTabs current="tu-vung" search={false} />
       <header className="flex flex-col gap-3">
-        <h1 className="text-3xl font-medium">Từ vựng tiếng Nhật {level}</h1>
+        <h1 className="text-3xl font-bold">Từ vựng tiếng Nhật {level}</h1>
         <p className="text-sm text-muted-foreground leading-relaxed max-w-3xl">
           {items.length} từ vựng {level} theo từng bài. Mỗi từ có cách đọc, âm Hán Việt, nghĩa tiếng Việt và câu ví dụ.
         </p>
       </header>
       <div className="flex flex-wrap gap-2" aria-label="Chọn cấp độ">
         {JLPT_LEVELS.map(l => (
-          <Link
-            key={l}
-            href={levelPath(l)}
-            className={`min-h-11 px-5 border text-sm font-semibold flex items-center ${l === level ? 'border-foreground bg-foreground text-background' : 'border-border text-muted-foreground hover:text-foreground'}`}
-          >
+          <Link key={l} href={levelPath(l)} aria-current={l === level ? 'page' : undefined} className="chip px-5">
             {l}
           </Link>
         ))}
       </div>
-      <label className="flex items-center gap-2 border border-border px-3 min-h-11 max-w-md">
+      <label className="flex items-center gap-2 rounded-xl border border-border bg-card px-3 min-h-11 max-w-md focus-within:border-accent">
         <Search size={16} className="text-muted-foreground" />
         <input
           value={query}
           onChange={e => setQuery(e.target.value)}
-          placeholder={`Lọc danh sách ${level}…`}
+          placeholder="Tìm chữ, cách đọc, nghĩa…"
           className="flex-1 bg-transparent outline-none text-sm py-2"
-          aria-label={`Lọc danh sách ${level}`}
+          aria-label={`Tìm trong danh sách ${level}`}
         />
       </label>
-      {!shown.length && <p className="text-sm text-muted-foreground">Không có kết quả phù hợp.</p>}
+      {!shown.length && (
+        <p className="text-sm text-muted-foreground">Không có trong {level}. Hãy thử cấp độ khác ở trên.</p>
+      )}
       {units.map(unit => (
         <section key={unit} className="flex flex-col gap-3">
           <h2 className="text-sm font-semibold text-muted-foreground">
@@ -186,7 +184,7 @@ function ListView({ level }: { level: string }) {
                 <li key={i.id} className="flex-[1_1_15rem] max-w-full">
                   <Link
                     href={wordPath(i.name.trim())}
-                    className="h-full border border-border px-4 py-3 flex flex-col gap-0.5 hover:border-foreground/40"
+                    className="h-full rounded-xl border border-border px-4 py-3 flex flex-col gap-0.5 ref-card"
                   >
                     <span className="flex flex-wrap items-baseline gap-x-2">
                       <span lang="ja" className="text-lg font-medium">
@@ -317,7 +315,7 @@ function WordView({ text }: { text: string }) {
               <li key={k.name}>
                 <Link
                   href={referencePath('kanji', { id: 0, name: k.name })}
-                  className="min-w-24 border border-border px-4 py-3 flex items-center gap-3 hover:border-foreground/40"
+                  className="min-w-24 rounded-xl border border-border px-4 py-3 flex items-center gap-3 ref-card"
                 >
                   <span lang="ja" className="text-3xl">
                     {k.name}
@@ -333,7 +331,7 @@ function WordView({ text }: { text: string }) {
         </section>
       )}
 
-      <div className="border border-border p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="rounded-xl border border-border p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <p className="text-sm">
           Học từ này trong{' '}
           <strong>
@@ -341,7 +339,7 @@ function WordView({ text }: { text: string }) {
           </strong>
           , kèm ngữ pháp, hội thoại và bài kiểm tra.
         </p>
-        <button onClick={() => openStudyModule(first.moduleId)} className="btn-solid min-h-11 px-5 text-sm shrink-0">
+        <button onClick={() => openStudyModule(first.moduleId)} className="btn-accent min-h-11 px-5 text-sm shrink-0">
           <BookOpen size={15} /> Vào bài học
         </button>
       </div>
@@ -354,7 +352,7 @@ function WordView({ text }: { text: string }) {
               <li key={w}>
                 <Link
                   href={wordPath(w)}
-                  className="min-h-11 px-3 border border-border flex items-center hover:border-foreground/40"
+                  className="min-h-11 px-3 rounded-xl border border-border flex items-center ref-card"
                 >
                   <span lang="ja">{w}</span>
                 </Link>

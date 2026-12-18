@@ -24,7 +24,7 @@ export default function WritingPage() {
     <div className="max-w-6xl mx-auto py-12 px-6 flex flex-col gap-10">
       {word && <WordModal word={word} onClose={close} />}
       <header className="flex flex-col gap-3">
-        <h1 className="text-3xl md:text-4xl font-medium text-foreground">
+        <h1 className="text-3xl md:text-4xl font-bold text-foreground">
           Bảng chữ cái tiếng Nhật: Hiragana và Katakana
         </h1>
         <p className="text-muted-foreground max-w-[70ch] leading-relaxed">
@@ -34,14 +34,14 @@ export default function WritingPage() {
       </header>
 
       <section className="flex flex-col gap-4">
-        <div className="flex border border-border w-fit" role="tablist" aria-label="Bảng chữ">
+        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Bảng chữ">
           {(['hiragana', 'katakana'] as const).map(tab => (
             <button
               key={tab}
               role="tab"
               aria-selected={script === tab}
               onClick={() => setScript(tab)}
-              className={`px-6 min-h-11 text-sm font-medium transition-colors ${script === tab ? 'bg-primary text-primary-foreground' : 'bg-card text-muted-foreground hover:text-foreground'}`}
+              className="chip px-6"
             >
               {tab === 'hiragana' ? 'Hiragana' : 'Katakana'}
             </button>
@@ -55,7 +55,7 @@ export default function WritingPage() {
                 key={i}
                 onClick={() => open(k.char, k.rom)}
                 aria-label={`${k.char}, đọc là ${k.rom}`}
-                className="w-[calc(20%-0.4rem)] sm:w-[calc(10%-0.45rem)] bg-card border border-border flex flex-col items-center justify-center py-3 hover:border-accent hover:bg-accent/5 group"
+                className="w-[calc(20%-0.4rem)] sm:w-[calc(10%-0.45rem)] bg-card rounded-xl border border-border flex flex-col items-center justify-center py-3 hover:border-accent hover:bg-accent/5 group"
               >
                 <span
                   lang="ja"
@@ -151,7 +151,7 @@ function KanaQuiz({ script }: { script: Script }) {
                     setPicked(o.rom);
                     if (right) setScore(s => s + 1);
                   }}
-                  className={`flex-1 basis-[calc(50%-0.25rem)] min-h-12 border font-mono text-lg flex items-center justify-center gap-2 ${state === 'right' ? 'border-green-600 bg-green-50 text-green-800 dark:bg-green-950/40 dark:text-green-300' : state === 'wrong' ? 'border-rose-600 bg-rose-50 text-rose-800 dark:bg-rose-950/40 dark:text-rose-300' : 'border-border enabled:hover:border-foreground/40'}`}
+                  className={`flex-1 basis-[calc(50%-0.25rem)] min-h-12 border font-mono text-lg flex items-center justify-center gap-2 ${state === 'right' ? 'border-green-600 bg-green-50 text-green-800' : state === 'wrong' ? 'border-rose-600 bg-rose-50 text-rose-800' : 'border-border enabled:hover:border-foreground/40'}`}
                 >
                   {state === 'right' && <Check size={16} />}
                   {state === 'wrong' && <X size={16} />}
@@ -166,7 +166,7 @@ function KanaQuiz({ script }: { script: Script }) {
                 setAt(n => n + 1);
                 setPicked(null);
               }}
-              className="btn-solid self-end min-h-11 px-5 text-sm"
+              className="btn-accent self-end min-h-11 px-5 text-sm"
               autoFocus
             >
               {at + 1 < questions.length ? 'Câu tiếp' : 'Xem kết quả'}

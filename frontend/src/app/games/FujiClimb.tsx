@@ -1,30 +1,53 @@
-import { useMemo, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { ArrowRight, Flag, Lightbulb, Mountain, RefreshCw, Scissors, Share2 } from 'lucide-react';
 import { useAuth } from '../components/auth/AuthProvider';
 import {
   CLIMB_STEPS,
   LEVELS,
   SAFE_STEPS,
-  estimate,
+  STAGES,
   fallTo,
   halve,
   makeQuestion,
+  newSeed,
   random,
   resolve,
-  stepLevel,
+  stepTier,
+  verdict,
+  type Level,
   type Question,
+  type Tier,
 } from './questions';
 import { PoolState, QuestionCard, saveScore, shareText, showGame, usePool } from './shared';
-import { Link } from '../utils/referenceLinks';
+import { Link, referencePath, wordPath } from '../utils/referenceLinks';
 
-// The Fuji climb: fifteen questions, three per level from N5 to N1. A wrong answer drops the climber to
-// the last safe station passed (step 5 or 10); stopping keeps every step climbed. Three helps per climb.
+// The Fuji climb: fifteen questions in the level the learner picks, in three stages that get harder
+// (steps 1–5, 6–10, 11–15). A wrong answer drops the climber to the last safe station passed (step 5
+// or 10); stopping keeps every step climbed. Three helps per climb, each once.
 type Help = 'half' | 'hint' | 'swap';
 type End = { steps: number; stopped: boolean };
+const LEVEL_KEY = 'learnjp_fuji_level';
+function savedLevel(): Level {
+  try {
+    const value = localStorage.getItem(LEVEL_KEY) as Level | null;
+    return value && LEVELS.includes(value) ? value : 'N5';
+  } catch {
+    return 'N5';
+  }
+}
+const TIERS: Tier[] = [3, 2, 1];
+
+/** Where to read about the item a question was on. */
+function itemPath(q: Question) {
+  if (q.kind === 'gm') return referencePath('grammar', { id: q.ids[q.answer], name: '' });
+  if (q.kind === 'ko' || q.kind === 'kk') return referencePath('kanji', { id: 0, name: q.prompt });
+  return wordPath(q.prompt);
+}
 
 export function FujiClimb() {
-  const { pool, failed, retry } = usePool();
   const { user } = useAuth();
+  const [level, setLevel] = useState<Level>(savedLevel);
+  const { pool, failed, retry } = usePool(level);
   const [playing, setPlaying] = useState(false);
   const [step, setStep] = useState(1);
   const [question, setQuestion] = useState<Question | null>(null);
@@ -39,18 +62,22 @@ export function FujiClimb() {
 
   const next = (at: number) => {
     if (!pool) return;
-    // A level with too few items borrows from the next level down, so the climb never stalls.
-    const levels = LEVELS.slice(0, LEVELS.indexOf(stepLevel(at)) + 1).reverse();
-    let spec = null;
-    for (const level of levels) if ((spec = makeQuestion(pool, level, rng.current, seen.current))) break;
-    const q = spec && resolve(pool, spec);
-    setQuestion(q);
+    const spec = makeQuestion(pool, stepTier(at), rng.current, seen.current);
+    setQuestion(spec && resolve(pool, spec));
     setChosen(null);
     setHidden([]);
     setHint(null);
   };
+  const choose = (value: Level) => {
+    setLevel(value);
+    setEnd(null);
+    try {
+      localStorage.setItem(LEVEL_KEY, value);
+    } catch {}
+  };
   const start = () => {
-    rng.current = random((Date.now() ^ (Math.random() * 2 ** 32)) >>> 0);
+    if (!pool) return;
+    rng.current = random(newSeed());
     seen.current = new Set();
     setPlaying(true);
     setStep(1);
@@ -63,11 +90,7 @@ export function FujiClimb() {
   const finish = (result: End) => {
     setEnd(result);
     setPlaying(false);
-    saveScore(!!user, 'FUJI', result.steps, { stopped: result.stopped });
-  };
-  const choose = (i: number) => {
-    if (!question || chosen !== null) return;
-    setChosen(i);
+    saveScore(!!user, 'FUJI', result.steps, { level, stopped: result.stopped });
   };
   const advance = () => {
     if (!question || chosen === null) return;
@@ -83,31 +106,29 @@ export function FujiClimb() {
     else if (kind === 'hint') {
       // Grammar has no hint of its own: the help removes one wrong option instead.
       if (question.hint) setHint(question.hint);
-      else setHidden([[0, 1, 2, 3].find(i => i !== question.answer)!]);
+      else setHidden([[0, 1, 2, 3].find(i => i !== question.answer && !hidden.includes(i))!]);
     } else next(step);
   };
 
-  const result = end && estimate(end.steps);
+  const result = end && verdict(end.steps, level);
   const share = async () => {
-    if (!end || !result) return;
-    const level = result.level ? ` (trình độ khoảng ${result.level})` : '';
+    if (!end) return;
     setShareStatus(
       await shareText(
-        `Mình leo được ${end.steps}/${CLIMB_STEPS} bậc núi Phú Sĩ tiếng Nhật trên LearnJP${level}. Bạn leo được bao nhiêu?`,
+        `Mình leo được ${end.steps}/${CLIMB_STEPS} bậc núi Phú Sĩ tiếng Nhật ${level} trên LearnJP. Bạn leo được bao nhiêu?`,
         `${window.location.origin}/tro-choi?choi=phu-si`,
       ),
     );
   };
-  const ladder = useMemo(() => Array.from({ length: CLIMB_STEPS }, (_, i) => CLIMB_STEPS - i), []);
 
-  if (!pool) return <PoolState failed={failed} retry={retry} />;
-
+  // —— Choosing a level, and the result of the last climb ——
   if (!playing)
     return (
       <div className="flex flex-col gap-6">
-        {end && result ? (
+        {end && result && (
           <div className="border border-border bg-card rounded-lg p-5 md:p-6 flex flex-col gap-3" role="status">
             <span className="text-xs font-semibold text-accent">
+              {level} ·{' '}
               {end.stopped ? 'Bạn đã dừng lại' : end.steps === CLIMB_STEPS ? 'Lên tới đỉnh!' : 'Trượt chân rồi'}
             </span>
             <p className="text-3xl font-bold">
@@ -116,24 +137,29 @@ export function FujiClimb() {
             <p>{result.text}</p>
             {!end.stopped && end.steps < CLIMB_STEPS && question && (
               <p className="text-sm text-muted-foreground">
-                Câu vừa rồi: <span lang="ja">{question.prompt}</span> → {question.options[question.answer]}.
-                {(question.kind === 'hv' || question.kind === 'km') && (
-                  <>
-                    {' '}
-                    <Link href={`/kanji?chu=${encodeURIComponent(question.prompt)}`} className="text-accent underline">
-                      Xem chữ này
-                    </Link>
-                  </>
-                )}
+                Câu vừa rồi: <span lang={question.japanesePrompt ? 'ja' : undefined}>{question.prompt}</span> →{' '}
+                <span lang={question.japaneseOptions ? 'ja' : undefined} className="text-foreground font-semibold">
+                  {question.options[question.answer]}
+                </span>
+                .{' '}
+                <Link href={itemPath(question)} className="text-accent underline">
+                  Xem lại
+                </Link>
               </p>
             )}
             {!user && (
               <p className="text-sm text-muted-foreground">Đăng nhập để điểm được tính vào bảng xếp hạng tuần.</p>
             )}
             <div className="flex flex-wrap gap-3 mt-1">
-              <button onClick={start} className="btn-accent px-5">
-                <RefreshCw size={16} /> Leo lại
-              </button>
+              {result.next ? (
+                <button onClick={() => choose(result.next!)} className="btn-accent px-5">
+                  Chọn {result.next} <ArrowRight size={16} />
+                </button>
+              ) : (
+                <button onClick={start} disabled={!pool} className="btn-accent px-5 disabled:opacity-50">
+                  <RefreshCw size={16} /> Leo lại {level}
+                </button>
+              )}
               <button onClick={share} className="btn-outline px-5">
                 <Share2 size={16} /> Chia sẻ kết quả
               </button>
@@ -144,54 +170,95 @@ export function FujiClimb() {
               </p>
             )}
           </div>
-        ) : (
-          <div className="flex flex-col gap-4">
-            <p>
-              Leo 15 bậc lên đỉnh Phú Sĩ, mỗi bậc một câu hỏi. Ba bậc đầu là N5, rồi khó dần qua N4, N3, N2 và ba bậc
-              cuối là N1. Bạn dừng ở bậc nào, đó là trình độ hiện tại của bạn.
-            </p>
-            <ul className="text-sm text-muted-foreground flex flex-col gap-1.5 list-disc pl-5">
-              <li>Trả lời sai: trượt về trạm nghỉ gần nhất đã qua (bậc 5 hoặc bậc 10).</li>
-              <li>Muốn chắc ăn: bấm "Dừng lại" để giữ số bậc đã leo.</li>
-              <li>Ba quyền trợ giúp, mỗi quyền dùng một lần: bỏ 2 đáp án sai, gợi ý, đổi câu khác.</li>
-            </ul>
-          </div>
         )}
-        {!end && (
-          <button onClick={start} className="btn-accent px-6 self-start">
-            <Mountain size={18} /> Bắt đầu leo <ArrowRight size={16} />
+
+        <div className="flex flex-col gap-2">
+          <span className="text-sm font-semibold">Chọn cấp độ</span>
+          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Cấp độ">
+            {LEVELS.map(l => (
+              <button
+                key={l}
+                role="radio"
+                aria-checked={level === l}
+                onClick={() => choose(l)}
+                className={`px-5 min-h-11 rounded-full border text-sm font-semibold ${
+                  level === l ? 'border-accent bg-accent text-accent-foreground' : 'border-border bg-card'
+                }`}
+              >
+                {l}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <p>
+            Leo 15 bậc, mỗi bậc một câu hỏi {level}. Càng lên cao câu hỏi càng khó, chia làm ba chặng với hai trạm nghỉ:
+          </p>
+          <ol className="flex flex-col gap-2">
+            {([1, 2, 3] as Tier[]).map(t => (
+              <li key={t} className="flex gap-3 text-sm">
+                <span className="font-semibold w-32 shrink-0 whitespace-nowrap">
+                  {STAGES[t].name}{' '}
+                  <span className="text-muted-foreground font-normal">
+                    · bậc {t * 5 - 4}–{t * 5}
+                  </span>
+                </span>
+                <span className="text-muted-foreground">{STAGES[t].text}</span>
+              </li>
+            ))}
+          </ol>
+          <ul className="text-sm text-muted-foreground flex flex-col gap-1.5 list-disc pl-5">
+            <li>Trả lời sai: trượt về trạm nghỉ gần nhất đã qua (bậc 5 hoặc bậc 10).</li>
+            <li>Muốn chắc ăn: bấm "Dừng lại" để giữ số bậc đã leo.</li>
+            <li>Ba quyền trợ giúp, mỗi quyền dùng một lần: bỏ 2 đáp án sai, gợi ý, đổi câu khác.</li>
+          </ul>
+        </div>
+
+        {pool || !failed ? (
+          <button onClick={start} disabled={!pool} className="btn-accent px-6 self-start disabled:opacity-60">
+            <Mountain size={18} /> {pool ? `Bắt đầu leo ${level}` : 'Đang chuẩn bị câu hỏi…'}
+            {pool && <ArrowRight size={16} />}
           </button>
+        ) : (
+          <PoolState failed retry={retry} />
         )}
       </div>
     );
 
+  // —— Climbing ——
+  const tier = stepTier(step);
   return (
     <div className="flex flex-col md:flex-row gap-6">
-      <ol className="hidden md:flex flex-col gap-0.5 w-36 shrink-0 text-sm" aria-label="Các bậc">
-        {ladder.map(s => (
-          <li
-            key={s}
-            className={`flex justify-between px-3 py-1 rounded ${
-              s === step
-                ? 'bg-accent text-accent-foreground font-semibold'
-                : s < step
-                  ? 'text-success'
-                  : 'text-muted-foreground'
-            }`}
-          >
-            <span>
-              Bậc {s}
-              {SAFE_STEPS.includes(s) && <Flag size={12} className="inline ml-1 align-[-1px]" aria-label="trạm nghỉ" />}
-            </span>
-            <span>{stepLevel(s)}</span>
+      <ol className="hidden md:flex flex-col gap-0.5 w-40 shrink-0 text-sm" aria-label="Các bậc">
+        {TIERS.map(t => (
+          <li key={t} className="flex flex-col gap-0.5">
+            <span className="text-xs font-semibold text-muted-foreground px-3 pt-2 pb-1">{STAGES[t].name}</span>
+            <ol className="flex flex-col gap-0.5">
+              {Array.from({ length: 5 }, (_, i) => t * 5 - i).map(s => (
+                <li
+                  key={s}
+                  className={`flex justify-between items-center px-3 py-1 rounded ${
+                    s === step
+                      ? 'bg-accent text-accent-foreground font-semibold'
+                      : s < step
+                        ? 'text-success'
+                        : 'text-muted-foreground'
+                  }`}
+                >
+                  <span>Bậc {s}</span>
+                  {SAFE_STEPS.includes(s) && <Flag size={12} aria-label="trạm nghỉ" />}
+                </li>
+              ))}
+            </ol>
           </li>
         ))}
       </ol>
       <div className="flex-1 flex flex-col gap-5 min-w-0">
         <div className="flex items-center justify-between gap-3">
           <span className="font-semibold">
-            Bậc {step}/{CLIMB_STEPS}
-            <span className="md:hidden text-muted-foreground font-normal"> · {stepLevel(step)}</span>
+            {level} · Bậc {step}/{CLIMB_STEPS}
+            <span className="text-muted-foreground font-normal"> · {STAGES[tier].name}</span>
           </span>
           <button
             onClick={() => finish({ steps: step - 1, stopped: true })}
@@ -205,7 +272,7 @@ export function FujiClimb() {
           <span className="h-full bg-accent" style={{ width: `${((step - 1) / CLIMB_STEPS) * 100}%` }} />
         </span>
         {question ? (
-          <QuestionCard question={question} chosen={chosen} hidden={hidden} hint={hint} onChoose={choose} />
+          <QuestionCard question={question} chosen={chosen} hidden={hidden} hint={hint} onChoose={setChosen} />
         ) : (
           <p className="text-muted-foreground">Không tạo được câu hỏi cho bậc này.</p>
         )}
@@ -220,7 +287,7 @@ export function FujiClimb() {
             <button
               key={kind}
               onClick={() => help(kind)}
-              disabled={used.includes(kind) || chosen !== null}
+              disabled={used.includes(kind) || chosen !== null || !question}
               className="btn-outline px-4 text-sm disabled:opacity-40"
             >
               <Icon size={15} /> {label}

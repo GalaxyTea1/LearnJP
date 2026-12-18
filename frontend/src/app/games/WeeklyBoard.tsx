@@ -127,7 +127,7 @@ export function WeeklyBoard({ invite }: { invite: string | null }) {
     <div className="flex flex-col gap-6">
       <p className="text-sm text-muted-foreground">
         Điểm tuần tính từ thứ Hai đến Chủ nhật. Mỗi ngày, lượt chơi tốt nhất của mỗi trò được cộng: Phú Sĩ tối đa 15,
-        Thách đấu tối đa 10, Kanji mỗi ngày tối đa 6 điểm. Chơi đều mỗi ngày quan trọng hơn chơi nhiều lần.
+        Thách đấu tối đa 10 điểm. Chơi đều mỗi ngày quan trọng hơn chơi nhiều lần.
       </p>
 
       {invite && user && (

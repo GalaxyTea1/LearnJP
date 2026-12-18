@@ -593,14 +593,12 @@ test('HTTP routes enforce authentication, CSRF, validation and serialize learner
   assert.deepEqual((await db.prepare('PRAGMA foreign_key_check').all()).results, []);
 });
 
-test('game scores: limits per game, the kanji of the day once, and a weekly board of daily bests', async () => {
+test('game scores: limits per game, removed games refused, and a weekly board of daily bests', async () => {
   const one = new Games(db, 1),
     two = new Games(db, 2);
   await assert.rejects(one.score({ gameType: 'FUJI', score: 16 }), { status: 400 });
   await assert.rejects(one.score({ gameType: 'DUEL', score: 11 }), { status: 400 });
-  await assert.rejects(one.score({ gameType: 'KANJI_DAILY', score: 4 }), { status: 400 }, 'needs the day');
-  assert.equal((await one.score({ gameType: 'KANJI_DAILY', score: 4, details: { day: 3 } })).saved, true);
-  assert.equal((await one.score({ gameType: 'KANJI_DAILY', score: 6, details: { day: 3 } })).saved, false);
+  await assert.rejects(one.score({ gameType: 'KANJI_DAILY', score: 4, details: { day: 3 } }), { status: 400 });
   // Two climbs today: only the better one counts.
   await one.score({ gameType: 'FUJI', score: 5 });
   await one.score({ gameType: 'FUJI', score: 9 });
@@ -614,12 +612,12 @@ test('game scores: limits per game, the kanji of the day once, and a weekly boar
   assert.deepEqual(
     board.entries.map(e => [e.rank, e.points, e.me, e.name]),
     [
-      [1, 13, true, null],
+      [1, 9, true, null],
       [2, 8, false, null],
     ],
     'generated usernames are not shown',
   );
-  assert.deepEqual(board.me, { rank: 1, points: 13 });
+  assert.deepEqual(board.me, { rank: 1, points: 9 });
   assert.equal((await new Games(db, 0).weekly()).me, null, 'guests see the board without a rank');
   await two.setName({ name: '  Lan   Anh ' });
   assert.equal((await one.weekly()).entries[1].name, 'Lan Anh');

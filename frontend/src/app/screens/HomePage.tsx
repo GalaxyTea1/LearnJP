@@ -1,9 +1,10 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { ReminderCard } from '../components/ReminderCard';
 import { InstallCard } from '../components/InstallCard';
+import { TryItCard } from '../components/TryItCard';
 import { saveReminderState } from '../services/reminderState';
 import { navigateUrl, openStudyModule } from '../services/navigation';
-import { ArrowRight, BookMarked, ClipboardCheck, Flame, Gamepad2, Languages, Layers, PenTool } from 'lucide-react';
+import { ArrowRight, BookMarked, ClipboardCheck, Flame, Gamepad2, Languages, Layers, Mic, PenTool } from 'lucide-react';
 import { reviewApi } from '../services/api';
 import type { Page } from '../data/basicData';
 import { useAuth } from '../components/auth/AuthProvider';
@@ -29,7 +30,6 @@ export default function HomePage({ setPage }: { setPage: (p: Page) => void }) {
     if (next) openStudyModule(next.id);
     else setPage('learning');
   };
-  const firstLevel = levels[0];
   // What the daily reminder will name: the lesson in progress, or none.
   const ready = !catalog.loading && !catalog.error && !catalog.progressLoading && !catalog.progressError;
   const lessonKey = continuing && next && current ? `${next.id}:${next.progressPercent}` : '';
@@ -97,6 +97,9 @@ export default function HomePage({ setPage }: { setPage: (p: Page) => void }) {
                   Thử lại
                 </button>
               </div>
+            ) : next && current && !user && !continuing && next.unitNumber === 1 ? (
+              // A new visitor tries one word first; the hero's button is the way into the lesson.
+              <TryItCard onStart={start} startLabel="Bắt đầu bài 1" words={next._count.vocabulary} />
             ) : next && current ? (
               <>
                 <div className="flex items-center gap-2 text-sm">
@@ -129,18 +132,7 @@ export default function HomePage({ setPage }: { setPage: (p: Page) => void }) {
                     </div>
                   </div>
                 )}
-                <button onClick={start} className="btn-solid w-full mt-6 px-5">
-                  {continuing ? 'Học tiếp bài này' : 'Vào bài học'} <ArrowRight size={16} />
-                </button>
                 {user && current.count > 0 && <StampStrip done={current.completed} total={current.count} />}
-                {!user && firstLevel && !continuing && (
-                  <p className="mt-4 text-sm text-muted-foreground">
-                    Đã biết Hiragana, Katakana?{' '}
-                    <button onClick={() => setPage('learning')} className="link-underline text-accent font-medium">
-                      Chọn cấp độ khác
-                    </button>
-                  </p>
-                )}
               </>
             ) : (
               <>
@@ -259,7 +251,8 @@ export default function HomePage({ setPage }: { setPage: (p: Page) => void }) {
         <div className="flex flex-wrap gap-3 mt-5">
           {(
             [
-              ['tro-choi', Gamepad2, 'Trò chơi', 'Leo núi Phú Sĩ, thách đấu bạn bè, Kanji mỗi ngày'],
+              ['shadowing', Mic, 'Shadowing', 'Nghe từng câu hội thoại, nói theo, ghi âm để so sánh'],
+              ['tro-choi', Gamepad2, 'Trò chơi', 'Leo núi Phú Sĩ, thách đấu bạn bè, bảng xếp hạng tuần'],
               ['tests', ClipboardCheck, 'Thi thử', 'Đề bốn phần như JLPT, bấm giờ, có giải thích'],
               ['minna', BookMarked, 'Minna no Nihongo', '25 bài sơ cấp: từ vựng, ngữ pháp, hội thoại, nghe'],
               ['writing', PenTool, 'Luyện viết', 'Hiragana, Katakana theo thứ tự nét'],
@@ -271,7 +264,7 @@ export default function HomePage({ setPage }: { setPage: (p: Page) => void }) {
               <button
                 key={page}
                 onClick={() => setPage(page)}
-                className="card-hover flex-1 basis-full sm:basis-[calc(50%-0.75rem)] lg:basis-0 min-w-0 text-left border border-border p-5 flex gap-4 items-start"
+                className="card-hover flex-1 basis-full sm:basis-[calc(50%-0.75rem)] lg:basis-[calc(33.333%-0.75rem)] min-w-0 text-left border border-border p-5 flex gap-4 items-start"
               >
                 <span className="h-10 w-10 shrink-0 rounded-xl bg-accent-soft text-accent flex items-center justify-center">
                   <Icon size={20} />

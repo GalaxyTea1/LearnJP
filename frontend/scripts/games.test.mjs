@@ -3,146 +3,248 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 
-const output = await build({
-  entryPoints: [fileURLToPath(new URL('../src/app/games/questions.ts', import.meta.url))],
-  bundle: true,
-  format: 'esm',
-  platform: 'node',
-  jsx: 'automatic',
-  write: false,
-  logLevel: 'silent',
+async function load(file) {
+  const output = await build({
+    entryPoints: [fileURLToPath(new URL(`../src/app/games/${file}`, import.meta.url))],
+    bundle: true,
+    format: 'esm',
+    platform: 'node',
+    jsx: 'automatic',
+    write: false,
+    logLevel: 'silent',
+  });
+  return import(`data:text/javascript;base64,${Buffer.from(output.outputFiles[0].text).toString('base64')}`);
+}
+const g = await load('questions.ts');
+
+// A small level in course order, shaped like the reference lists.
+const words = [
+  ['飲みます', 'のみます', 'uống'],
+  ['休みます', 'やすみます', 'nghỉ'],
+  ['読みます', 'よみます', 'đọc'],
+  ['住みます', 'すみます', 'sống'],
+  ['書きます', 'かきます', 'viết'],
+  ['少し', 'すこし', 'một chút'],
+  ['少ない', 'すくない', 'ít'],
+  ['冷たい', 'つめたい', 'lạnh'],
+  ['新しい', 'あたらしい', 'mới'],
+  ['大きい', 'おおきい', 'to'],
+  ['学生', 'がくせい', 'student / học sinh'],
+  ['先生', 'せんせい', 'giáo viên'],
+  ['日本', 'にほん', 'Nhật Bản'],
+  ['電車', 'でんしゃ', 'tàu điện'],
+  ['お茶', 'おちゃ', 'trà'],
+  ['お酒', 'おさけ', 'rượu'],
+  ['お金', 'おかね', 'tiền'],
+  ['お皿', 'おさら', 'cái đĩa'],
+  ['七', 'なな/しち', 'bảy'],
+  ['これ', 'これ', 'cái này'],
+  ['十分', 'じゅうぶん', 'đủ (tính từ na)'],
+  ['有名', 'ゆうめい', 'nổi tiếng (tính từ na)'],
+  ['便利', 'べんり', 'tiện lợi (tính từ na)'],
+  ['静か', 'しずか', 'yên tĩnh (tính từ na)'],
+].map(([name, reading, meaning], i) => ({ id: i + 1, name, reading, meaning }));
+const kanji = [
+  ['日', 'ニチ, ジツ', 'ひ, -び, -か'],
+  ['月', 'ゲツ、ガツ', 'つき'],
+  ['火', 'カ', 'ひ'],
+  ['水', 'スイ', 'みず'],
+  ['木', 'ボク、モク', 'き'],
+  ['金', 'キン、コン', 'かね'],
+  ['食', 'ショク', 'た.べる、く.う'],
+  ['飲', 'イン', 'の.む'],
+  ['会', 'カイ、エ', 'あう'],
+  ['買', 'バイ', 'かう'],
+  ['言', 'ゲン、ゴン', 'いう、こと'],
+  ['使', 'シ', 'つかう'],
+  ['審', 'シン', ''],
+].map(([name, onyomi, kunyomi], i) => ({ id: 100 + i, name, onyomi, kunyomi, meaning: `${name} — nghĩa ${i}` }));
+const grammar = [
+  ['A は B です', 'A là B'],
+  ['N1 の N2', 'N2 của N1'],
+  ['N（vật）を Vます', 'tân ngữ trực tiếp'],
+  ['Vている：進行', 'đang làm'],
+  ['Vてください', 'hãy làm V'],
+  ['Vたいです', 'muốn làm V'],
+  ['Tổng ôn trợ từ N5', 'ôn trợ từ N5'],
+  ['Cách đếm đồ vật', 'cách đếm đồ vật'],
+  ['Ôn 1: thể thường', 'N4-01・03: phân biệt'],
+  ['Vます bỏ ます＋ながら', 'vừa làm A vừa làm B'],
+  ['この/その/あの N', 'N này / N đó / N kia'],
+  ['この / その / あの + N', 'N này / N đó / N kia (ôn)'],
+  ['普通形・現在肯定', 'thể thông thường'],
+  ['可能形：V（ら）れる', 'thể khả năng'],
+].map(([name, meaning], i) => ({ id: 200 + i, name, meaning, level: 'N5' }));
+const pool = { level: 'N5', words, kanji, grammar };
+
+/** Many questions of every tier, to check rules that must hold for all of them. */
+function many(n = 300) {
+  const out = [];
+  for (let seed = 1; seed <= n; seed++)
+    for (const tier of [1, 2, 3]) {
+      const spec = g.makeQuestion(pool, tier, g.random(seed));
+      if (spec) out.push(g.resolve(pool, spec));
+    }
+  return out;
+}
+const all = many();
+const of = kind => all.filter(q => q.kind === kind);
+
+test('the same seed gives the same question, with four different options', () => {
+  assert.deepEqual(g.makeQuestion(pool, 2, g.random(9)), g.makeQuestion(pool, 2, g.random(9)));
+  for (const q of all) {
+    assert.equal(new Set(q.options).size, 4, q.prompt);
+    assert.equal(q.level, 'N5');
+  }
+  assert.deepEqual(new Set(all.map(q => q.kind)), new Set(['vm', 'vr', 'gm', 'ko', 'kk']));
 });
-const g = await import(`data:text/javascript;base64,${Buffer.from(output.outputFiles[0].text).toString('base64')}`);
 
-const kanjiChars = '日本人学生先語私月火水木金土山川田大小中上下口目耳手足力'.split('');
-const pool = {
-  kanji: [
-    ...kanjiChars.map((name, i) => ({ id: i + 1, name, meaning: `${name.toUpperCase()} — nghĩa ${i}`, level: 'N5' })),
-    ...'作心意話'.split('').map((name, i) => ({ id: 100 + i, name, meaning: `en / nghĩa ${name}`, level: 'N4' })),
-    ...'順令緒柱'.split('').map((name, i) => ({ id: 200 + i, name, meaning: `en / nghĩa ${name}`, level: 'N3' })),
-  ],
-  grammar: ['N5', 'N4', 'N3', 'N2', 'N1'].flatMap((level, l) =>
-    Array.from({ length: 6 }, (_, i) => ({
-      id: l * 10 + i + 1,
-      name: `～${level}${i}`,
-      meaning: `Mẫu ${level} số ${i}`,
-      level,
-    })),
-  ),
-  vocab: {
-    N5: [
-      { id: 1, name: '学生', reading: 'がくせい', meaning: 'student / học sinh' },
-      { id: 2, name: '先生', reading: 'せんせい', meaning: 'giáo viên' },
-      { id: 3, name: '日本', reading: 'にほん', meaning: 'Nhật Bản' },
-      { id: 4, name: '本', reading: 'ほん', meaning: 'sách' },
-      { id: 5, name: 'これ', reading: 'これ', meaning: 'cái này' },
-    ],
-  },
-};
+test('kanji questions ask On or Kun only: all four options the same script, never another reading of the kanji', () => {
+  for (const q of of('ko'))
+    assert.ok(
+      q.options.every(o => /^[ァ-ヶー]+$/.test(o)),
+      q.options.join(),
+    );
+  for (const q of of('kk'))
+    assert.ok(
+      q.options.every(o => /^[ぁ-ゖー]+$/.test(o)),
+      q.options.join(),
+    );
+  const day = of('kk').find(q => q.prompt === '日');
+  if (day) assert.ok(!day.options.some((o, i) => i !== day.answer && ['ひ', 'び', 'か'].includes(o)));
+  const eat = of('kk').find(q => q.prompt === '食');
+  if (eat) assert.equal(eat.options[eat.answer], 'たべる', 'okurigana dot removed');
+  assert.ok(!all.some(q => q.prompt === '審' && q.kind === 'kk'), 'no Kun reading, no Kun question');
+  assert.equal(g.readings('ゲツ、ガツ').join(), 'ゲツ,ガツ');
+  assert.equal(g.readings('ひ, -び, -か').join(), 'ひ,び,か');
+});
 
-test('questions are the same for the same seed, with four different options and one right answer', () => {
-  for (const level of ['N5', 'N4', 'N3', 'N2', 'N1']) {
-    const a = g.makeQuestion(pool, level, g.random(7));
-    const b = g.makeQuestion(pool, level, g.random(7));
-    assert.deepEqual(a, b);
-    const q = g.resolve(pool, a);
-    assert.ok(q, level);
-    assert.equal(new Set(q.options).size, 4);
-    assert.ok(q.answer >= 0 && q.answer < 4);
-    assert.ok(g.kindsFor(level).includes(q.kind));
+test('a word reading keeps the word kana; the wrong readings are look-alikes of the word itself', () => {
+  const drink = of('vr').find(q => q.prompt === '飲みます');
+  assert.ok(drink, 'asked at least once');
+  assert.equal(drink.options[drink.answer], 'のみます');
+  assert.ok(
+    drink.options.every(o => o.endsWith('みます')),
+    drink.options.join(),
+  );
+  for (const q of of('vr').filter(q => q.prompt.startsWith('お')))
+    assert.ok(
+      q.options.every(o => o.startsWith('お')),
+      q.options.join(),
+    );
+  for (const q of of('vr').filter(q => q.prompt === '少ない'))
+    assert.ok(
+      q.options.every(o => o.endsWith('ない')),
+      q.options.join(),
+    );
+  assert.ok(!of('vr').some(q => q.prompt === '七'), 'a word with two stored readings is not asked');
+  assert.ok(!of('vr').some(q => q.prompt === 'これ'), 'a kana word has no reading question');
+  assert.deepEqual(g.frame('飲み物', 'のみもの').slots, ['の', 'もの']);
+  assert.equal(g.frame('飲みます', 'たべます'), null, 'reading that does not fit the word');
+
+  const alike = (name, reading) => g.lookAlikeReadings(pool, { name, reading });
+  // Another reading of the same kanji first (金: キン, コン), then one sound changed.
+  assert.deepEqual(alike('お金', 'おかね').slice(0, 2), ['おきん', 'おこん']);
+  assert.ok(alike('お金', 'おかね').includes('おがね'), 'voiced');
+  assert.ok(alike('学生', 'がくせい').includes('がくせ'), 'long vowel dropped');
+  assert.ok(alike('学生', 'がくせい').includes('かくせい'), 'unvoiced');
+  assert.deepEqual(alike('飲みます', 'たべます'), [], 'a reading that does not fit gives none');
+  assert.ok(alike('飲みます', 'のみます').length >= 3, 'a short reading still gets three');
+  assert.ok(alike('電車', 'でんしゃ').includes('でんしゃう') === false);
+  // Before written kana only marked Kun stems count: 食 (た.べる) gives た, never ショク or たべる.
+  const eat = alike('食べます', 'たべます');
+  assert.ok(!eat.some(o => /しょくべ|たべるべ/.test(o)), eat.join());
+  // A challenge stores the look-alikes by place, and gets the same text back.
+  for (const q of of('vr')) assert.ok(q.options.every(o => !o.includes('undefined')));
+});
+
+test('meaning options are the same type of word, without grammar notes', () => {
+  for (const q of of('vm').filter(q => q.prompt.endsWith('ます')))
+    assert.ok(
+      q.options.every(o => ['uống', 'nghỉ', 'đọc', 'sống', 'viết'].includes(o)),
+      q.options.join(),
+    );
+  for (const q of of('vm').filter(q => q.prompt === '十分'))
+    assert.deepEqual([...q.options].sort(), ['nổi tiếng', 'tiện lợi', 'yên tĩnh', 'đủ'].sort());
+  assert.ok(!of('vm').some(q => q.options.some(o => /\((?:nhóm|tính từ|na|i)\b/.test(o))), 'no grammar notes');
+  const student = of('vm').find(q => q.prompt === '学生');
+  if (student) assert.equal(student.options[student.answer], 'học sinh', 'English half dropped');
+});
+
+test('grammar: the meaning is asked, the options are patterns as written, each once', () => {
+  for (const q of of('gm')) {
+    assert.ok(
+      q.options.every(o => /[ぁ-んァ-ヶ一-龯]/.test(o)),
+      q.options.join(),
+    );
+    assert.ok(!q.options.some(o => /：|ôn|bỏ|普通形・|可能形/.test(o)), q.options.join());
+    assert.equal(new Set(q.options.map(o => o.replace(/[\s+＋]/g, ''))).size, 4, 'no pattern twice');
+    assert.equal(q.japanesePrompt, false);
+    assert.equal(q.japaneseOptions, true);
+  }
+  assert.equal(g.patternText('N（vật）を Vます'), 'N を Vます');
+  assert.equal(g.patternText('Vている：進行'), 'Vている');
+  assert.equal(g.patternText('可能形：V（ら）れる'), 'V（ら）れる');
+  assert.equal(g.patternText('使役：許可（～させてあげる／させてくれる）'), '～させてあげる／させてくれる');
+  assert.equal(g.patternText('～間（あいだ）'), '～間（あいだ）');
+  for (const name of [
+    'Tổng ôn trợ từ N5',
+    'Vます bỏ ます＋ながら',
+    '普通形・現在肯定',
+    'と・たら・なら・ばの使い分け',
+    '受身形：グループ1・2・3',
+  ])
+    assert.equal(g.patternText(name), null, name);
+});
+
+test('the climb gets harder: first stage meanings of early lessons, last stage Kun and late lessons', () => {
+  assert.deepEqual([1, 5, 6, 10, 11, 15].map(g.stepTier), [1, 1, 2, 2, 3, 3]);
+  const tier1 = new Set(),
+    tier3 = new Set();
+  for (let seed = 1; seed <= 200; seed++) {
+    tier1.add(g.makeQuestion(pool, 1, g.random(seed)).kind);
+    tier3.add(g.makeQuestion(pool, 3, g.random(seed)).kind);
+  }
+  assert.deepEqual([...tier1].sort(), ['gm', 'vm']);
+  assert.deepEqual([...tier3].sort(), ['gm', 'kk', 'vr']);
+  // Stage 1 meanings come from the first half of the word list.
+  for (let seed = 1; seed <= 100; seed++) {
+    const spec = g.makeQuestion(pool, 1, g.random(seed));
+    if (spec.kind === 'vm') assert.ok(spec.ids[spec.answer] <= 12, String(spec.ids[spec.answer]));
   }
 });
 
-test('the right option matches the item: Han-Viet reading, meaning, word reading', () => {
-  const seen = new Set();
-  for (let seed = 1; seed < 400 && seen.size < 5; seed++) {
-    const q = g.resolve(pool, g.makeQuestion(pool, 'N5', g.random(seed)));
-    seen.add(q.kind);
-    const right = q.options[q.answer];
-    if (q.kind === 'hv') assert.equal(right, { 学: 'HỌC', 日: 'NHẬT', 本: 'BẢN' }[q.prompt] ?? right);
-    if (q.kind === 'vr') assert.notEqual(right, q.prompt);
-    if (q.kind === 'vm' && q.prompt === '学生') assert.equal(right, 'học sinh', 'English half dropped');
-    if (q.kind === 'km') assert.doesNotMatch(right, /—/, 'Han-Viet prefix dropped from the meaning');
-  }
-  assert.equal(seen.size, 5, 'every kind of question appears at N5');
-});
-
-test('a round does not repeat an item, and higher levels use kanji and grammar only', () => {
+test('a round does not repeat an item, and runs out instead of repeating', () => {
   const used = new Set(),
     rng = g.random(3);
-  const specs = Array.from({ length: 6 }, () => g.makeQuestion(pool, 'N2', rng, used));
-  assert.ok(
-    specs.every(s => s && s.kind === 'gm'),
-    'N2 here has grammar only',
-  );
-  assert.equal(new Set(specs.map(s => s.ids[s.answer])).size, 6);
-  assert.equal(g.makeQuestion(pool, 'N2', rng, used), null, 'all six used: no seventh');
+  const specs = Array.from({ length: 15 }, (_, i) => g.makeQuestion(pool, g.stepTier(i + 1), rng, used));
+  assert.ok(specs.every(Boolean));
+  assert.equal(new Set(specs.map(s => s.kind + s.ids[s.answer])).size, 15);
 });
 
-test('50:50 hides two wrong options and keeps the right one', () => {
-  const spec = g.makeQuestion(pool, 'N5', g.random(11));
+test('safe stations, verdicts and 50:50', () => {
+  assert.deepEqual([1, 5, 6, 10, 11, 15].map(g.fallTo), [0, 0, 5, 5, 10, 10]);
+  assert.equal(g.verdict(15, 'N4').next, 'N3');
+  assert.equal(g.verdict(15, 'N1').next, null);
+  assert.equal(g.verdict(7, 'N4').next, null);
+  const spec = g.makeQuestion(pool, 2, g.random(11));
   const hidden = g.halve(spec);
   assert.equal(hidden.length, 2);
   assert.ok(!hidden.includes(spec.answer));
-  assert.deepEqual(g.halve(spec), hidden);
 });
 
-test('the climb: levels by step, safe stations, and the level estimate', () => {
-  assert.deepEqual([1, 3, 4, 7, 10, 13, 15].map(g.stepLevel), ['N5', 'N5', 'N4', 'N3', 'N2', 'N1', 'N1']);
-  assert.deepEqual([1, 5, 6, 10, 11, 15].map(g.fallTo), [0, 0, 5, 5, 10, 10]);
-  assert.equal(g.estimate(0).level, '');
-  assert.equal(g.estimate(7).level, 'N4');
-  assert.equal(g.estimate(15).level, 'N1');
-});
-
-test('a challenge survives the link, and bad links are refused', () => {
+test('a challenge survives the link; old and bad links are refused', () => {
   const rng = g.random(5),
     used = new Set();
-  const specs = Array.from({ length: g.DUEL_QUESTIONS }, () => g.makeQuestion(pool, 'N5', rng, used));
+  const specs = g.DUEL_TIERS.map(t => g.makeQuestion(pool, t, rng, used));
   const challenge = { name: 'Lan.Anh', score: 7, seconds: 83, level: 'N5', specs };
   const text = g.encodeChallenge(challenge);
   assert.ok(text.length < 400, text.length);
   assert.deepEqual(g.decodeChallenge(text), challenge);
-  assert.deepEqual(g.decodeChallenge(new URLSearchParams({ thach: text }).get('thach')), challenge);
-  assert.equal(g.decodeChallenge(text.replace('.7.', '.11.')), null, 'score above the question count');
-  assert.equal(g.decodeChallenge(text.replace('1.N5', '1.N9')), null);
+  assert.ok(specs.every(s => g.resolve(pool, s)));
+  assert.equal(g.decodeChallenge(text.replace(/^2\./, '1.')), null, 'version 1 links');
+  assert.equal(g.decodeChallenge(text.replace('.7.', '.11.')), null);
   assert.equal(g.decodeChallenge('rubbish'), null);
-  assert.equal(g.decodeChallenge(null), null);
   assert.equal(g.decodeChallenge(g.encodeChallenge({ ...challenge, name: '' })).name, 'Một người bạn');
-});
-
-test('kanji of the day: one per Vietnam date, the same for everyone, no repeats within a round', () => {
-  const midnightVn = Date.UTC(2026, 11, 18, 17); // 00:00 on 19 December in Vietnam
-  assert.equal(g.dayNumber(midnightVn), 1);
-  assert.equal(g.dayNumber(midnightVn - 1), 0);
-  assert.equal(g.dayNumber(midnightVn + 86_400_000), 2);
-  const candidates = g.dailyCandidates(pool.kanji);
-  assert.ok(candidates.length > 20);
-  const picks = candidates.map((_, i) => g.kanjiOfDay(pool.kanji, i + 1).name);
-  assert.equal(new Set(picks).size, candidates.length);
-  assert.equal(
-    g.kanjiOfDay(pool.kanji, 3),
-    g.kanjiOfDay([...pool.kanji].reverse(), 3),
-    'order of the list does not matter',
-  );
-});
-
-test('guesses ignore case and Vietnamese marks; the share text hides the answer', () => {
-  assert.ok(g.guessMatches('hoc', '学'));
-  assert.ok(g.guessMatches(' HỌC ', '学'));
-  assert.ok(g.guessMatches('学', '学'));
-  assert.ok(!g.guessMatches('sinh', '学'));
-  assert.ok(!g.guessMatches('', '学'));
-  assert.ok(g.guessMatches('dai', '大'), 'đ is d');
-  assert.equal(g.dailyShare(12, 3, true), 'Kanji mỗi ngày #12 · 3/6\n🟥🟥🟩');
-  assert.equal(g.dailyShare(12, 6, false), 'Kanji mỗi ngày #12 · X/6\n🟥🟥🟥🟥🟥🟥');
-});
-
-test('clues hide the Han-Viet reading', () => {
-  assert.equal(g.maskReading('Chủ nhật', '日'), 'Chủ …');
-  assert.equal(g.maskReading('Nhất định', '日'), 'Nhất định', 'other marks are other words');
-  assert.equal(g.meaningClue('heart / tâm', '心'), 'heart (tiếng Anh)');
-  assert.equal(g.meaningClue('NHẬT — mặt trời, ngày', '日'), 'mặt trời, ngày');
-  assert.equal(g.meaningClue('make / làm', '作'), 'làm');
-  assert.equal(g.meaningClue('TÂM — tâm, trái tim', '心'), '…, trái tim');
+  assert.equal(g.resolve({ ...pool, level: 'N4' }, specs[0]), null, 'a question of another level');
 });

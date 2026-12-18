@@ -118,15 +118,16 @@ test('static pages, private pages and unknown paths', async () => {
 test('the games page is indexable; a shared challenge previews as the challenge but is not indexed', async () => {
   const games = await page('/tro-choi');
   assert.match(games.title, /Trò chơi/);
-  assert.match(games.body, /<h2>Kanji mỗi ngày<\/h2>/);
+  assert.match(games.body, /<h2>Chinh phục Phú Sĩ<\/h2>/);
+  assert.doesNotMatch(games.body, /Kanji mỗi ngày/);
   assert.notEqual(games.noindex, true);
   assert.equal((await page('/tro-choi?choi=kanji')).path, '/tro-choi');
-  const challenge = await page('/tro-choi?thach=' + encodeURIComponent('1.N4.7.83.h1-2-3-41.Lan <Anh>'));
+  const challenge = await page('/tro-choi?thach=' + encodeURIComponent('2.N4.7.83.m1-2-3-41.Lan <Anh>'));
   assert.match(challenge.title, /^Lan <Anh> thách bạn đấu tiếng Nhật N4: 7\/10 câu/);
   assert.equal(challenge.noindex, true);
   assert.equal(challenge.path, '/tro-choi');
   assert.ok(!renderShell(shell, challenge, origin).includes('<Anh>'), 'the name is escaped in the page');
-  for (const bad of ['2.N4.7.83.x.Lan', '1.N9.7.83.x.Lan', '1.N4.11.83.x.Lan'])
+  for (const bad of ['1.N4.7.83.x.Lan', '2.N9.7.83.x.Lan', '2.N4.11.83.x.Lan'])
     assert.doesNotMatch((await page('/tro-choi?thach=' + bad)).title, /thách bạn/);
 });
 
@@ -231,6 +232,23 @@ test('every grammar pattern and kanji has a page; repeats point at the lesson th
   assert.doesNotMatch(xml, /chu=%E8%8D%89/, 'draft kanji are left out');
   assert.equal((await page('/kanji?chu=%E6%97%A5')).image, '/og/kanji-065e5.png');
   assert.equal((await page('/kanji')).image, '/og/kanji-level-N5.png');
+  // The games read On and Kun for the same published kanji, in lesson order.
+  assert.deepEqual(
+    (await content().kanjiReadings('N5')).map(k => [k.name, k.onyomi, k.kunyomi]),
+    [
+      ['日', 'ニチ', 'ひ'],
+      ['考', 'コウ', 'かんがえる'],
+    ],
+  );
+  assert.deepEqual(await content().kanjiReadings('N1'), []);
+  const { readContent } = await load('content');
+  const route = level =>
+    readContent(new Request(origin + '/api/v1/reference/kanji-readings?level=' + level), {
+      DB: db,
+      QUIZ_REVISION_SECRET: 'x',
+    });
+  assert.equal((await route('N5')).data.length, 2, 'the route is served');
+  await assert.rejects(route('N9'), { status: 400 });
 });
 
 test('every word has a page linked to its kanji and lesson; kanji pages list their words', async () => {
@@ -331,4 +349,70 @@ test('the sitemap lists fixed pages and published lessons only', async () => {
   assert.match(xml, /\/tests\?de=1<\/loc>/);
   assert.doesNotMatch(xml, /\/review/);
   assert.equal(await serveSitemap(new Request(origin + '/other.xml'), env, () => {}), null);
+});
+
+test('shadowing lists published dialogues whose every line has a recording, with a page each', async () => {
+  const audio = n => `/audio/${String(n).padStart(32, '0')}.mp3`;
+  await db.batch([
+    db.prepare(
+      "INSERT INTO lesson_sections(id,module_id,section_type,title,sort_order,status) VALUES (501,1,'KAIWA','Hội thoại',50,'PUBLISHED'),(502,3,'KAIWA','Hội thoại',50,'PUBLISHED')",
+    ),
+    db.prepare(
+      "INSERT INTO conversations(id,section_id,title,context,sort_order,status) VALUES (601,501,'Ảnh gia đình','Hai người xem ảnh.',1,'PUBLISHED'),(602,501,'Thiếu âm thanh',NULL,2,'PUBLISHED'),(603,501,'Bản nháp',NULL,3,'DRAFT'),(604,502,'Bài nháp',NULL,1,'PUBLISHED')",
+    ),
+    db.prepare(
+      `INSERT INTO conversation_lines(conversation_id,speaker,japanese,hiragana,translation,audio_url,sort_order) VALUES
+        (601,'B','はい、父です。','はい、ちちです。','Vâng, là bố tôi.','${audio(2)}',2),
+        (601,'A','この人は誰ですか。','このひとはだれですか。','Người này là ai?','${audio(1)}',1),
+        (602,'A','こんにちは。',NULL,'Xin chào.','${audio(3)}',1),
+        (602,'B','こんにちは。',NULL,'Xin chào.',NULL,2),
+        (603,'A','さようなら。',NULL,'Tạm biệt.','${audio(4)}',1),
+        (604,'A','ありがとう。',NULL,'Cảm ơn.','${audio(5)}',1)`,
+    ),
+  ]);
+  const dialogues = await content().dialogues('N5');
+  assert.deepEqual(
+    dialogues.map(d => d.id),
+    [601],
+    'only published dialogues of published lessons, every line recorded',
+  );
+  assert.deepEqual(
+    dialogues[0].lines.map(l => [l.speaker, l.japanese, l.audioUrl]),
+    [
+      ['A', 'この人は誰ですか。', audio(1)],
+      ['B', 'はい、父です。', audio(2)],
+    ],
+    'lines in order',
+  );
+  assert.equal(dialogues[0].moduleId, 1);
+  assert.equal((await content().dialogue(601)).title, 'Ảnh gia đình');
+  for (const id of [602, 603, 604, 9999]) assert.equal(await content().dialogue(id), null);
+
+  const { readContent } = await load('content');
+  const env = { DB: db, QUIZ_REVISION_SECRET: 'x' };
+  const read = path => readContent(new Request(origin + '/api/v1/reference/' + path), env);
+  assert.equal((await read('dialogues?level=N5')).data.length, 1);
+  assert.equal((await read('dialogue?id=601')).data.lines.length, 2);
+  await assert.rejects(read('dialogues?level=N9'), { status: 400 });
+  await assert.rejects(read('dialogue?id=abc'), { status: 400 });
+  await assert.rejects(read('dialogue?id=602'), { status: 404 });
+
+  const list = await page('/shadowing');
+  assert.match(list.title, /^Luyện shadowing tiếng Nhật N5: 1 bài hội thoại/);
+  assert.match(list.body, /href="\/shadowing\?bai=601"/);
+  assert.match(list.body, /href="\/shadowing\?cap=N4"/);
+  const one = await page('/shadowing?bai=601');
+  assert.equal(one.path, '/shadowing?bai=601');
+  assert.match(one.title, /^Shadowing N5: Ảnh gia đình/);
+  assert.match(one.body, /この人は誰ですか。.*Người này là ai\?/s);
+  assert.match(one.body, /href="\/learning\?moduleId=1"/);
+  assert.equal((await page('/shadowing?bai=602')).status, 404);
+  assert.equal((await page('/shadowing?cap=N9')).status, 404);
+
+  const xml = await (
+    await serveSitemap(new Request(origin + '/sitemap.xml'), { ...env, FRONTEND_URL: origin }, () => {})
+  ).text();
+  assert.match(xml, /<loc>https:\/\/learnjp.dev\/shadowing<\/loc>/);
+  assert.match(xml, /\/shadowing\?bai=601<\/loc>/);
+  assert.doesNotMatch(xml, /\/shadowing\?bai=60[234]/);
 });

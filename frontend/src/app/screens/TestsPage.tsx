@@ -173,25 +173,15 @@ export default function TestsPage() {
   return (
     <section className="max-w-5xl mx-auto px-6 py-10 flex flex-col gap-8">
       <header className="flex flex-col gap-3">
-        <h1 className="text-3xl font-medium">Đề thi thử theo cấp độ</h1>
+        <h1 className="text-3xl font-bold">Đề thi thử theo cấp độ</h1>
         <p className="text-sm text-muted-foreground leading-relaxed max-w-3xl">
           Mỗi đề gồm bốn phần như kỳ thi JLPT: từ vựng và Hán tự, ngữ pháp, đọc hiểu, nghe hiểu. Đề do LearnJP biên soạn
           từ nội dung đã học, không phải đề thi chính thức. Mục tiêu là đạt từ {PASS_PERCENT}% trong thời gian quy định;
           phần nghe dùng giọng đọc của trình duyệt.
         </p>
       </header>
-      {!checking && !user && (
-        <div className="border border-border p-4 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
-          <p className="text-sm text-muted-foreground">
-            Làm thử không cần tài khoản. Đăng nhập để lưu điểm và xem lại lịch sử làm bài.
-          </p>
-          <button onClick={openLogin} className="btn-solid min-h-11 px-5 text-sm font-medium">
-            Đăng nhập
-          </button>
-        </div>
-      )}
       {resumable && (
-        <div className="border border-accent/50 bg-accent/5 p-4 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
+        <div className="rounded-xl border border-accent/50 bg-accent/5 p-4 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
           <p className="text-sm">
             Bạn có một bài thi đang làm dở
             {templates ? `: ${templates.find(t => t.id === resumable.templateId)?.title ?? ''}` : ''}.
@@ -199,21 +189,15 @@ export default function TestsPage() {
           <button
             disabled={busy}
             onClick={() => begin(resumable.templateId, resumable)}
-            className="min-h-11 px-5 bg-accent text-accent-foreground text-sm font-medium disabled:opacity-50 enabled:hover:bg-[#a53125] enabled:hover:-translate-y-0.5 enabled:hover:shadow-md"
+            className="btn-accent px-5 text-sm disabled:opacity-50"
           >
             Tiếp tục làm bài
           </button>
         </div>
       )}
-      <div className="flex gap-2" role="tablist" aria-label="Chọn cấp độ">
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Chọn cấp độ">
         {levels.map(l => (
-          <button
-            key={l}
-            role="tab"
-            aria-selected={level === l}
-            onClick={() => setLevel(l)}
-            className={`min-h-11 px-5 border text-sm font-semibold ${level === l ? 'border-foreground bg-foreground text-background' : 'border-border text-muted-foreground hover:text-foreground'}`}
-          >
+          <button key={l} role="tab" aria-selected={level === l} onClick={() => setLevel(l)} className="chip px-5">
             {l}
           </button>
         ))}
@@ -249,7 +233,7 @@ export default function TestsPage() {
             return (
               <article
                 key={t.id}
-                className={`border p-5 flex flex-col md:flex-row gap-5 md:items-center justify-between ${t.id === sharedId ? 'border-accent bg-accent/5' : 'border-border'}`}
+                className={`rounded-xl border p-5 flex flex-col md:flex-row gap-5 md:items-center justify-between ${t.id === sharedId ? 'border-accent bg-accent/5' : 'border-border bg-card'}`}
               >
                 <div className="flex flex-col gap-2 min-w-0">
                   {t.id === sharedId && <p className="text-xs font-semibold text-accent">Đề được chia sẻ với bạn</p>}
@@ -278,7 +262,7 @@ export default function TestsPage() {
                 <button
                   disabled={busy || checking}
                   onClick={() => begin(t.id)}
-                  className="btn-solid min-h-11 justify-center px-5 text-sm font-medium shrink-0 disabled:opacity-50"
+                  className="btn-accent min-h-11 justify-center px-5 text-sm font-medium shrink-0 disabled:opacity-50"
                 >
                   {busy ? <Loader2 size={15} className="animate-spin" /> : <Play size={14} fill="currentColor" />}{' '}
                   {!user ? 'Làm thử' : done.length ? 'Làm lại' : 'Bắt đầu'}
@@ -287,6 +271,15 @@ export default function TestsPage() {
             );
           })}
         </div>
+      )}
+      {!checking && !user && (
+        <p className="text-sm text-muted-foreground">
+          Làm thử không cần tài khoản.{' '}
+          <button onClick={openLogin} className="font-semibold text-accent underline underline-offset-4 min-h-11">
+            Đăng nhập
+          </button>{' '}
+          để lưu điểm và xem lại lịch sử làm bài.
+        </p>
       )}
     </section>
   );
@@ -426,7 +419,7 @@ function ExamView({
                 <div className="flex items-center gap-3">
                   <button
                     onClick={() => (speech.playing ? speech.stop() : speech.speakJapanese(speakable(q.passage!)))}
-                    className="min-h-11 px-4 border border-border text-sm flex items-center gap-2 enabled:hover:bg-muted enabled:hover:border-foreground/40"
+                    className="btn-outline px-4 text-sm"
                   >
                     {speech.playing ? <Square size={14} /> : <Play size={14} fill="currentColor" />}{' '}
                     {speech.playing ? 'Dừng' : 'Nghe đoạn này'}
@@ -446,9 +439,9 @@ function ExamView({
                     aria-checked={answers[q.id] === o}
                     onClick={() => choose(q.id, o)}
                     disabled={submitting}
-                    className={`w-full sm:w-[calc(50%-0.25rem)] min-h-11 px-3 py-2 border text-left text-sm flex items-center gap-2 ${answers[q.id] === o ? 'border-accent bg-accent/10 font-medium' : 'border-border hover:border-foreground/40'}`}
+                    className={`w-full sm:w-[calc(50%-0.25rem)] min-h-11 px-3 py-2 rounded-lg border text-left text-sm flex items-center gap-2 ${answers[q.id] === o ? 'border-accent bg-accent/10 font-medium' : 'border-border hover:border-foreground/40'}`}
                   >
-                    <span className="w-6 h-6 shrink-0 flex items-center justify-center border border-border text-xs">
+                    <span className="w-6 h-6 shrink-0 flex items-center justify-center rounded-full border border-border text-xs">
                       {o + 1}
                     </span>
                     <span style={{ fontFamily: 'var(--font-jp)' }}>{option}</span>
@@ -473,7 +466,7 @@ function ExamView({
               setSectionIndex(i => i - 1);
               window.scrollTo({ top: 0 });
             }}
-            className="min-h-11 px-4 border border-border text-sm disabled:opacity-40 enabled:hover:bg-muted enabled:hover:border-foreground/40"
+            className="btn-outline px-4 text-sm disabled:opacity-40"
           >
             Phần trước
           </button>
@@ -484,7 +477,7 @@ function ExamView({
               setSectionIndex(i => i + 1);
               window.scrollTo({ top: 0 });
             }}
-            className="min-h-11 px-4 border border-border text-sm disabled:opacity-40 enabled:hover:bg-muted enabled:hover:border-foreground/40"
+            className="btn-outline px-4 text-sm disabled:opacity-40"
           >
             Phần sau
           </button>
@@ -503,7 +496,7 @@ function ExamView({
             <button
               disabled={submitting}
               onClick={submit}
-              className="min-h-11 px-5 bg-rose-700 text-white text-sm font-medium flex items-center gap-2 disabled:opacity-50 enabled:hover:bg-rose-800 enabled:hover:-translate-y-0.5"
+              className="min-h-11 px-5 bg-danger-solid text-white text-sm font-medium flex items-center gap-2 disabled:opacity-50 enabled:hover:bg-danger-solid-hover enabled:hover:-translate-y-0.5"
             >
               {submitting ? <Loader2 size={15} className="animate-spin" /> : <Send size={14} />} Nộp dù còn{' '}
               {questions.length - answered} câu trống
@@ -571,7 +564,7 @@ function ResultView({
     <section className="max-w-4xl mx-auto px-6 py-10 flex flex-col gap-8">
       <header className="flex flex-col gap-2">
         <p className="text-xs text-accent font-semibold">Kết quả · {template.level}</p>
-        <h1 className="text-2xl font-medium">{template.title}</h1>
+        <h1 className="text-2xl font-bold">{template.title}</h1>
         <div className="flex flex-wrap items-end gap-4 mt-2">
           <span className="text-5xl font-semibold">{percent}%</span>
           <span className="text-sm text-muted-foreground pb-2">
@@ -585,16 +578,16 @@ function ResultView({
         </div>
       </header>
       {onLogin && (
-        <div className="border border-border p-4 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
+        <div className="rounded-xl border border-border bg-card p-4 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
           <p className="text-sm text-muted-foreground">
             Điểm này chưa được lưu. Đăng nhập để lưu điểm cho những lần làm sau.
           </p>
-          <button onClick={onLogin} className="btn-solid min-h-11 px-5 text-sm font-medium">
+          <button onClick={onLogin} className="btn-accent min-h-11 px-5 text-sm font-medium">
             Đăng nhập
           </button>
         </div>
       )}
-      <div className="flex flex-wrap border border-border">
+      <div className="flex flex-wrap rounded-xl border border-border bg-card overflow-hidden">
         {template.sections.map(s => {
           const qs = s.questions ?? [],
             ok = qs.filter(q => byId.get(q.id)?.isCorrect).length;
@@ -615,23 +608,13 @@ function ResultView({
         })}
       </div>
       <div className="flex flex-wrap gap-2">
-        <button
-          onClick={onBack}
-          className="min-h-11 px-5 border border-border text-sm enabled:hover:bg-muted enabled:hover:border-foreground/40"
-        >
+        <button onClick={onBack} className="btn-outline px-5 text-sm">
           Về danh sách đề
         </button>
-        <button
-          disabled={busy}
-          onClick={onRetake}
-          className="min-h-11 px-5 bg-foreground text-background text-sm font-medium flex items-center gap-2 disabled:opacity-50 enabled:hover:bg-accent enabled:hover:-translate-y-0.5"
-        >
+        <button disabled={busy} onClick={onRetake} className="btn-accent px-5 text-sm disabled:opacity-50">
           <RotateCcw size={14} /> Làm lại đề này
         </button>
-        <button
-          onClick={share}
-          className="min-h-11 px-5 border border-border text-sm flex items-center gap-2 enabled:hover:bg-muted enabled:hover:border-foreground/40"
-        >
+        <button onClick={share} className="btn-outline px-5 text-sm">
           <Share2 size={14} /> Chia sẻ kết quả
         </button>
         <p className="w-full text-xs text-muted-foreground" role="status">

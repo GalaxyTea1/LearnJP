@@ -61,7 +61,7 @@ export function InstallCard() {
         <div className="flex gap-2">
           <button
             onClick={() => (canPrompt ? void install().then(ok => ok && setHidden(true)) : setSteps(true))}
-            className="btn-solid min-h-10 px-4 text-sm"
+            className="btn-accent min-h-10 px-4 text-sm"
           >
             {canPrompt ? 'Cài ứng dụng' : 'Xem cách cài'}
           </button>

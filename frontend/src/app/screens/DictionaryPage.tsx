@@ -77,7 +77,7 @@ export default function DictionaryPage() {
     <div className="max-w-5xl mx-auto py-12 px-6">
       {word && <WordModal word={word} onClose={close} />}
       <div className="mb-8">
-        <h1 className="text-3xl md:text-4xl font-medium text-foreground mb-2">Tra từ tiếng Nhật</h1>
+        <h1 className="text-3xl md:text-4xl font-bold text-foreground mb-2">Tra từ tiếng Nhật</h1>
         <p className="text-muted-foreground text-sm">
           Tìm bằng chữ Nhật, cách đọc, romaji hoặc nghĩa. Từ thường gặp có nghĩa tiếng Việt; các từ khác được tra trên
           từ điển Jisho nên nghĩa hiển thị bằng tiếng Anh.
@@ -89,7 +89,7 @@ export default function DictionaryPage() {
         <input
           maxLength={100}
           aria-label="Tra từ điển tiếng Nhật"
-          className="w-full bg-card border border-border pl-10 pr-4 py-3 text-foreground outline-none focus:border-accent/60 transition-colors text-base"
+          className="w-full bg-card rounded-xl border border-border pl-10 pr-4 py-3 text-foreground outline-none focus:border-accent/60 transition-colors text-base"
           placeholder="Ví dụ: たべる, ăn, tomodachi"
           value={query}
           onChange={e => {
@@ -111,11 +111,11 @@ export default function DictionaryPage() {
             </div>
           )}
           {!isSearching && error && (
-            <div role="alert" className="border border-border bg-card p-5 text-sm">
+            <div role="alert" className="rounded-xl border border-border bg-card p-5 text-sm">
               <p>Không kết nối được từ điển. Hãy thử lại.</p>
               <button
                 onClick={() => setRetry(value => value + 1)}
-                className="mt-3 border border-border px-4 py-2 hover:border-accent"
+                className="mt-3 rounded-xl border border-border px-4 py-2 hover:border-accent"
               >
                 Thử lại
               </button>
@@ -136,7 +136,7 @@ export default function DictionaryPage() {
               <button
                 key={`${w.jp}-${idx}`}
                 onClick={() => choose(w)}
-                className={`w-full text-left px-4 py-3 border transition-colors flex items-center gap-3 sm:gap-4 ${selected?.jp === w.jp ? 'bg-primary text-primary-foreground border-primary' : 'bg-card border-border hover:border-accent/40'}`}
+                className={`w-full text-left px-4 py-3 rounded-xl border transition-colors flex items-center gap-3 sm:gap-4 ${selected?.jp === w.jp ? 'bg-accent-soft border-accent' : 'bg-card border-border hover:border-accent/40'}`}
               >
                 <span
                   className="text-lg sm:text-2xl shrink-0 max-w-[50%] break-words"
@@ -145,26 +145,19 @@ export default function DictionaryPage() {
                   {w.jp}
                 </span>
                 <div className="min-w-0">
-                  <p
-                    className={`text-sm font-medium truncate ${selected?.jp === w.jp ? 'text-primary-foreground' : 'text-foreground'}`}
-                  >
-                    {w.en}
-                  </p>
-                  <p
-                    className={`text-xs truncate ${selected?.jp === w.jp ? 'text-primary-foreground/50' : 'text-muted-foreground'}`}
-                    style={{ fontFamily: 'var(--font-mono)' }}
-                  >
+                  <p className={`text-sm font-medium truncate text-foreground`}>{w.en}</p>
+                  <p className={`text-xs truncate text-muted-foreground`} style={{ fontFamily: 'var(--font-mono)' }}>
                     {w.rom}
                   </p>
                 </div>
                 <span
-                  className={`ml-auto text-xs flex-shrink-0 px-1.5 py-0.5 ${selected?.jp === w.jp ? 'bg-white/15 text-white' : 'bg-secondary text-muted-foreground'}`}
+                  className={`ml-auto text-xs flex-shrink-0 px-1.5 py-0.5 rounded-md ${selected?.jp === w.jp ? 'bg-accent text-accent-foreground' : 'bg-secondary text-muted-foreground'}`}
                 >
                   {w.level}
                 </span>
                 <Info
                   size={13}
-                  className={`hidden sm:block ${selected?.jp === w.jp ? 'text-white/40' : 'text-muted-foreground/30'}`}
+                  className={`hidden sm:block ${selected?.jp === w.jp ? 'text-accent' : 'text-muted-foreground/30'}`}
                 />
               </button>
             ))}
@@ -178,7 +171,7 @@ export default function DictionaryPage() {
           )}
         </div>
         <div className="hidden md:block min-w-0 md:flex-[2]">
-          <div className="border border-border bg-card p-6 sticky top-20">
+          <div className="rounded-xl border border-border bg-card p-6 sticky top-20">
             {selected ? (
               <>
                 <div className="flex items-start justify-between mb-4">
@@ -217,7 +210,7 @@ export default function DictionaryPage() {
                 )}
                 <button
                   onClick={() => openVocab(selected as any)}
-                  className="mt-4 w-full border border-border text-sm text-muted-foreground py-2 hover:border-accent/40 hover:text-accent transition-colors flex items-center justify-center gap-1.5"
+                  className="mt-4 w-full rounded-xl border border-border text-sm text-muted-foreground py-2 hover:border-accent/40 hover:text-accent transition-colors flex items-center justify-center gap-1.5"
                 >
                   <Info size={12} /> Xem chi tiết và cách viết
                 </button>

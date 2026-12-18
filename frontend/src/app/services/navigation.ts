@@ -12,6 +12,7 @@ const pages: Page[] = [
   'dictionary',
   'writing',
   'tro-choi',
+  'shadowing',
   'admin',
   'about',
   'privacy',

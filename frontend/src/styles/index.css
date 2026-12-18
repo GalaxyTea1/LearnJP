@@ -1,2 +1,12 @@
 @import './tailwind.css';
 @import './theme.css';
+
+/* Phones zoom into a field whose text is under 16px and do not zoom back; outside any layer so it
+   wins over a smaller text utility on the field. */
+@media (max-width: 639px) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  select,
+  textarea {
+    font-size: max(16px, 1em);
+  }
+}

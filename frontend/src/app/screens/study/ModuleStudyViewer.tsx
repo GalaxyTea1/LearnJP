@@ -225,17 +225,14 @@ export function ModuleStudyViewer({ moduleId, onBack, next }: ModuleStudyViewerP
   if (error || !moduleData) {
     return (
       <div className="max-w-xl mx-auto my-16 p-8 bg-card border border-border rounded-2xl text-center shadow-xs">
-        <p className="text-sm text-rose-600 mb-4">{error || 'Không tìm thấy dữ liệu module.'}</p>
+        <p className="text-sm text-rose-700 mb-4">{error || 'Không tìm thấy dữ liệu module.'}</p>
         <button
           onClick={() => setLoadAttempt(n => n + 1)}
           className="min-h-11 px-5 py-2.5 rounded-xl border border-border mr-3 mb-3 enabled:hover:bg-muted enabled:hover:border-foreground/40"
         >
           Thử lại tải bài
         </button>
-        <button
-          onClick={onBack}
-          className="px-5 py-2.5 rounded-xl bg-foreground text-background text-sm font-medium enabled:hover:bg-accent enabled:hover:-translate-y-0.5 transition-opacity"
-        >
+        <button onClick={onBack} className="btn-accent px-5 text-sm">
           Quay lại lộ trình
         </button>
       </div>
@@ -296,7 +293,7 @@ export function ModuleStudyViewer({ moduleId, onBack, next }: ModuleStudyViewerP
               </button>
             )}
             {study.storageError && (
-              <span className="text-rose-600">
+              <span className="text-rose-700">
                 {user
                   ? 'Trình duyệt không lưu được bản tạm. Đừng đóng trang khi tiến độ chưa lưu xong.'
                   : 'Trình duyệt không lưu được tiến độ. Đăng nhập để không mất tiến độ khi tải lại trang.'}
@@ -467,7 +464,7 @@ export function ModuleStudyViewer({ moduleId, onBack, next }: ModuleStudyViewerP
           ) : canGoNext ? (
             <button
               onClick={goNext}
-              className={`min-h-11 px-3 sm:px-5 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-2 shadow-xs transition-colors ${unitCompleted ? 'bg-green-700 text-white hover:bg-green-800' : 'border border-border hover:bg-muted'}`}
+              className={`min-h-11 px-3 sm:px-5 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-2 shadow-xs transition-colors ${unitCompleted ? 'bg-success-solid text-white hover:bg-success-solid-hover' : 'border border-border hover:bg-muted'}`}
             >
               {unitCompleted && <CheckCircle2 size={16} />}
               <span className="hidden sm:inline">Bài tiếp theo:</span> {nextLabel}
@@ -478,7 +475,7 @@ export function ModuleStudyViewer({ moduleId, onBack, next }: ModuleStudyViewerP
               onClick={onBack}
               disabled={checking || !unitCompleted}
               title={unitCompleted ? 'Kết quả đã được lưu' : 'Cần đạt ít nhất 70% bài kiểm tra để hoàn thành bài'}
-              className="min-h-11 px-3 sm:px-5 rounded-xl bg-green-700 text-white hover:bg-green-800 disabled:opacity-50 text-xs sm:text-sm font-medium flex items-center gap-2 shadow-xs transition-colors"
+              className="min-h-11 px-3 sm:px-5 rounded-xl bg-success-solid text-white hover:bg-success-solid-hover disabled:opacity-50 text-xs sm:text-sm font-medium flex items-center gap-2 shadow-xs transition-colors"
             >
               <CheckCircle2 size={16} /> {unitCompleted ? 'Về lộ trình' : 'Chưa đạt bài kiểm tra'}
             </button>
