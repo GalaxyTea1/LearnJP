@@ -318,6 +318,27 @@
     box-shadow: 0 12px 28px -18px rgba(26, 34, 48, 0.45);
   }
 
+  /* Tiles of the reference lists (words, kanji, grammar): a clear accent on hover and keyboard focus. */
+  .ref-card {
+    background: var(--card);
+    transition:
+      background-color 0.15s var(--ease-out),
+      border-color 0.15s var(--ease-out),
+      box-shadow 0.15s var(--ease-out),
+      translate 0.15s var(--ease-out);
+  }
+  .ref-card:hover,
+  .ref-card:focus-visible {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    box-shadow: 0 10px 24px -18px rgba(26, 34, 48, 0.55);
+    translate: 0 -1px;
+  }
+  .ref-card:hover [lang='ja'],
+  .ref-card:focus-visible [lang='ja'] {
+    color: var(--accent);
+  }
+
   /* Horizontal strips (tabs) scroll by swipe without showing a desktop scrollbar. */
   .scrollbar-none {
     scrollbar-width: none;

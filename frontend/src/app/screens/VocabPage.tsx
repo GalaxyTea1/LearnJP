@@ -186,7 +186,7 @@ function ListView({ level }: { level: string }) {
                 <li key={i.id} className="flex-[1_1_15rem] max-w-full">
                   <Link
                     href={wordPath(i.name.trim())}
-                    className="h-full border border-border px-4 py-3 flex flex-col gap-0.5 hover:border-foreground/40"
+                    className="h-full border border-border px-4 py-3 flex flex-col gap-0.5 ref-card"
                   >
                     <span className="flex flex-wrap items-baseline gap-x-2">
                       <span lang="ja" className="text-lg font-medium">
@@ -317,7 +317,7 @@ function WordView({ text }: { text: string }) {
               <li key={k.name}>
                 <Link
                   href={referencePath('kanji', { id: 0, name: k.name })}
-                  className="min-w-24 border border-border px-4 py-3 flex items-center gap-3 hover:border-foreground/40"
+                  className="min-w-24 border border-border px-4 py-3 flex items-center gap-3 ref-card"
                 >
                   <span lang="ja" className="text-3xl">
                     {k.name}
@@ -352,10 +352,7 @@ function WordView({ text }: { text: string }) {
           <ul className="flex flex-wrap gap-2">
             {others.map(w => (
               <li key={w}>
-                <Link
-                  href={wordPath(w)}
-                  className="min-h-11 px-3 border border-border flex items-center hover:border-foreground/40"
-                >
+                <Link href={wordPath(w)} className="min-h-11 px-3 border border-border flex items-center ref-card">
                   <span lang="ja">{w}</span>
                 </Link>
               </li>

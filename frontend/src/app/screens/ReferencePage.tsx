@@ -235,7 +235,7 @@ function ListView({ kind, level, items }: { kind: ReferenceKind; level: string; 
                   {kind === 'kanji' ? (
                     <Link
                       href={referencePath(kind, i)}
-                      className="w-24 h-24 border border-border flex flex-col items-center justify-center gap-1 hover:border-foreground/40"
+                      className="w-24 h-24 border border-border flex flex-col items-center justify-center gap-1 ref-card"
                     >
                       <span lang="ja" className="text-3xl">
                         {i.name}
@@ -245,7 +245,7 @@ function ListView({ kind, level, items }: { kind: ReferenceKind; level: string; 
                   ) : (
                     <Link
                       href={referencePath(kind, i)}
-                      className="border border-border px-4 py-3 flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-4 hover:border-foreground/40"
+                      className="border border-border px-4 py-3 flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-4 ref-card"
                     >
                       <span lang="ja" className="font-medium">
                         {i.name}
