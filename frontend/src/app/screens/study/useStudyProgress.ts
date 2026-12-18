@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { progressApi } from '../../services/api';
 import { browserStorage } from '../../services/browserStorage';
 import { createStudySync, emptyDetails, localDetails, type SyncView } from './studyProgressSync';
+import { GUEST_PROGRESS_MOVED } from '../../services/useGuestProgressMove';
 
 export function useStudyProgress(moduleId: number, userId: number | null, checking: boolean) {
   const scope = `${moduleId}:${userId}:${checking}`;
@@ -39,11 +40,14 @@ export function useStudyProgress(moduleId: number, userId: number | null, checki
     };
     window.addEventListener('online', refresh);
     window.addEventListener('storage', onStorage);
+    // Progress studied before sign-in was just saved to the account: read it again.
+    window.addEventListener(GUEST_PROGRESS_MOVED, refresh);
     return () => {
       controller.dispose();
       sync.current = null;
       window.removeEventListener('online', refresh);
       window.removeEventListener('storage', onStorage);
+      window.removeEventListener(GUEST_PROGRESS_MOVED, refresh);
     };
   }, [scope]);
   const current = () => (sync.current?.scope === scope ? sync.current.controller : null);

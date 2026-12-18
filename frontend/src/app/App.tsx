@@ -26,6 +26,7 @@ import { translationEnabled } from './services/features';
 import { AuthProvider, AccountButton, useAuth } from './components/auth/AuthProvider';
 import { lazyScreen } from './services/staleBuild';
 import { supportEnabled } from './data/siteInfo';
+import { useGuestProgressMove } from './services/useGuestProgressMove';
 
 const DEFAULT_TITLE = 'LearnJP — Học tiếng Nhật theo lộ trình JLPT';
 // Same titles the Worker renders for each page (backend/cloudflare/seo.ts); a lesson sets its own.
@@ -69,6 +70,31 @@ export default function App() {
     <AuthProvider>
       <AppContent />
     </AuthProvider>
+  );
+}
+
+/** Says once that the progress studied before sign-in now belongs to the account. */
+function GuestProgressNotice() {
+  const { user, checking } = useAuth();
+  const { moved, dismiss } = useGuestProgressMove(user?.id, checking);
+  useEffect(() => {
+    if (!moved) return;
+    const timer = setTimeout(dismiss, 8000);
+    return () => clearTimeout(timer);
+  }, [moved]);
+  if (!moved) return null;
+  return (
+    <div className="fixed inset-x-0 bottom-20 lg:bottom-6 z-50 flex justify-center px-4 pointer-events-none">
+      <div
+        role="status"
+        className="pointer-events-auto max-w-md flex items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 text-sm shadow-lg"
+      >
+        <span>Đã lưu tiến độ {moved} bài học bạn học trước khi đăng nhập vào tài khoản.</span>
+        <button onClick={dismiss} className="shrink-0 text-muted-foreground hover:text-foreground min-h-9 px-1">
+          Đóng
+        </button>
+      </div>
+    </div>
   );
 }
 
@@ -261,6 +287,7 @@ function AppContent() {
         </Suspense>
       </main>
 
+      <GuestProgressNotice />
       <footer className={`border-t border-border py-8 px-6 ${studying ? '' : 'mb-16 lg:mb-0'}`}>
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2">
