@@ -8,7 +8,6 @@ import {
   Map,
   Menu,
   PenTool,
-  Shield,
   Loader2,
   Library,
   Gamepad2,
@@ -16,7 +15,11 @@ import {
   Dumbbell,
   Moon,
   Sun,
+  Grid3x3,
+  ListOrdered,
+  Search,
 } from 'lucide-react';
+import { NavMenu } from './components/NavMenu';
 import { useTheme } from './services/theme';
 import {
   useBrowserUrl,
@@ -104,7 +107,6 @@ function GuestProgressNotice() {
 }
 
 function AppContent() {
-  const { user } = useAuth();
   const href = useBrowserUrl();
   const page = pageFromUrl(href);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -129,21 +131,27 @@ function AppContent() {
     if (!ownTitle) document.title = pageTitles[page] ?? DEFAULT_TITLE;
   }, [href]);
 
-  const navLinks: { label: string; page: Page; icon: React.ReactNode }[] = [
-    { label: 'Trang chủ', page: 'home', icon: <Home size={14} /> },
-    { label: 'Lộ trình', page: 'learning', icon: <Map size={14} /> },
-    { label: 'Ôn tập', page: 'review', icon: <Layers size={14} /> },
-    { label: 'Minna', page: 'minna', icon: <BookMarked size={14} /> },
-    { label: 'Thi thử', page: 'tests', icon: <ClipboardCheck size={14} /> },
-    { label: 'Trò chơi', page: 'tro-choi', icon: <Gamepad2 size={14} /> },
-    { label: 'Shadowing', page: 'shadowing', icon: <Mic size={14} /> },
+  // Desktop header: three places learners go daily, then two menus. The logo goes home and the admin
+  // pages are in the account dialog.
+  const mainLinks: { label: string; page: Page }[] = [
+    { label: 'Bài học', page: 'learning' },
+    { label: 'Minna', page: 'minna' },
+    { label: 'Ôn tập', page: 'review' },
+  ];
+  const referenceLinks: { label: string; hint: string; page: Page; icon: React.ReactNode }[] = [
+    { label: 'Từ vựng', hint: 'Từ theo cấp độ, có ví dụ', page: 'tu-vung', icon: <Library size={18} /> },
+    { label: 'Kanji', hint: 'Âm Hán Việt, cách đọc, thứ tự nét', page: 'kanji', icon: <Grid3x3 size={18} /> },
+    { label: 'Ngữ pháp', hint: 'Mẫu câu có giải thích', page: 'ngu-phap', icon: <ListOrdered size={18} /> },
+    { label: 'Từ điển', hint: 'Tra nghĩa và cách đọc', page: 'dictionary', icon: <Search size={18} /> },
     ...(translationEnabled
-      ? [{ label: 'Dịch văn bản', page: 'translate' as Page, icon: <ArrowLeftRight size={14} /> }]
-      : []),
-    { label: 'Luyện viết', page: 'writing', icon: <PenTool size={14} /> },
-    { label: 'Tra cứu', page: 'tu-vung', icon: <Library size={14} /> },
-    ...(user?.role === 'ADMIN' || user?.role === 'MODERATOR'
-      ? [{ label: 'Quản trị', page: 'admin' as Page, icon: <Shield size={14} /> }]
+      ? [
+          {
+            label: 'Dịch văn bản',
+            hint: 'Dịch đoạn tiếng Nhật',
+            page: 'translate' as Page,
+            icon: <ArrowLeftRight size={18} />,
+          },
+        ]
       : []),
   ];
 
@@ -163,6 +171,15 @@ function AppContent() {
     { label: 'Luyện viết', hint: 'Hiragana, Katakana theo nét', page: 'writing', icon: <PenTool size={20} /> },
   ];
   const practising = practiceLinks.some(link => link.page === page);
+  // The phone menu lists every page, in the same groups as the desktop header.
+  const menuLinks: { label: string; page: Page; icon: React.ReactNode }[] = [
+    { label: 'Trang chủ', page: 'home', icon: <Home size={16} /> },
+    { label: 'Bài học', page: 'learning', icon: <Map size={16} /> },
+    { label: 'Minna', page: 'minna', icon: <BookMarked size={16} /> },
+    { label: 'Ôn tập', page: 'review', icon: <Layers size={16} /> },
+    ...practiceLinks.map(({ label, page, icon }) => ({ label, page, icon })),
+    ...referenceLinks.map(({ label, page, icon }) => ({ label, page, icon })),
+  ];
   useEffect(() => {
     if (!practiceOpen) return;
     const close = (e: KeyboardEvent) => e.key === 'Escape' && setPracticeOpen(false);
@@ -170,9 +187,7 @@ function AppContent() {
     return () => window.removeEventListener('keydown', close);
   }, [practiceOpen]);
 
-  // "Tra cứu" covers the word, kanji and grammar pages.
-  const isActive = (target: Page) =>
-    target === 'tu-vung' ? page === 'tu-vung' || page === 'kanji' || page === 'ngu-phap' : page === target;
+  const isActive = (target: Page) => page === target;
 
   const navigate = (nextPage: Page) => {
     setMenuOpen(false);
@@ -198,30 +213,33 @@ function AppContent() {
         className="fixed top-0 left-0 right-0 z-50 bg-background/90 backdrop-blur-sm border-b border-border"
         aria-label="Điều hướng chính"
       >
-        <div className="max-w-6xl mx-auto px-6 h-14 flex items-center justify-between">
-          <button
-            onClick={() => navigate('home')}
-            className="group flex items-center gap-2.5"
-            aria-label="LearnJP, về trang chủ"
-          >
-            <LogoMark />
-            <span className="text-[15px] font-bold tracking-tight text-foreground">LearnJP</span>
-          </button>
-          <div className="hidden lg:flex items-center gap-0.5">
-            {navLinks.map(link => (
+        {/* Logo and actions take equal room on each side, so the menu sits in the middle of the page. */}
+        <div className="max-w-6xl mx-auto px-6 h-14 flex items-center gap-4">
+          <div className="flex-1 min-w-0 flex items-center">
+            <button
+              onClick={() => navigate('home')}
+              className="group flex items-center gap-2.5"
+              aria-label="LearnJP, về trang chủ"
+            >
+              <LogoMark />
+              <span className="text-[15px] font-bold tracking-tight text-foreground">LearnJP</span>
+            </button>
+          </div>
+          <div className="hidden lg:flex items-center gap-1">
+            {mainLinks.map(link => (
               <button
                 key={link.page}
                 onClick={() => navigate(link.page)}
                 aria-current={isActive(link.page) ? 'page' : undefined}
-                className={`flex items-center gap-1.5 text-sm px-2.5 xl:px-3 py-1.5 rounded-full whitespace-nowrap ${isActive(link.page) ? 'bg-accent-soft text-accent font-semibold' : 'text-muted-foreground hover:text-foreground hover:bg-muted/70'}`}
+                className={`text-sm px-3 py-1.5 rounded-full whitespace-nowrap ${isActive(link.page) ? 'bg-accent-soft text-accent font-semibold' : 'text-muted-foreground hover:text-foreground hover:bg-muted/70'}`}
               >
-                {/* Icons only where the bar has room for all the links. */}
-                <span className="hidden xl:inline-flex">{link.icon}</span>
                 {link.label}
               </button>
             ))}
+            <NavMenu label="Luyện tập" items={practiceLinks} current={isActive} onNavigate={navigate} />
+            <NavMenu label="Tra cứu" items={referenceLinks} current={isActive} onNavigate={navigate} />
           </div>
-          <div className="flex items-center gap-1">
+          <div className="flex-1 min-w-0 flex items-center justify-end gap-1">
             <button
               onClick={toggleTheme}
               className="size-10 flex items-center justify-center rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/70"
@@ -247,7 +265,7 @@ function AppContent() {
             id="mobile-navigation"
             className="lg:hidden bg-background border-t border-border px-4 sm:px-6 py-3 flex flex-wrap gap-1"
           >
-            {navLinks.map(link => (
+            {menuLinks.map(link => (
               <button
                 key={link.page}
                 onClick={() => navigate(link.page)}

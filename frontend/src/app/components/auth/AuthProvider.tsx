@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Loader2, LogIn, LogOut, UserRound } from 'lucide-react';
+import { Loader2, LogIn, LogOut, Shield, UserRound } from 'lucide-react';
+import { navigateUrl, pathFor } from '../../services/navigation';
 import {
   ApiError,
   authApi,
@@ -401,6 +402,18 @@ export function AccountButton() {
                 </button>
               )}
             </>
+          )}
+          {(user?.role === 'ADMIN' || user?.role === 'MODERATOR') && (
+            <button
+              disabled={busy}
+              onClick={() => {
+                setOpen(false);
+                navigateUrl(pathFor('admin'));
+              }}
+              className="flex min-h-11 items-center justify-center gap-2 rounded-lg border border-border text-sm"
+            >
+              <Shield size={16} /> Trang quản trị
+            </button>
           )}
           {user && (
             <button
