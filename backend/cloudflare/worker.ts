@@ -10,6 +10,7 @@ import { handleAdmin } from './admin-routes';
 import { servePage, serveSitemap } from './seo';
 import { supabaseKeepalive, type KeepaliveEnv } from './supabase-keepalive';
 import { handlePush, sendReminders, type PushEnv } from './push';
+import { cleanupSnapshots } from './content-cache';
 
 export default {
   // Two crons: hourly upkeep at minute 17, and reminders every five minutes in small batches.
@@ -17,6 +18,7 @@ export default {
     if (controller.cron === '17 * * * *') {
       await Promise.all([
         cleanupExpiredAuth(env.DB),
+        cleanupSnapshots(env.DB, env.CF_VERSION_METADATA?.id),
         supabaseKeepalive(env as Env & KeepaliveEnv, controller.scheduledTime),
       ]);
       return;

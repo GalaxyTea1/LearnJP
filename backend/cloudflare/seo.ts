@@ -607,7 +607,7 @@ async function referenceItem(kind: Kind, raw: string, content: Content): Promise
 // The N1 list has about 3,600 words: the rendered page is kept at the edge so a visit parses one
 // string instead of rebuilding it.
 function vocabList(level: string, content: Content): Promise<Page> {
-  return content.remember(`page:vocab:${level}`, () => renderVocabList(level, content));
+  return content.remember(`page:vocab:${level}`, () => renderVocabList(level, content), true);
 }
 async function renderVocabList(level: string, content: Content): Promise<Page> {
   const items = await content.vocabulary(level);
@@ -956,17 +956,21 @@ export async function serveSitemap(request: Request, env: Env, waitUntil: (p: Pr
   // the fixed pages, and that partial list is never cached.
   let xml: string;
   try {
-    xml = await content.remember(`sitemap:${origin}`, async () => {
-      const [modules, tests, grammar, kanji, words, dialogues] = await Promise.all([
-        content.modules(new URLSearchParams()),
-        content.templates(new URLSearchParams()) as Promise<Row[]>,
-        content.reference('grammar'),
-        content.reference('kanji'),
-        content.vocabWords(),
-        Promise.all(LEVELS.map(l => content.dialogues(l))),
-      ]);
-      return sitemapXml(origin, modules, tests, grammar, kanji, words, dialogues.flat());
-    });
+    xml = await content.remember(
+      `sitemap:${origin}`,
+      async () => {
+        const [modules, tests, grammar, kanji, words, dialogues] = await Promise.all([
+          content.modules(new URLSearchParams()),
+          content.templates(new URLSearchParams()) as Promise<Row[]>,
+          content.reference('grammar'),
+          content.reference('kanji'),
+          content.vocabWords(),
+          Promise.all(LEVELS.map(l => content.dialogues(l))),
+        ]);
+        return sitemapXml(origin, modules, tests, grammar, kanji, words, dialogues.flat());
+      },
+      true,
+    );
   } catch {
     xml = sitemapXml(origin, [], [], [], [], [], []);
   }

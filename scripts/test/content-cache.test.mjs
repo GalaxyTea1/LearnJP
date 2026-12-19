@@ -173,3 +173,38 @@ test('a missing version table disables caching instead of failing reads', async 
   assert.equal((await content.full(1, false)).id, 1);
   assert.equal(touched, false);
 });
+
+test('a durable value is kept in D1, so a new data centre reads it without rebuilding', async () => {
+  const edge = () => {
+    const store = new Map();
+    return {
+      default: {
+        async match(r) {
+          const v = store.get(r.url);
+          if (v) return new Response(v);
+        },
+        async put(r, res) {
+          store.set(r.url, await res.text());
+        },
+      },
+    };
+  };
+  const { cleanupSnapshots } = await load('content-cache');
+  await db.prepare('DELETE FROM content_snapshots').run();
+  const value = { words: ['水', '火'], big: 'あ'.repeat(5000) };
+  let built = 0;
+  const compute = async () => (built++, value);
+  globalThis.caches = edge();
+  assert.deepEqual(await edgeCache(db, 'https://learnjp.test', undefined, 'd1')('k', compute, true), value);
+  globalThis.caches = edge(); // another data centre: empty edge cache
+  assert.deepEqual(await edgeCache(db, 'https://learnjp.test', undefined, 'd1')('k', compute, true), value);
+  assert.equal(built, 1);
+  // Values not marked durable stay at the edge only.
+  await edgeCache(db, 'https://learnjp.test', undefined, 'd1')('plain', compute);
+  assert.equal((await db.prepare('SELECT count(*) n FROM content_snapshots').first()).n, 1);
+  // A new deployment or content version leaves the old copy to the hourly cleanup.
+  await cleanupSnapshots(db, 'd1');
+  assert.equal((await db.prepare('SELECT count(*) n FROM content_snapshots').first()).n, 1);
+  await cleanupSnapshots(db, 'd2');
+  assert.equal((await db.prepare('SELECT count(*) n FROM content_snapshots').first()).n, 0);
+});

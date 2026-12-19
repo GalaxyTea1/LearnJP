@@ -19,3 +19,6 @@ it, but every lookup then reads the whole table: apply it before deploying.
 change its CHECK, rows copied), an index for the weekly board, and `study_groups` with `study_group_members`.
 Apply BEFORE deploying the Worker that has the games: saving a score and the group routes need it.
 KANJI_DAILY stays allowed by the CHECK, but nothing writes it since the kanji of the day was removed.
+0012_content_snapshots.sql: `content_snapshots`, gzipped durable copies of large public values (word index,
+sitemap, reference lists) so an edge-cache miss reads one row. Optional: without the table the Worker
+works as before, rebuilding them on every miss.

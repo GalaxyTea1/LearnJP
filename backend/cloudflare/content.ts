@@ -140,6 +140,11 @@ export class Content {
     // Preview shows drafts to staff; it must never populate or read the public cache.
     this.cached = preview ? noCache : cache;
   }
+  // For a query that already joins learning_modules m and jlpt_levels l. A plain condition on the
+  // joined rows reads a few rows per match; an IN (SELECT ...) list reads every module each time.
+  private get publishedJoin() {
+    return this.preview ? '1=1' : "m.content_status='PUBLISHED' AND l.level IN ('N5','N4','N3','N2','N1')";
+  }
   private get modulesWhere() {
     return this.preview
       ? '1=1'
@@ -348,7 +353,13 @@ export class Content {
   }
   private async itemRows(kind: string, params: URLSearchParams, id?: number, character?: string) {
     const table = { vocabulary: 'vocabulary', kanji: 'kanji', grammar: 'grammar_patterns' }[kind]!;
-    let where = this.preview ? '1=1' : `module_id IN (SELECT id FROM learning_modules WHERE ${this.modulesWhere})`;
+    const single = id !== undefined || character !== undefined;
+    // One item checks its own module; a list keeps the module list, read once for every row.
+    let where = this.preview
+      ? '1=1'
+      : single
+        ? `EXISTS (SELECT 1 FROM learning_modules m JOIN jlpt_levels l ON l.id=m.level_id WHERE m.id="${table}".module_id AND ${this.publishedJoin})`
+        : `module_id IN (SELECT id FROM learning_modules WHERE ${this.modulesWhere})`;
     const args: any[] = [];
     if (id !== undefined) {
       where += ' AND id=?';
@@ -374,12 +385,19 @@ export class Content {
       where += ' AND id IN (SELECT item_id FROM content_search WHERE kind=? AND instr(search_text,?)>0)';
       args.push(kind, search.toLowerCase());
     }
-    const single = id !== undefined || character !== undefined;
     const page = positive(params.get('page'), 1, 100000),
       limit = positive(params.get('limit'), 20, 100);
     const rows = await this.rows(table, where, args, 'id', single ? [1, 0] : [limit, (page - 1) * limit]);
     if (single && !rows.length) throw new HttpError(404, 'Content not found');
-    const modules = await this.rows('learning_modules', this.modulesWhere);
+    // Only the modules of these rows, not every published module.
+    const moduleIds = [...new Set(rows.map(r => r.moduleId).filter(v => v != null))];
+    const modules = moduleIds.length
+      ? await this.rows(
+          'learning_modules',
+          `id IN (${moduleIds.map(() => '?').join(',')}) AND ${this.modulesWhere}`,
+          moduleIds,
+        )
+      : [];
     const examples =
       kind === 'grammar' && rows.length
         ? await this.rows(
@@ -411,14 +429,14 @@ export class Content {
    * owns its page. Grammar repeated in review lessons and kanji taught again later are left out.
    */
   async reference(kind: 'grammar' | 'kanji'): Promise<ReferenceItem[]> {
-    return this.cached(`reference:${kind}`, async () => {
+    return this.durable(`reference:${kind}`, async () => {
       const table = kind === 'grammar' ? 'grammar_patterns' : 'kanji';
       const key = kind === 'grammar' ? 'pattern' : 'character';
       const { results } = await this.db
         .prepare(
           `SELECT t.id, t.${key} AS name, t.meaning, l.level, m.id AS moduleId, m.unit_number AS unitNumber
            FROM ${table} t JOIN learning_modules m ON m.id=t.module_id JOIN jlpt_levels l ON l.id=m.level_id
-           WHERE m.id IN (SELECT id FROM learning_modules WHERE ${this.modulesWhere})
+           WHERE ${this.publishedJoin}
            ORDER BY instr('N5N4N3N2N1', l.level), m.unit_number, t.id`,
         )
         .all<ReferenceItem>();
@@ -434,13 +452,13 @@ export class Content {
 
   /** On and Kun readings of a level's kanji, for the games: the same kanji, in the same order, as reference('kanji'). */
   async kanjiReadings(level: string): Promise<KanjiReadings[]> {
-    return this.cached(`reference:kanji-readings:${level}`, async () => {
+    return this.durable(`reference:kanji-readings:${level}`, async () => {
       const own = new Set((await this.reference('kanji')).filter(k => k.level === level).map(k => Number(k.id)));
       const { results } = await this.db
         .prepare(
           `SELECT t.id, t.character AS name, t.onyomi, t.kunyomi
            FROM kanji t JOIN learning_modules m ON m.id=t.module_id JOIN jlpt_levels l ON l.id=m.level_id
-           WHERE l.level=? AND m.id IN (SELECT id FROM learning_modules WHERE ${this.modulesWhere})
+           WHERE l.level=? AND ${this.publishedJoin}
            ORDER BY m.unit_number, t.id`,
         )
         .bind(level)
@@ -454,7 +472,7 @@ export class Content {
    * dialogues where every line has its own recording: shadowing is done one line at a time.
    */
   async dialogues(level: string): Promise<Dialogue[]> {
-    return this.cached(`reference:dialogues:${level}`, async () => {
+    return this.durable(`reference:dialogues:${level}`, async () => {
       const { results } = await this.db
         .prepare(
           `SELECT c.id, c.title, c.context, l.level, m.id AS moduleId, m.unit_number AS unitNumber, m.title AS lessonTitle,
@@ -463,7 +481,7 @@ export class Content {
            JOIN lesson_sections s ON s.id=c.section_id JOIN learning_modules m ON m.id=s.module_id
            JOIN jlpt_levels l ON l.id=m.level_id
            WHERE l.level=? AND c.status='PUBLISHED' AND s.status='PUBLISHED'
-             AND m.id IN (SELECT id FROM learning_modules WHERE ${this.modulesWhere})
+             AND ${this.publishedJoin}
            ORDER BY m.unit_number, s.sort_order, s.id, c.sort_order, c.id, cl.sort_order, cl.id`,
         )
         .bind(level)
@@ -518,17 +536,21 @@ export class Content {
   }
 
   /** Keeps a value built from public content (a rendered page, the sitemap) under the same cache rules. */
-  remember<T>(key: string, compute: () => Promise<T>): Promise<T> {
-    return this.cached(key, compute);
+  remember<T>(key: string, compute: () => Promise<T>, durable = false): Promise<T> {
+    return this.cached(key, compute, durable);
+  }
+  /** Large values built from many rows: also kept in D1, so a new data centre reads one row. */
+  private durable<T>(key: string, compute: () => Promise<T>): Promise<T> {
+    return this.cached(key, compute, true);
   }
   /** A level's published words, each once, in lesson order. */
   async vocabulary(level: string): Promise<VocabItem[]> {
-    return this.cached(`reference:vocab:${level}`, async () => {
+    return this.durable(`reference:vocab:${level}`, async () => {
       const { results } = await this.db
         .prepare(
           `SELECT v.id, v.japanese AS name, v.hiragana AS reading, v.english AS meaning, m.id AS moduleId, m.unit_number AS unitNumber
            FROM vocabulary v JOIN learning_modules m ON m.id=v.module_id JOIN jlpt_levels l ON l.id=m.level_id
-           WHERE l.level=? AND m.id IN (SELECT id FROM learning_modules WHERE ${this.modulesWhere})
+           WHERE l.level=? AND ${this.publishedJoin}
            ORDER BY m.unit_number, v.id`,
         )
         .bind(level)
@@ -550,7 +572,7 @@ export class Content {
           `SELECT v.id, v.hiragana AS reading, v.romaji, v.english AS meaning, v.type, v.example_jp AS exampleJp,
              v.example_en AS exampleEn, l.level, m.id AS moduleId, m.unit_number AS unitNumber, m.title AS moduleTitle
            FROM vocabulary v JOIN learning_modules m ON m.id=v.module_id JOIN jlpt_levels l ON l.id=m.level_id
-           WHERE v.japanese=? AND m.id IN (SELECT id FROM learning_modules WHERE ${this.modulesWhere})
+           WHERE v.japanese=? AND ${this.publishedJoin}
            ORDER BY ${LEVEL_ORDER}, m.unit_number, v.id`,
         )
         .bind(text)
@@ -565,29 +587,33 @@ export class Content {
       });
       if (!senses.length) return null;
       const [siblings, kanjiList] = await Promise.all([
-        this.db
-          .prepare('SELECT japanese FROM vocabulary WHERE module_id=? ORDER BY id')
-          .bind(senses[0].moduleId)
-          .all<{ japanese: string }>(),
+        this.cached(`lesson-words:${senses[0].moduleId}`, async () =>
+          (
+            await this.db
+              .prepare('SELECT japanese FROM vocabulary WHERE module_id=? ORDER BY id')
+              .bind(senses[0].moduleId)
+              .all<{ japanese: string }>()
+          ).results.map(r => r.japanese),
+        ),
         this.reference('kanji'),
       ]);
       const kanji = [...new Set([...text])].flatMap(c => {
         const k = kanjiList.find(r => r.name === c);
         return k ? [{ name: k.name, meaning: k.meaning }] : [];
       });
-      const lesson = [...new Set(siblings.results.map(r => String(r.japanese).trim()))].filter(Boolean);
+      const lesson = [...new Set(siblings.map(r => String(r).trim()))].filter(Boolean);
       return { word: text, senses, kanji, lesson };
     });
   }
   // Every published word once, and for each kanji the first words that use it, from one pass over
   // the vocabulary. Only read when a per-kanji entry or the sitemap misses the cache.
   private vocabIndex() {
-    return this.cached('vocab-index', async () => {
+    return this.durable('vocab-index', async () => {
       const { results } = await this.db
         .prepare(
           `SELECT v.japanese AS name, v.hiragana AS reading, v.english AS meaning, l.level
            FROM vocabulary v JOIN learning_modules m ON m.id=v.module_id JOIN jlpt_levels l ON l.id=m.level_id
-           WHERE m.id IN (SELECT id FROM learning_modules WHERE ${this.modulesWhere})
+           WHERE ${this.publishedJoin}
            ORDER BY ${LEVEL_ORDER}, m.unit_number, v.id`,
         )
         .all<{ name: string; reading: string | null; meaning: string; level: string }>();
