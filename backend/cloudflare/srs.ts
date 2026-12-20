@@ -1,11 +1,16 @@
 import { z } from './validate';
 import { decode } from './content';
-import { LearningDB, PUBLIC_MODULES, utcNow, isGuardError, type Row } from './learning-db';
+import { LearningDB, publishedModule, utcNow, isGuardError, type Row } from './learning-db';
 import { HttpError } from './http';
 
 export const itemTypes = z.enum(['VOCAB', 'KANJI', 'GRAMMAR']);
 const tables = { VOCAB: 'vocabulary', KANJI: 'kanji', GRAMMAR: 'grammar_patterns' } as const;
-const publicSrs = `((item_type='VOCAB' AND item_id IN (SELECT id FROM vocabulary WHERE module_id IN (${PUBLIC_MODULES}))) OR (item_type='KANJI' AND item_id IN (SELECT id FROM kanji WHERE module_id IN (${PUBLIC_MODULES}))) OR (item_type='GRAMMAR' AND item_id IN (SELECT id FROM grammar_patterns WHERE module_id IN (${PUBLIC_MODULES}))))`;
+// A card counts only while its item is in a public lesson. Looked up card by card (a few rows each):
+// an IN list of every published word, kanji and pattern read about 10,000 rows per call.
+const card = 'user_flashcard_progress';
+const publicSrs = publishedModule(
+  `CASE ${card}.item_type WHEN 'VOCAB' THEN (SELECT module_id FROM vocabulary WHERE id=${card}.item_id) WHEN 'KANJI' THEN (SELECT module_id FROM kanji WHERE id=${card}.item_id) WHEN 'GRAMMAR' THEN (SELECT module_id FROM grammar_patterns WHERE id=${card}.item_id) END`,
+);
 function sm2(quality: number, previous: Row | null, stamp: string) {
   let repetitions = previous?.repetitions || 0,
     interval = previous?.interval || 0,
@@ -36,7 +41,7 @@ export class Srs extends LearningDB {
       .safeParse(input);
     if (!p.success) throw new HttpError(400, 'Invalid SRS review');
     const d = p.data;
-    const condition = `EXISTS(SELECT 1 FROM ${tables[d.itemType]} WHERE id=? AND module_id IN (${PUBLIC_MODULES}))`;
+    const condition = `EXISTS(SELECT 1 FROM ${tables[d.itemType]} t WHERE t.id=? AND ${publishedModule('t.module_id')})`;
     if (!(await this.sql(`SELECT 1 WHERE ${condition}`, d.itemId).first()))
       throw new HttpError(404, 'Review item not found');
     const select = () =>
@@ -95,7 +100,7 @@ export class Srs extends LearningDB {
     const p = z.object({ itemType: itemTypes, itemId: z.number().int().positive() }).strict().safeParse(input);
     if (!p.success) throw new HttpError(400, 'Invalid review item');
     const d = p.data;
-    const condition = `EXISTS(SELECT 1 FROM ${tables[d.itemType]} WHERE id=? AND module_id IN (${PUBLIC_MODULES}))`;
+    const condition = `EXISTS(SELECT 1 FROM ${tables[d.itemType]} t WHERE t.id=? AND ${publishedModule('t.module_id')})`;
     const r = await this.sql(
       `INSERT INTO user_flashcard_progress(user_id,item_type,item_id,next_review,version) SELECT ?,?,?,?,0 WHERE ${condition}
       ON CONFLICT(user_id,item_type,item_id) DO NOTHING RETURNING id`,
@@ -136,7 +141,7 @@ export class Srs extends LearningDB {
   // Vocabulary and kanji from lessons the learner has opened that are not yet in their review deck,
   // in course order, so a daily session can introduce a few new cards after the due ones.
   async fresh(limit: number) {
-    const started = `SELECT module_id FROM user_module_progress WHERE user_id=? AND module_id IN (${PUBLIC_MODULES})`;
+    const started = `SELECT p.module_id FROM user_module_progress p WHERE p.user_id=? AND ${publishedModule('p.module_id')}`;
     const untracked = (type: string) =>
       `NOT EXISTS(SELECT 1 FROM user_flashcard_progress f WHERE f.user_id=? AND f.item_type='${type}' AND f.item_id=t.id)`;
     const rows = (

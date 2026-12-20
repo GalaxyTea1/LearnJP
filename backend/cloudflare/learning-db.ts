@@ -2,6 +2,12 @@ import { HttpError } from './http';
 
 export const PUBLIC_MODULES =
   "SELECT m.id FROM learning_modules m JOIN jlpt_levels l ON l.id=m.level_id WHERE m.content_status='PUBLISHED' AND l.level IN ('N5','N4','N3','N2','N1')";
+/**
+ * True when the module with this id (an SQL expression) is public. Checks that one module by its key,
+ * where `id IN (PUBLIC_MODULES)` builds the whole list of published modules each time.
+ */
+export const publishedModule = (id: string) =>
+  `EXISTS(SELECT 1 FROM learning_modules pm JOIN jlpt_levels pl ON pl.id=pm.level_id WHERE pm.id=(${id}) AND pm.content_status='PUBLISHED' AND pl.level IN ('N5','N4','N3','N2','N1'))`;
 export const utcNow = () => new Date().toISOString();
 export type Row = Record<string, any>;
 export class LearningDB {
@@ -20,7 +26,7 @@ export class LearningDB {
     );
   }
   moduleGuard(id: number) {
-    return this.guard(`? IN (${PUBLIC_MODULES})`, id);
+    return this.guard(publishedModule('?'), id);
   }
   async batch(statements: D1PreparedStatement[]) {
     // Every caller's guards and writes execute in the same SQLite transaction.
@@ -31,7 +37,7 @@ export class LearningDB {
     ]);
   }
   async module(id: number) {
-    if (!(await this.sql(`SELECT id FROM learning_modules WHERE id=? AND id IN (${PUBLIC_MODULES})`, id).first()))
+    if (!(await this.sql(`SELECT 1 WHERE ${publishedModule('?')}`, id).first()))
       throw new HttpError(404, 'Module not found');
   }
   async revision() {
