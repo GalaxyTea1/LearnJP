@@ -131,10 +131,12 @@ export function WeeklyBoard({ invite }: { invite: string | null }) {
       </p>
 
       {invite && user && (
-        <div className="border border-accent bg-accent-soft rounded-lg p-4 flex flex-wrap items-center gap-3">
-          <Users size={18} className="text-accent" />
-          <span className="flex-1">
-            Bạn được mời vào nhóm học có mã <strong>{invite.toUpperCase()}</strong>.
+        <div className="border border-accent bg-accent-soft rounded-lg p-4 flex flex-col sm:flex-row items-start sm:items-center gap-3">
+          <span className="flex-1 flex items-start gap-2">
+            <Users size={18} className="text-accent shrink-0 mt-1" />
+            <span>
+              Bạn được mời vào nhóm học có mã <strong>{invite.toUpperCase()}</strong>.
+            </span>
           </span>
           <button onClick={() => join()} className="btn-accent px-5">
             Tham gia nhóm
@@ -142,7 +144,7 @@ export function WeeklyBoard({ invite }: { invite: string | null }) {
         </div>
       )}
       {!user && !checking && (
-        <div className="border border-border bg-card rounded-lg p-4 flex flex-wrap items-center gap-3">
+        <div className="border border-border bg-card rounded-lg p-4 flex flex-col sm:flex-row items-start sm:items-center gap-3">
           <span className="flex-1 text-sm">
             {invite
               ? 'Đăng nhập để tham gia nhóm học bạn được mời.'
@@ -173,9 +175,10 @@ export function WeeklyBoard({ invite }: { invite: string | null }) {
       )}
 
       <section className="border border-border bg-card rounded-lg overflow-hidden" aria-label="Bảng xếp hạng tuần">
-        <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-border">
-          <h2 className="font-semibold flex items-center gap-2">
-            <Trophy size={16} className="text-accent" /> {current ? current.name : 'Tuần này'}
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-3 border-b border-border">
+          <h2 className="font-semibold flex items-start gap-2">
+            <Trophy size={16} className="text-accent shrink-0 mt-1.5" />{' '}
+            <span className="min-w-0 break-words">{current ? current.name : 'Tuần này'}</span>
           </h2>
           {board?.me && (
             <span className="text-sm text-muted-foreground">
@@ -203,12 +206,12 @@ export function WeeklyBoard({ invite }: { invite: string | null }) {
                 <span className={`w-7 text-center font-bold ${e.rank <= 3 ? 'text-accent' : 'text-muted-foreground'}`}>
                   {e.rank}
                 </span>
-                <span className="flex-1 truncate">
+                <span className="flex-1 min-w-0 break-words">
                   {e.name ?? anonymous}
                   {e.me && <span className="text-sm text-muted-foreground"> (bạn)</span>}
                 </span>
                 <span className="text-sm text-muted-foreground hidden sm:inline">{e.days} ngày</span>
-                <span className="font-semibold tabular-nums w-14 text-right">{e.points}</span>
+                <span className="font-semibold tabular-nums w-8 sm:w-14 text-right">{e.points}</span>
               </li>
             ))}
           </ol>
@@ -263,7 +266,7 @@ export function WeeklyBoard({ invite }: { invite: string | null }) {
                   key={g.code}
                   className="border border-border bg-card rounded-lg px-4 py-3 flex flex-wrap items-center gap-3"
                 >
-                  <span className="flex-1 min-w-0">
+                  <span className="w-full sm:w-auto sm:flex-1 min-w-0 break-words">
                     <span className="font-semibold">{g.name}</span>
                     <span className="text-sm text-muted-foreground">
                       {' '}
@@ -273,7 +276,10 @@ export function WeeklyBoard({ invite }: { invite: string | null }) {
                   <button onClick={() => inviteGroup(g)} className="btn-outline px-4 min-h-10 text-sm">
                     <Copy size={14} /> Mời bạn
                   </button>
-                  <button onClick={() => leave(g)} className="text-sm text-muted-foreground hover:text-foreground">
+                  <button
+                    onClick={() => leave(g)}
+                    className="min-h-10 px-2 text-sm text-muted-foreground hover:text-foreground"
+                  >
                     Rời nhóm
                   </button>
                 </li>
