@@ -677,7 +677,7 @@ function ResultView({
                       >
                         <span style={{ fontFamily: 'var(--font-jp)' }}>{option}</span>
                         {correct ? (
-                          <span className="text-[10px] font-semibold text-green-700">Đáp án</span>
+                          <span className="text-[10px] font-semibold text-green-800">Đáp án</span>
                         ) : picked ? (
                           <span className="text-[10px] font-semibold text-rose-700">Bạn chọn</span>
                         ) : null}

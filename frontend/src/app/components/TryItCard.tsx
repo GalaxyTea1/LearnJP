@@ -45,7 +45,11 @@ export function TryItCard({ onStart, startLabel, words }: { onStart: () => void;
           <Volume2 size={20} />
         </button>
         <div className="min-w-0">
-          <p lang="ja" className="jp-display text-3xl sm:text-4xl text-foreground break-keep">
+          {/* A nine-letter greeting only fits one line of a phone card when it scales with the screen. */}
+          <p
+            lang="ja"
+            className={`jp-display sm:text-4xl text-foreground break-keep ${word.jp.length > 7 ? 'text-[min(1.875rem,6vw)]' : 'text-3xl'}`}
+          >
             {word.jp}
           </p>
           <p className="text-sm text-muted-foreground">{word.romaji}</p>

@@ -25,10 +25,7 @@ export function StudyHeader({ module, onBack, completedTabsCount, totalTabsCount
 
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <span
-              className="px-2 py-0.5 rounded-full text-[11px] font-bold text-white"
-              style={{ backgroundColor: module.level?.color || 'var(--accent)' }}
-            >
+            <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-accent-soft text-accent">
               {module.level?.level}
             </span>
             <span className="text-xs text-muted-foreground">Bài {module.unitNumber}</span>

@@ -198,7 +198,7 @@ export function FujiClimb() {
           <ol className="flex flex-col gap-2">
             {([1, 2, 3] as Tier[]).map(t => (
               <li key={t} className="flex gap-3 text-sm">
-                <span className="font-semibold w-32 shrink-0 whitespace-nowrap">
+                <span className="font-semibold w-36 shrink-0 whitespace-nowrap">
                   {STAGES[t].name}{' '}
                   <span className="text-muted-foreground font-normal">
                     · bậc {t * 5 - 4}–{t * 5}

@@ -81,7 +81,7 @@ export function ExerciseStudyTab({
                     <h4 className="text-base font-bold text-foreground">{rp.title || `Bài đọc ${idx + 1}`}</h4>
                     <button
                       onClick={() => toggleReveal(revealKey)}
-                      className="text-xs text-muted-foreground hover:text-accent flex items-center gap-1 transition-colors"
+                      className="shrink-0 whitespace-nowrap text-xs text-muted-foreground hover:text-accent flex items-center gap-1 transition-colors"
                     >
                       {isRevealed ? <EyeOff size={13} /> : <Eye size={13} />}
                       {isRevealed ? 'Ẩn dịch nghĩa' : 'Xem dịch nghĩa'}
@@ -225,7 +225,7 @@ export function ExerciseStudyTab({
                       {isRevealed ? 'Ẩn đáp án' : 'Xem đáp án & giải thích'}
                     </button>
                     {isRevealed && (
-                      <span className="text-green-600 font-semibold">
+                      <span className="text-success font-semibold">
                         Đáp án: {answerDisplay(ex.correctAnswer, ex.options)}
                       </span>
                     )}

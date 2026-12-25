@@ -222,7 +222,7 @@ function AppContent() {
               aria-label="LearnJP, về trang chủ"
             >
               <LogoMark />
-              <span className="text-[15px] font-bold tracking-tight text-foreground">LearnJP</span>
+              <span className="text-[15px] font-bold tracking-tight text-foreground max-[359px]:hidden">LearnJP</span>
             </button>
           </div>
           <div className="hidden lg:flex items-center gap-1">
@@ -391,7 +391,7 @@ function AppContent() {
 
       <GuestProgressNotice />
       <footer className={`border-t border-border py-8 px-6 ${studying ? '' : 'mb-16 lg:mb-0'}`}>
-        <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="max-w-6xl mx-auto flex flex-col lg:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2">
             <LogoMark small />
             <span className="text-sm text-muted-foreground">LearnJP, học tiếng Nhật theo lộ trình JLPT</span>

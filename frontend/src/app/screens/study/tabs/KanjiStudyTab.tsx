@@ -34,7 +34,7 @@ export function KanjiStudyTab({ kanjiList, onCompleteTab, isCompleted, progressR
     <div className="flex flex-col gap-6">
       <SpeechStatus {...speech} />
       {/* Intro banner */}
-      <div className="bg-card border border-border p-4 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+      <div className="bg-card border border-border p-4 rounded-xl flex flex-col lg:flex-row lg:items-center justify-between gap-3 shadow-xs">
         <div>
           <h3 className="text-base font-bold text-foreground">Hán tự cơ bản ({kanjiList.length} chữ)</h3>
           <p className="text-xs text-muted-foreground mt-0.5">
@@ -123,7 +123,7 @@ export function KanjiStudyTab({ kanjiList, onCompleteTab, isCompleted, progressR
               {/* Mnemonic / Gợi nhớ */}
               {selectedKanji.mnemonic && (
                 <div className="mt-4 p-3 bg-amber-500/10 border border-amber-500/20 rounded-xl text-left w-full">
-                  <div className="flex items-center gap-1.5 text-amber-700 font-semibold text-xs mb-1">
+                  <div className="flex items-center gap-1.5 text-amber-800 font-semibold text-xs mb-1">
                     <Sparkles size={13} /> Mẹo nhớ mặt chữ:
                   </div>
                   <p className="text-xs text-foreground/80 leading-relaxed">{selectedKanji.mnemonic}</p>
@@ -177,7 +177,7 @@ export function KanjiStudyTab({ kanjiList, onCompleteTab, isCompleted, progressR
 
                 <div className="p-4 bg-background border border-border rounded-xl">
                   <div className="flex items-center justify-between mb-1.5">
-                    <span className="text-xs font-semibold text-emerald-600">Âm Kun (Kunyomi - 訓読み)</span>
+                    <span className="text-xs font-semibold text-success">Âm Kun (Kunyomi - 訓読み)</span>
                     <button
                       onClick={() => speakJapanese(selectedKanji.kunyomi)}
                       className="text-muted-foreground hover:text-foreground p-0.5"

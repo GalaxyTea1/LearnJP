@@ -213,7 +213,7 @@ export function DialogueStudyTab({
         </button>
       )}
       {/* Dialogue Selection & Controls */}
-      <div className="bg-card border border-border p-4 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
+      <div className="bg-card border border-border p-4 rounded-xl flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-xs">
         <div className="flex items-center gap-2">
           <MessageSquare className="text-accent" size={20} />
           <div>
@@ -418,7 +418,7 @@ export function DialogueStudyTab({
                       onClick={() => {
                         void playTexts(listeningSpeechLines(item.transcript!));
                       }}
-                      className="min-h-11 px-3 py-1.5 rounded bg-accent text-accent-foreground text-xs font-medium flex items-center gap-1.5 hover:bg-accent/90 transition-colors"
+                      className="min-h-11 px-2 min-[360px]:px-3 py-1.5 rounded bg-accent text-accent-foreground text-xs font-medium whitespace-nowrap flex items-center gap-1 min-[360px]:gap-1.5 hover:bg-accent/90 transition-colors"
                     >
                       <Volume2 size={13} /> Nghe giọng đọc tự động
                     </button>

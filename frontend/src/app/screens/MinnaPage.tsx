@@ -63,11 +63,13 @@ function MinnaLessonList({ book }: { book: MinnaBook }) {
           <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">
             {book === 1 ? (
               <>
-                Sơ cấp I: bài 1–25, <span className="text-accent">từ số 0 đến N5</span>
+                Sơ cấp I: <span className="whitespace-nowrap">bài 1–25</span>,{' '}
+                <span className="text-accent">từ số 0 đến N5</span>
               </>
             ) : (
               <>
-                Sơ cấp II: bài 26–50, <span className="text-accent">từ N5 lên N4</span>
+                Sơ cấp II: <span className="whitespace-nowrap">bài 26–50</span>,{' '}
+                <span className="text-accent">từ N5 lên N4</span>
               </>
             )}
           </h1>

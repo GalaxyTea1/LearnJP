@@ -208,7 +208,9 @@ function DialogueView({ id }: { id: number }) {
         <Link href={levelPath(dialogue.level)} className="flex items-center gap-1.5 hover:text-foreground min-h-9">
           <ArrowLeft size={14} /> Shadowing {dialogue.level}
         </Link>
-        <span aria-hidden>·</span>
+        <span aria-hidden className="hidden sm:inline">
+          ·
+        </span>
         <Link
           href={`/learning?moduleId=${dialogue.moduleId}`}
           className="hover:text-foreground min-h-9 flex items-center"

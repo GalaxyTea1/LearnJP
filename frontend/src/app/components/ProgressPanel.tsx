@@ -39,7 +39,10 @@ export function ProgressPanel({ stats }: { stats: ReviewStats | null }) {
     >
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="text-lg font-semibold">Tiến độ của bạn</h2>
-        <button onClick={() => navigateUrl('/learning')} className="text-sm text-accent hover:underline">
+        <button
+          onClick={() => navigateUrl('/learning')}
+          className="shrink-0 whitespace-nowrap text-sm text-accent hover:underline"
+        >
           Xem lộ trình
         </button>
       </div>

@@ -163,7 +163,7 @@ export default function TranslatePage() {
                 {result}
               </p>
             ) : (
-              <p className="text-muted-foreground/40 text-sm mt-2">Translation appears here…</p>
+              <p className="text-muted-foreground text-sm mt-2">Translation appears here…</p>
             )}
           </div>
         </div>
