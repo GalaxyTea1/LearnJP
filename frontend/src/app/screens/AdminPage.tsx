@@ -210,22 +210,22 @@ export default function AdminPage() {
   }
 
   return (
-    <div className="max-w-6xl mx-auto px-6 py-8 flex flex-col gap-6">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 flex flex-col gap-6">
       <div className="flex flex-col gap-1">
-        <div className="flex justify-between items-start">
+        <div className="flex flex-col lg:flex-row lg:justify-between items-start gap-3">
           <div>
-            <h1 className="text-3xl font-bold font-serif">Admin Content Dashboard</h1>
+            <h1 className="text-2xl sm:text-3xl font-bold font-serif">Admin Content Dashboard</h1>
             <p className="text-muted-foreground text-sm">
               Quản lý vòng đời module: DRAFT → IN_REVIEW → PUBLISHED / ARCHIVED
             </p>
           </div>
-          <div className="flex items-center gap-3">
-            <span className="text-sm font-medium">
+          <div className="flex items-center justify-between gap-3 w-full lg:w-auto">
+            <span className="min-w-0 break-words text-sm font-medium">
               Hello, {user.displayName || user.username} ({user.role})
             </span>
             <button
               onClick={handleLogout}
-              className="flex items-center gap-1 text-sm text-red-600 hover:text-red-700 hover:bg-red-50 px-3 py-1.5 rounded-lg transition-colors"
+              className="shrink-0 min-h-11 flex items-center gap-1 text-sm text-red-700 hover:text-red-800 hover:bg-red-50 px-3 py-1.5 rounded-lg transition-colors"
             >
               <LogOut size={14} /> Logout
             </button>
@@ -262,7 +262,7 @@ export default function AdminPage() {
                 <Loader2 size={24} className="animate-spin mr-2" /> Loading full content...
               </div>
             ) : fullContent ? (
-              <div className="bg-card border border-border rounded-xl p-6 flex flex-col gap-5">
+              <div className="bg-card border border-border rounded-xl p-4 sm:p-6 flex flex-col gap-5">
                 {/* Header */}
                 <div>
                   <h2 className="text-xl font-bold">
@@ -293,7 +293,7 @@ export default function AdminPage() {
                     <h3 className="font-bold mb-3 flex items-center gap-2 text-sm">
                       <AlertCircle size={16} /> Validator Report (Publish Guard)
                     </h3>
-                    <div className="grid grid-cols-2 gap-2 text-sm">
+                    <div className="flex flex-wrap gap-y-2 text-sm">
                       {[
                         { ok: publishGuard.sectionsOk, label: `Sections: ${fullContent.sections?.length || 0}/10` },
                         { ok: publishGuard.vocabOk, label: `Vocabulary: ${fullContent.vocabulary?.length || 0}/45+` },
@@ -302,13 +302,13 @@ export default function AdminPage() {
                         { ok: publishGuard.quizOk, label: `Quiz: ${fullContent.quizQuestions?.length || 0}/15` },
                         { ok: publishGuard.audioOk, label: `Audio: ${publishGuard.audioOk ? 'Ready' : 'PENDING'}` },
                       ].map((check, i) => (
-                        <div key={i} className="flex items-center gap-2">
+                        <div key={i} className="w-full sm:w-1/2 flex items-center gap-2">
                           {check.ok ? (
                             <CheckCircle size={14} className="text-green-500 shrink-0" />
                           ) : (
                             <AlertTriangle size={14} className="text-red-500 shrink-0" />
                           )}
-                          <span className={check.ok ? 'text-foreground' : 'text-red-600'}>{check.label}</span>
+                          <span className={check.ok ? 'text-foreground' : 'text-red-700'}>{check.label}</span>
                         </div>
                       ))}
                     </div>
@@ -335,7 +335,7 @@ export default function AdminPage() {
                       return (
                         <details key={sec.id} className="group">
                           <summary className="flex items-center justify-between p-3 cursor-pointer bg-muted/20 hover:bg-muted/40 text-sm">
-                            <span className="flex items-center gap-2 font-medium">
+                            <span className="min-w-0 flex flex-wrap items-center gap-x-2 gap-y-1 font-medium">
                               <span className="text-xs text-muted-foreground w-6">#{sec.sortOrder}</span>
                               {sec.sectionType}
                               <span
@@ -349,7 +349,7 @@ export default function AdminPage() {
                             </span>
                             <ChevronRight
                               size={14}
-                              className="transition-transform group-open:rotate-90 text-muted-foreground"
+                              className="shrink-0 transition-transform group-open:rotate-90 text-muted-foreground"
                             />
                           </summary>
                           <div className="p-3 text-xs bg-background border-t border-border space-y-2">
@@ -357,14 +357,15 @@ export default function AdminPage() {
                             {sec.sectionType === 'VOCABULARY' && fullContent.vocabulary?.length > 0 && (
                               <div>
                                 <p className="font-semibold mb-1">📚 Vocabulary ({fullContent.vocabulary.length} từ)</p>
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 max-h-[400px] overflow-y-auto pr-1">
+                                <div className="flex flex-wrap gap-1 max-h-[400px] overflow-y-auto pr-1">
                                   {fullContent.vocabulary.map((v: any, i: number) => (
-                                    <div key={i} className="flex items-center gap-1 py-0.5 px-1 rounded bg-muted/30">
-                                      <span className="font-medium">{v.japanese}</span>
-                                      <span className="text-muted-foreground">({v.hiragana})</span>
-                                      <span className="text-muted-foreground ml-auto truncate" title={v.english}>
-                                        {v.english}
-                                      </span>
+                                    <div
+                                      key={i}
+                                      className="w-full lg:w-[calc(50%-0.125rem)] flex flex-wrap items-baseline gap-x-1 py-0.5 px-1 rounded bg-muted/30"
+                                    >
+                                      <span className="font-medium whitespace-nowrap">{v.japanese}</span>
+                                      <span className="text-muted-foreground whitespace-nowrap">({v.hiragana})</span>
+                                      <span className="text-muted-foreground ml-auto text-right">{v.english}</span>
                                     </div>
                                   ))}
                                 </div>
@@ -433,9 +434,9 @@ export default function AdminPage() {
                                         <p className="font-medium mb-1">
                                           <span className="text-muted-foreground mr-1">Q{i + 1}:</span> {q.question}
                                         </p>
-                                        <div className="ml-5 grid grid-cols-1 sm:grid-cols-2 gap-1 text-muted-foreground">
+                                        <div className="ml-5 flex flex-wrap gap-y-1 text-muted-foreground">
                                           {(q.options as string[]).map((opt, oi) => (
-                                            <div key={oi} className="flex items-start gap-1">
+                                            <div key={oi} className="w-full sm:w-1/2 flex items-start gap-1 sm:pr-2">
                                               <span className="w-4 inline-block text-right">
                                                 {String.fromCharCode(65 + oi)}.
                                               </span>
@@ -444,7 +445,7 @@ export default function AdminPage() {
                                           ))}
                                         </div>
                                         {q.explanation && (
-                                          <p className="ml-5 mt-1 text-green-700 italic border-l-2 border-green-200 pl-2">
+                                          <p className="ml-5 mt-1 text-green-800 italic border-l-2 border-green-200 pl-2">
                                             Giải thích: {q.explanation}
                                           </p>
                                         )}
@@ -492,7 +493,7 @@ export default function AdminPage() {
                                         Duration: {l.durationSeconds}s | Speed: {l.playbackSpeed}x
                                       </p>
                                       <p
-                                        className={`${(l.audioUrl || '').startsWith('PENDING') ? 'text-red-500 font-medium' : 'text-green-600'}`}
+                                        className={`${(l.audioUrl || '').startsWith('PENDING') ? 'text-red-700 font-medium' : 'text-green-800'}`}
                                       >
                                         Audio:{' '}
                                         {isTtsListening(l.audioUrl)
@@ -634,7 +635,7 @@ export default function AdminPage() {
                   </button>
 
                   <button
-                    className="px-4 py-2 bg-accent enabled:hover:bg-accent-hover enabled:hover:-translate-y-0.5 enabled:hover:shadow-md text-white rounded-lg text-sm font-medium transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="px-4 py-2 bg-accent enabled:hover:bg-accent-hover enabled:hover:-translate-y-0.5 enabled:hover:shadow-md text-accent-foreground rounded-lg text-sm font-medium transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                     onClick={() => updateStatus('PUBLISHED')}
                     disabled={actionLoading || fullContent.contentStatus === 'PUBLISHED' || !canPublish}
                     title={!canPublish ? 'Publish Guard: chưa đủ điều kiện' : 'Publish module cho người học'}
@@ -644,7 +645,7 @@ export default function AdminPage() {
                   </button>
 
                   <button
-                    className="px-4 py-2 bg-gray-700 hover:bg-gray-800 text-white rounded-lg text-sm font-medium transition-colors disabled:opacity-40 ml-auto"
+                    className="px-4 py-2 bg-foreground hover:bg-foreground/85 text-background rounded-lg text-sm font-medium transition-colors disabled:opacity-40 sm:ml-auto"
                     onClick={() => updateStatus('ARCHIVED')}
                     disabled={actionLoading || fullContent.contentStatus === 'ARCHIVED'}
                   >
