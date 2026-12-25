@@ -101,40 +101,40 @@ export function VocabStudyTab({
       <SpeechStatus {...speech} />
       {writing && <StrokeDialog char={writing} onClose={() => setWriting(null)} />}
       {/* Top Action Bar */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-card border border-border p-4 rounded-xl shadow-xs">
-        <div className="flex items-center gap-2 w-full sm:w-auto">
+      <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 bg-card border border-border p-4 rounded-xl shadow-xs">
+        <div className="flex items-center justify-between gap-3 w-full lg:w-auto">
           {/* View Mode Toggle */}
           <div className="flex rounded-lg border border-border p-0.5 bg-muted/40">
             <button
               onClick={() => setViewMode('list')}
-              className={`flex items-center gap-1.5 px-3 min-h-10 sm:min-h-8 rounded-md text-sm sm:text-xs font-medium transition-colors ${
+              className={`flex items-center gap-1.5 px-2 min-[360px]:px-3 min-h-10 sm:min-h-8 rounded-md whitespace-nowrap text-sm sm:text-xs font-medium transition-colors ${
                 viewMode === 'list'
                   ? 'bg-background text-foreground shadow-xs'
                   : 'text-muted-foreground hover:text-foreground'
               }`}
             >
-              <LayoutList size={14} /> Danh sách ({vocabulary.length})
+              <LayoutList size={14} className="max-[359px]:hidden" /> Danh sách ({vocabulary.length})
             </button>
             <button
               onClick={() => setViewMode('flashcard')}
-              className={`flex items-center gap-1.5 px-3 min-h-10 sm:min-h-8 rounded-md text-sm sm:text-xs font-medium transition-colors ${
+              className={`flex items-center gap-1.5 px-2 min-[360px]:px-3 min-h-10 sm:min-h-8 rounded-md whitespace-nowrap text-sm sm:text-xs font-medium transition-colors ${
                 viewMode === 'flashcard'
                   ? 'bg-background text-foreground shadow-xs'
                   : 'text-muted-foreground hover:text-foreground'
               }`}
             >
-              <Layers size={14} /> Thẻ ghi nhớ
+              <Layers size={14} className="max-[359px]:hidden" /> Thẻ ghi nhớ
             </button>
           </div>
 
           <span className="text-xs text-muted-foreground hidden md:inline-block">
-            Đã thuộc: <strong className="text-green-600">{masteredIds.size}</strong>/{vocabulary.length}
+            Đã thuộc: <strong className="text-success">{masteredIds.size}</strong>/{vocabulary.length}
           </span>
         </div>
 
         {/* Search & Filter */}
-        <div className="flex items-center gap-2 w-full sm:w-auto">
-          <div className="relative flex-1 min-w-0 sm:w-60">
+        <div className="flex items-center gap-2 w-full lg:w-auto">
+          <div className="relative flex-1 min-w-0 lg:w-60">
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <input
               type="text"
@@ -190,7 +190,7 @@ export function VocabStudyTab({
                     onClick={() => toggleMastered(currentCard.id)}
                     aria-pressed={masteredIds.has(currentCard.id)}
                     disabled={!progressReady}
-                    className={`flex items-center gap-1 px-3 min-h-11 sm:min-h-8 rounded-md transition-colors ${
+                    className={`flex items-center gap-1 px-3 min-h-11 sm:min-h-8 rounded-md text-sm sm:text-xs transition-colors ${
                       masteredIds.has(currentCard.id)
                         ? 'bg-green-100 text-green-700'
                         : 'bg-muted text-muted-foreground hover:text-foreground'
@@ -208,13 +208,13 @@ export function VocabStudyTab({
                 className="w-full max-w-lg min-h-[300px] sm:min-h-[340px] cursor-pointer perspective-1000 select-none"
               >
                 <div
-                  className={`relative w-full h-full min-h-[300px] sm:min-h-[340px] rounded-2xl border-2 transition-all duration-300 transform-style-3d shadow-md ${
+                  className={`w-full min-h-[inherit] rounded-2xl border-2 transition-all duration-300 transform-style-3d shadow-md ${
                     isFlipped ? 'border-accent/40 bg-card' : 'border-border bg-card hover:border-accent/60'
                   }`}
                 >
                   {/* FRONT */}
                   {!isFlipped ? (
-                    <div className="absolute inset-0 p-8 flex flex-col justify-between items-center text-center">
+                    <div className="min-h-[inherit] p-6 sm:p-8 flex flex-col gap-3 justify-between items-center text-center">
                       <span className="text-xs text-muted-foreground">{vocabularyTypeLabel(currentCard.type)}</span>
 
                       <div className="flex flex-col items-center gap-3 my-auto">
@@ -246,10 +246,10 @@ export function VocabStudyTab({
                     </div>
                   ) : (
                     /* BACK */
-                    <div className="absolute inset-0 p-8 flex flex-col justify-between items-center text-center bg-accent/5 rounded-2xl">
+                    <div className="min-h-[inherit] p-6 sm:p-8 flex flex-col gap-3 justify-between items-center text-center bg-accent/5 rounded-2xl">
                       <span className="text-xs text-accent font-semibold">Ý nghĩa & Ví dụ</span>
 
-                      <div className="flex flex-col items-center gap-4 my-auto max-w-sm">
+                      <div className="flex flex-col items-center gap-4 my-auto w-full max-w-sm break-words">
                         <div>
                           <p className="text-sm font-mono text-muted-foreground mb-1">{currentCard.romaji}</p>
                           {hanVietOf(currentCard.japanese) && (
@@ -294,16 +294,16 @@ export function VocabStudyTab({
               </div>
 
               {/* Controls */}
-              <div className="flex items-center gap-4 mt-2">
+              <div className="flex items-center gap-3 sm:gap-4 mt-2">
                 <button
                   onClick={handlePrevCard}
-                  className="h-11 px-5 rounded-xl border border-border bg-card hover:bg-muted text-sm font-medium flex items-center gap-2 active:scale-95 transition-all"
+                  className="h-11 px-4 sm:px-5 rounded-xl whitespace-nowrap border border-border bg-card hover:bg-muted text-sm font-medium flex items-center gap-2 active:scale-95 transition-all"
                 >
                   <ChevronLeft size={16} /> Từ trước
                 </button>
                 <button
                   onClick={handleNextCard}
-                  className="h-11 px-6 rounded-xl bg-accent text-accent-foreground enabled:hover:bg-accent-hover enabled:hover:-translate-y-0.5 enabled:hover:shadow-md text-sm font-medium flex items-center gap-2 shadow-xs active:scale-95 transition-all"
+                  className="h-11 px-4 sm:px-6 rounded-xl whitespace-nowrap bg-accent text-accent-foreground enabled:hover:bg-accent-hover enabled:hover:-translate-y-0.5 enabled:hover:shadow-md text-sm font-medium flex items-center gap-2 shadow-xs active:scale-95 transition-all"
                 >
                   Từ tiếp theo <ChevronRight size={16} />
                 </button>
@@ -375,7 +375,7 @@ export function VocabStudyTab({
 
                     {/* Romaji & Meaning */}
                     <div className="mb-3">
-                      <p className="text-[11px] font-mono text-muted-foreground/80">{item.romaji}</p>
+                      <p className="text-[11px] font-mono text-muted-foreground">{item.romaji}</p>
                       {hanVietOf(item.japanese) && (
                         <p className="text-[11px] font-semibold text-accent" title="Âm Hán Việt">
                           {hanVietOf(item.japanese)}
