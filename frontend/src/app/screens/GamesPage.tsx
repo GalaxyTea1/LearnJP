@@ -4,6 +4,7 @@ import { Link } from '../utils/referenceLinks';
 import { FujiClimb } from '../games/FujiClimb';
 import { Duel } from '../games/Duel';
 import { WeeklyBoard } from '../games/WeeklyBoard';
+import { useActiveTabInView } from '../utils/useActiveTabInView';
 
 // /tro-choi: learning games made from the course's own kanji, words and grammar.
 // ?choi= picks the game; ?thach= opens a friend's challenge; ?nhom= is a study-group invite.
@@ -32,6 +33,7 @@ export default function GamesPage() {
         ? asked!
         : 'phu-si';
   const active = GAMES.find(g => g.key === game)!;
+  const tabStrip = useActiveTabInView<HTMLElement>(game);
 
   return (
     <section className="max-w-4xl mx-auto px-6 py-10 flex flex-col gap-8">
@@ -42,7 +44,11 @@ export default function GamesPage() {
           không cần tài khoản.
         </p>
       </header>
-      <nav className="flex gap-2 overflow-x-auto scrollbar-none scroll-fade -mx-6 px-6" aria-label="Chọn trò chơi">
+      <nav
+        ref={tabStrip}
+        className="flex gap-2 overflow-x-auto scrollbar-none scroll-fade -mx-6 px-6"
+        aria-label="Chọn trò chơi"
+      >
         {GAMES.map(g => {
           const Icon = g.icon;
           const selected = g.key === game;

@@ -22,6 +22,7 @@ import { GuestNotice, useAuth } from '../components/auth/AuthProvider';
 import { nextModuleAfter, openLevels, summarizeCourse } from '../services/courseSummary';
 import { useCourseCatalog } from '../services/useCourseCatalog';
 import { testsApi } from '../services/api';
+import { useActiveTabInView } from '../utils/useActiveTabInView';
 
 type View = 'overview' | 'curriculum' | 'schedule' | 'assessment';
 
@@ -37,6 +38,7 @@ export default function LearningPage() {
   const { user, checking } = useAuth();
   const [selectedLevel, setSelectedLevel] = useState<JLPTLevel>('N5');
   const [view, setView] = useState<View>('curriculum');
+  const tabStrip = useActiveTabInView<HTMLDivElement>(view);
   const [checked, setChecked] = useState<Record<string, boolean>>({});
   const activeStudyModuleId = moduleFromUrl(useBrowserUrl());
 
@@ -92,10 +94,10 @@ export default function LearningPage() {
               >
                 <span className="text-base font-bold">{item.level}</span>
                 <span className="hidden sm:block min-w-0">
-                  <span className={`block text-xs font-semibold truncate ${active ? '' : 'text-foreground'}`}>
+                  <span className={`hidden xl:block text-xs font-semibold truncate ${active ? '' : 'text-foreground'}`}>
                     {item.label}
                   </span>
-                  <span className={`block text-[11px] truncate ${active ? 'text-white/80' : 'text-muted-foreground'}`}>
+                  <span className={`block text-[11px] truncate ${active ? 'text-white' : 'text-muted-foreground'}`}>
                     {catalog.loading || catalog.error ? ' ' : available ? 'Đã mở' : 'Sắp ra mắt'}
                   </span>
                 </span>
@@ -129,6 +131,7 @@ export default function LearningPage() {
 
           <div className="min-w-0 flex-1">
             <div
+              ref={tabStrip}
               className="flex overflow-x-auto scrollbar-none border-b border-border mb-6 -mx-4 px-4 sm:mx-0 sm:px-0"
               role="tablist"
               aria-label="Nội dung lộ trình"

@@ -17,6 +17,7 @@ import { GrammarStudyTab } from '../study/tabs/GrammarStudyTab';
 import { VocabStudyTab } from '../study/tabs/VocabStudyTab';
 import { KaiwaPanel } from './KaiwaPanel';
 import { ListeningPanel } from './ListeningPanel';
+import { useActiveTabInView } from '../../utils/useActiveTabInView';
 import { PracticePanel } from './PracticePanel';
 import { lessonProgress, useMinnaProgress, type MinnaSection } from './progress';
 
@@ -40,6 +41,7 @@ export function MinnaLessonView({ n, onBack, onOpen }: Props) {
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [active, setActive] = useState<MinnaSection>('vocab');
+  const tabStrip = useActiveTabInView<HTMLElement>(active);
   const { progress, completeSection, recordScore, setKnown, visit, storageFailed } = useMinnaProgress();
   const state = lessonProgress(progress, n);
   const done = new Set(state.sections);
@@ -117,6 +119,7 @@ export function MinnaLessonView({ n, onBack, onOpen }: Props) {
 
       <main className="max-w-5xl mx-auto w-full px-4 sm:px-6 py-5 flex flex-col gap-5 flex-1">
         <nav
+          ref={tabStrip}
           aria-label="Phần của bài học"
           className="bg-card border border-border p-1.5 rounded-2xl overflow-x-auto scrollbar-none flex gap-1.5"
         >
@@ -128,7 +131,7 @@ export function MinnaLessonView({ n, onBack, onOpen }: Props) {
                 type="button"
                 onClick={() => go(section.id)}
                 aria-current={isActive ? 'step' : undefined}
-                className={`shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium whitespace-nowrap ${isActive ? 'bg-accent text-accent-foreground' : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'}`}
+                className={`shrink-0 flex items-center gap-2 px-3 sm:px-4 py-2.5 rounded-xl text-sm font-medium whitespace-nowrap ${isActive ? 'bg-accent text-accent-foreground' : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'}`}
               >
                 {section.icon} {section.label}
                 {done.has(section.id) && !isActive && <CheckCircle2 size={13} className="text-green-600" />}

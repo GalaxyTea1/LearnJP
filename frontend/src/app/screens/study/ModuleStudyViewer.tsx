@@ -24,6 +24,7 @@ import { ExerciseStudyTab } from './tabs/ExerciseStudyTab';
 import { QuizStudyTab } from './tabs/QuizStudyTab';
 import { useAuth } from '../../components/auth/AuthProvider';
 import { openStudyModule } from '../../services/navigation';
+import { useActiveTabInView } from '../../utils/useActiveTabInView';
 import type { CourseModule } from '../../services/courseSummary';
 
 interface ModuleStudyViewerProps {
@@ -99,6 +100,8 @@ export function ModuleStudyViewer({ moduleId, onBack, next }: ModuleStudyViewerP
     openStudyModule(next.id);
   };
   const completedTabs = new Set(study.completedTabs as StudyTabId[]);
+  // The ticks arrive after the first paint and widen the strip, so it is centred again with them.
+  const tabStrip = useActiveTabInView<HTMLElement>(activeTab, loading, completedTabs.size);
 
   // The daily reminder names the lesson being studied, once a part of it is done.
   const doneCount = completedTabs.size;
@@ -224,11 +227,11 @@ export function ModuleStudyViewer({ moduleId, onBack, next }: ModuleStudyViewerP
 
   if (error || !moduleData) {
     return (
-      <div className="max-w-xl mx-auto my-16 p-8 bg-card border border-border rounded-2xl text-center shadow-xs">
+      <div className="max-w-xl mx-4 sm:mx-auto my-16 p-6 sm:p-8 bg-card border border-border rounded-2xl text-center shadow-xs">
         <p className="text-sm text-rose-700 mb-4">{error || 'Không tìm thấy dữ liệu module.'}</p>
         <button
           onClick={() => setLoadAttempt(n => n + 1)}
-          className="min-h-11 px-5 py-2.5 rounded-xl border border-border mr-3 mb-3 enabled:hover:bg-muted enabled:hover:border-foreground/40"
+          className="min-h-11 px-5 py-2.5 rounded-xl border border-border mr-3 mb-3 text-sm enabled:hover:bg-muted enabled:hover:border-foreground/40"
         >
           Thử lại tải bài
         </button>
@@ -276,7 +279,7 @@ export function ModuleStudyViewer({ moduleId, onBack, next }: ModuleStudyViewerP
                   {' '}
                   <button
                     onClick={openLogin}
-                    className="font-medium text-accent underline underline-offset-4 hover:opacity-70"
+                    className="text-sm font-medium text-accent underline underline-offset-4 hover:opacity-70"
                   >
                     Đăng nhập
                   </button>{' '}
@@ -320,8 +323,13 @@ export function ModuleStudyViewer({ moduleId, onBack, next }: ModuleStudyViewerP
             </p>
           </div>
         )}
-        {/* Navigation Tabs Bar (Scrollable on mobile, horizontal pills on PC) */}
-        <div className="bg-card border border-border p-1.5 rounded-2xl shadow-xs overflow-x-auto scrollbar-none flex items-center gap-1.5">
+        {/* Lesson parts: a strip that scrolls on phones, all six with the icon above the label on tablets,
+            one line of pills on desktop. */}
+        <nav
+          ref={tabStrip}
+          aria-label="Phần của bài học"
+          className="bg-card border border-border p-1.5 rounded-2xl shadow-xs overflow-x-auto scrollbar-none flex items-center gap-1.5 min-[600px]:max-xl:gap-1"
+        >
           {tabsConfig.map(tab => {
             const isActive = activeTab === tab.id;
             const isCompleted = tab.id === 'quiz' ? unitCompleted : completedTabs.has(tab.id);
@@ -330,28 +338,33 @@ export function ModuleStudyViewer({ moduleId, onBack, next }: ModuleStudyViewerP
               <button
                 key={tab.id}
                 onClick={() => handleSwitchTab(tab.id)}
-                className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition-all duration-150 shrink-0 ${
+                aria-current={isActive ? 'step' : undefined}
+                className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs xl:text-sm font-medium whitespace-nowrap transition-all duration-150 shrink-0 min-[600px]:max-xl:flex-auto min-[600px]:max-xl:flex-col min-[600px]:max-xl:gap-1 min-[600px]:max-xl:px-2 min-[600px]:max-xl:py-2 ${
                   isActive
                     ? 'bg-accent text-accent-foreground shadow-xs font-semibold'
                     : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
                 }`}
               >
-                {tab.icon}
+                {/* `contents` puts the icon, label and count on one line; on tablets the icon and count share
+                    the row above the label. */}
+                <span className="contents min-[600px]:max-xl:flex min-[600px]:max-xl:h-5 min-[600px]:max-xl:items-center min-[600px]:max-xl:gap-1.5">
+                  {tab.icon}
+                  {tab.count !== undefined && tab.count > 0 && (
+                    <span
+                      className={`order-1 text-[10px] px-1.5 py-0.5 rounded-full ${
+                        isActive ? 'bg-accent-foreground/20 text-accent-foreground' : 'bg-muted text-muted-foreground'
+                      }`}
+                    >
+                      {tab.count}
+                    </span>
+                  )}
+                  {isCompleted && !isActive && <CheckCircle2 size={13} className="order-2 text-green-600" />}
+                </span>
                 <span>{tab.label}</span>
-                {tab.count !== undefined && tab.count > 0 && (
-                  <span
-                    className={`text-[10px] px-1.5 py-0.5 rounded-full ${
-                      isActive ? 'bg-accent-foreground/20 text-accent-foreground' : 'bg-muted text-muted-foreground'
-                    }`}
-                  >
-                    {tab.count}
-                  </span>
-                )}
-                {isCompleted && !isActive && <CheckCircle2 size={13} className="text-green-600 ml-0.5" />}
               </button>
             );
           })}
-        </div>
+        </nav>
 
         {/* Tab Content Display */}
         <div className="flex-1 mt-2 min-w-0">
@@ -434,7 +447,7 @@ export function ModuleStudyViewer({ moduleId, onBack, next }: ModuleStudyViewerP
           {prevTab ? (
             <button
               onClick={() => handleSwitchTab(prevTab.id)}
-              className="h-10 px-4 rounded-xl border border-border hover:bg-muted text-xs sm:text-sm font-medium flex items-center gap-2 transition-colors active:scale-98"
+              className="h-10 px-3 sm:px-4 rounded-xl border border-border hover:bg-muted text-xs sm:text-sm font-medium whitespace-nowrap flex items-center gap-1.5 sm:gap-2 transition-colors active:scale-98"
             >
               <ArrowLeft size={16} />
               <span className="hidden sm:inline">Phần trước:</span> {prevTab.label}
@@ -456,7 +469,7 @@ export function ModuleStudyViewer({ moduleId, onBack, next }: ModuleStudyViewerP
           {nextTab ? (
             <button
               onClick={() => handleSwitchTab(nextTab.id)}
-              className="h-10 px-5 rounded-xl bg-accent text-accent-foreground hover:bg-accent/90 text-xs sm:text-sm font-medium flex items-center gap-2 shadow-xs transition-colors active:scale-98"
+              className="h-10 px-3 min-[360px]:px-5 rounded-xl bg-accent text-accent-foreground hover:bg-accent/90 text-xs sm:text-sm font-medium whitespace-nowrap flex items-center gap-1.5 sm:gap-2 shadow-xs transition-colors active:scale-98"
             >
               <span className="hidden sm:inline">Tiếp theo:</span> {nextTab.label}
               <ArrowRight size={16} />
@@ -475,9 +488,16 @@ export function ModuleStudyViewer({ moduleId, onBack, next }: ModuleStudyViewerP
               onClick={onBack}
               disabled={checking || !unitCompleted}
               title={unitCompleted ? 'Kết quả đã được lưu' : 'Cần đạt ít nhất 70% bài kiểm tra để hoàn thành bài'}
-              className="min-h-11 px-3 sm:px-5 rounded-xl bg-success-solid text-white hover:bg-success-solid-hover disabled:opacity-50 text-xs sm:text-sm font-medium flex items-center gap-2 shadow-xs transition-colors"
+              className="min-h-11 px-3 sm:px-5 rounded-xl bg-success-solid text-white hover:bg-success-solid-hover disabled:opacity-50 text-xs sm:text-sm font-medium whitespace-nowrap flex items-center gap-1.5 sm:gap-2 shadow-xs transition-colors"
             >
-              <CheckCircle2 size={16} /> {unitCompleted ? 'Về lộ trình' : 'Chưa đạt bài kiểm tra'}
+              <CheckCircle2 size={16} />
+              {unitCompleted ? (
+                'Về lộ trình'
+              ) : (
+                <span>
+                  Chưa đạt<span className="max-[359px]:hidden"> bài kiểm tra</span>
+                </span>
+              )}
             </button>
           )}
         </div>
