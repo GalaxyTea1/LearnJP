@@ -91,6 +91,7 @@ export const schemas = {
 };
 export type Kind = keyof typeof schemas;
 export const moduleUpdate = schemas.modules.partial().extend({ contentStatus: status.optional(), version: id });
+export const errorStatus = z.strictObject({ resolved: z.boolean() });
 export const userStatus = z.strictObject({
   role: z.enum(['USER', 'MODERATOR', 'ADMIN']).optional(),
   isActive: z.boolean().optional(),

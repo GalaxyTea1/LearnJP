@@ -1,3 +1,5 @@
+import type { ErrorLog, ErrorLogPage, ErrorLogSource, ErrorLogStatus } from '../screens/admin/types';
+
 // Refresh credentials are HttpOnly cookies. Access tokens are shared between
 // tabs; a session revision prevents old requests from changing a new identity.
 const BASE_URL = `${(import.meta.env.VITE_API_URL || '').replace(/\/$/, '')}/api/v1`;
@@ -703,6 +705,17 @@ export const testsApi = {
 // ─── 5. Admin Content API ────────────────────────────────────────────────────
 
 export const adminApi = {
+  /** Nhật ký lỗi, mỗi lỗi một dòng kèm số lần xảy ra (chỉ ADMIN) */
+  async getErrors({ status, source, page }: { status: ErrorLogStatus; source: ErrorLogSource | ''; page: number }) {
+    const query = new URLSearchParams({ status, page: String(page), ...(source ? { source } : {}) });
+    return apiFetch<ErrorLogPage>(`/admin/errors?${query}`);
+  },
+
+  /** Đánh dấu một lỗi đã xử lý, hoặc mở lại */
+  async resolveError(id: number, resolved: boolean) {
+    return apiFetch<ErrorLog>(`/admin/errors/${id}/status`, { method: 'PUT', body: JSON.stringify({ resolved }) });
+  },
+
   /** Lấy danh sách module (cần ADMIN/MODERATOR, xem cả bản nháp) */
   async getModules() {
     return apiFetch('/modules?preview=true');

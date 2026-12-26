@@ -9,7 +9,7 @@ export async function handleAdmin(request: Request, env: Env, user?: AuthUser): 
   const url = new URL(request.url),
     path = url.pathname.replace(/\/$/, ''),
     method = request.method;
-  const admin = path.match(/^\/api\/v1\/admin\/(dashboard|users|settings|logs)(?:\/([^/]+)\/status)?$/);
+  const admin = path.match(/^\/api\/v1\/admin\/(dashboard|users|settings|logs|errors)(?:\/([^/]+)\/status)?$/);
   const content = path.match(
     /^\/api\/v1\/(levels|modules|vocabulary|kanji|grammar|quizzes|announcements)(?:\/([^/]+))?$/,
   );
@@ -35,10 +35,12 @@ export async function handleAdmin(request: Request, env: Env, user?: AuthUser): 
   if (admin) {
     const [, name, id] = admin;
     if (name === 'users' && id && method === 'PUT') data = await service.updateUser(positive(id), await body());
+    else if (name === 'errors' && id && method === 'PUT') data = await service.resolveError(positive(id), await body());
     else if (id) throw new HttpError(405, 'Method not allowed');
     else if (name === 'dashboard' && method === 'GET') data = await service.dashboard();
     else if (name === 'users' && method === 'GET') data = await service.users(url.searchParams);
     else if (name === 'logs' && method === 'GET') data = await service.logs(url.searchParams);
+    else if (name === 'errors' && method === 'GET') data = await service.errors(url.searchParams);
     else if (name === 'settings' && ['GET', 'PUT'].includes(method))
       data = await service.settings(method === 'PUT' ? await body() : undefined);
     else throw new HttpError(405, 'Method not allowed');

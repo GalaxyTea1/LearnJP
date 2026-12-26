@@ -3,7 +3,7 @@ import { Content, decode, positive } from './content';
 import { type AuthUser, requireRole } from './auth';
 import { HttpError } from './http';
 import { isGuardError, type Row } from './learning-db';
-import { contentInput, parse, schemas, setting, userStatus, type Kind } from './admin-validation';
+import { contentInput, errorStatus, parse, schemas, setting, userStatus, type Kind } from './admin-validation';
 import { z } from './validate';
 
 const tables: Record<Kind, string> = {
@@ -34,6 +34,21 @@ const safeUser = (r: Row) => ({
 });
 const publicUser = (r: Row | null) =>
   r ? { id: r.id, username: r.username, displayName: r.display_name, role: r.role } : null;
+const errorLog = (r: Row) => ({
+  id: r.id,
+  source: r.source,
+  message: r.message,
+  stack: r.stack,
+  method: r.method,
+  route: r.route,
+  requestId: r.request_id,
+  deployment: r.deployment,
+  userAgent: r.user_agent,
+  occurrences: r.occurrences,
+  firstSeenAt: r.first_seen_at,
+  lastSeenAt: r.last_seen_at,
+  resolvedAt: r.resolved_at,
+});
 const now = () => new Date().toISOString();
 
 export class Admin {
@@ -393,6 +408,48 @@ export class Admin {
       logs,
       pagination: { page, limit, total: total.results[0].n, totalPages: Math.ceil(total.results[0].n / limit) },
     };
+  }
+  // Stack traces describe the system's insides, so errors are for administrators, not moderators.
+  async errors(p: URLSearchParams) {
+    requireRole(this.user, ['ADMIN']);
+    const page = positive(p.get('page'), 1, 100000),
+      limit = positive(p.get('limit'), 20, 100),
+      status = p.get('status') || 'open',
+      source = p.get('source') || '';
+    if (!['open', 'resolved', 'all'].includes(status) || !['', 'worker', 'cron', 'browser'].includes(source))
+      throw new HttpError(400, 'Invalid filter');
+    const where =
+      { open: 'resolved_at IS NULL', resolved: 'resolved_at IS NOT NULL', all: '1=1' }[status] +
+      " AND (?='' OR source=?)";
+    const [rows, total] = await this.db.batch<Row>([
+      this.sql(
+        `SELECT * FROM error_logs WHERE ${where} ORDER BY last_seen_at DESC,id DESC LIMIT ? OFFSET ?`,
+        source,
+        source,
+        limit,
+        (page - 1) * limit,
+      ),
+      this.sql(`SELECT count(*) n FROM error_logs WHERE ${where}`, source, source),
+    ]);
+    return {
+      errors: rows.results.map(errorLog),
+      pagination: { page, limit, total: total.results[0].n, totalPages: Math.ceil(total.results[0].n / limit) },
+    };
+  }
+  async resolveError(id: number, raw: unknown) {
+    requireRole(this.user, ['ADMIN']);
+    const { resolved } = parse(errorStatus, raw);
+    await this.row('error_logs', id);
+    const result = await this.commit(
+      [
+        this.sql('UPDATE error_logs SET resolved_at=? WHERE id=? RETURNING *', resolved ? now() : null, id),
+        this.log(resolved ? 'RESOLVE_ERROR' : 'REOPEN_ERROR', 'error_logs', String(id), ['resolvedAt']),
+      ],
+      true,
+    );
+    // The hourly cleanup may have removed it since it was read.
+    if (!result[1].results[0]) throw new HttpError(404, 'Record not found');
+    return errorLog(result[1].results[0]);
   }
   async dashboard() {
     const r = await this.sql(

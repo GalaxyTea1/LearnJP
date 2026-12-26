@@ -66,3 +66,26 @@ export const STATUS_META: Record<ContentStatus, { label: string; bg: string; tex
     description: 'Module cũ, đã thay thế. Giữ lịch sử và truy vết.',
   },
 };
+
+export type ErrorLogSource = 'worker' | 'cron' | 'browser';
+export type ErrorLogStatus = 'open' | 'resolved' | 'all';
+/** One distinct error; the technical fields are from its latest occurrence. */
+export interface ErrorLog {
+  id: number;
+  source: ErrorLogSource;
+  message: string;
+  stack: string | null;
+  method: string | null;
+  route: string;
+  requestId: string | null;
+  deployment: string | null;
+  userAgent: string | null;
+  occurrences: number;
+  firstSeenAt: string;
+  lastSeenAt: string;
+  resolvedAt: string | null;
+}
+export interface ErrorLogPage {
+  errors: ErrorLog[];
+  pagination: { page: number; limit: number; total: number; totalPages: number };
+}

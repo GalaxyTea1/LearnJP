@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { getPlatformProxy } from 'wrangler';
 import { migrate, load } from './learning-fixture.mjs';
 
-let proxy, db, log, worker;
+let proxy, db, log, worker, Admin;
 const lines = [];
 const consoleError = console.error;
 before(async () => {
@@ -18,6 +18,7 @@ before(async () => {
   await migrate(db);
   log = await load('error-log');
   worker = (await load('worker')).default;
+  ({ Admin } = await load('admin'));
   console.error = line => lines.push(JSON.parse(line));
 });
 after(async () => {
@@ -210,4 +211,32 @@ test('browser reports: accepted from the app only, checked, limited, and without
   let last;
   for (let i = 0; i < 20; i++) last = await send(report);
   assert.equal(last.status, 429);
+});
+
+test('only administrators read and resolve errors, and resolving is in the activity log', async () => {
+  await reset();
+  await db.batch([
+    db.prepare("INSERT INTO users(id,email,username,password_hash,role) VALUES (1,'a@test.invalid','a','x','ADMIN')"),
+    db.prepare(
+      "INSERT INTO users(id,email,username,password_hash,role) VALUES (2,'m@test.invalid','m','x','MODERATOR')",
+    ),
+  ]);
+  await log.logError(db, { source: 'worker', method: 'GET', path: '/api/v1/levels', error: new Error('One') });
+  await log.logError(db, { source: 'cron', path: 'reminders', error: new Error('Two') });
+  const admin = new Admin(db, { id: 1, role: 'ADMIN' });
+  const moderator = new Admin(db, { id: 2, role: 'MODERATOR' });
+  const list = query => admin.errors(new URLSearchParams(query));
+  await assert.rejects(moderator.errors(new URLSearchParams()), { status: 403 });
+  await assert.rejects(moderator.resolveError(1, { resolved: true }), { status: 403 });
+  await assert.rejects(list('status=closed'), { status: 400 });
+  assert.equal((await list('')).pagination.total, 2);
+  const [only] = (await list('source=cron')).errors;
+  assert.equal(only.route, 'reminders');
+  assert.ok((await admin.resolveError(only.id, { resolved: true })).resolvedAt);
+  assert.equal((await list('')).pagination.total, 1);
+  assert.equal((await list('status=resolved')).errors[0].id, only.id);
+  assert.equal((await admin.resolveError(only.id, { resolved: false })).resolvedAt, null);
+  await assert.rejects(admin.resolveError(9999, { resolved: true }), { status: 404 });
+  const actions = (await db.prepare('SELECT action FROM activity_logs ORDER BY id').all()).results.map(r => r.action);
+  assert.deepEqual(actions, ['RESOLVE_ERROR', 'REOPEN_ERROR']);
 });

@@ -15,6 +15,7 @@ import { adminApi, authApi } from '../services/api';
 import { AdminAuthForm } from './admin/AdminAuthForm';
 import { useAuth } from '../components/auth/AuthProvider';
 import { AdminModuleList } from './admin/AdminModuleList';
+import { ErrorLogPanel } from './admin/ErrorLogPanel';
 import {
   type ContentStatus,
   type ModuleFromApi,
@@ -41,6 +42,7 @@ function getModuleLevelData(sectionType: string, fullContent: ModuleFullContent)
 }
 
 export default function AdminPage() {
+  const [tab, setTab] = useState<'content' | 'errors'>('content');
   const [modules, setModules] = useState<ModuleFromApi[]>([]);
   const [filterStatus, setFilterStatus] = useState<ContentStatus | 'ALL'>('ALL');
   const [selectedModuleId, setSelectedModuleId] = useState<number | null>(null);
@@ -233,7 +235,29 @@ export default function AdminPage() {
         </div>
       </div>
 
-      {error && (
+      {/* Errors carry technical details, so the server only shows them to administrators. */}
+      {user.role === 'ADMIN' && (
+        <nav className="flex gap-2 border-b border-border" aria-label="Khu vực quản trị">
+          {(
+            [
+              ['content', 'Bài học'],
+              ['errors', 'Nhật ký lỗi'],
+            ] as const
+          ).map(([value, label]) => (
+            <button
+              key={value}
+              onClick={() => setTab(value)}
+              aria-current={tab === value ? 'page' : undefined}
+              className={`min-h-11 px-4 -mb-px border-b-2 text-sm ${tab === value ? 'border-accent text-accent font-semibold' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
+            >
+              {label}
+            </button>
+          ))}
+        </nav>
+      )}
+      {tab === 'errors' && <ErrorLogPanel />}
+
+      {tab === 'content' && error && (
         <div className="bg-red-50 border border-red-200 rounded-lg p-4 text-red-700 text-sm flex items-center gap-2">
           <AlertTriangle size={18} /> {error}
           <button onClick={fetchModules} className="ml-auto underline">
@@ -242,7 +266,8 @@ export default function AdminPage() {
         </div>
       )}
 
-      <div className="flex flex-col md:flex-row gap-6">
+      {/* Hidden, not removed: the chosen lesson is still open when coming back from the errors. */}
+      <div className={tab === 'content' ? 'flex flex-col md:flex-row gap-6' : 'hidden'}>
         <AdminModuleList
           loading={loading}
           modules={modules}
