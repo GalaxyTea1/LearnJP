@@ -8,4 +8,4 @@ export const contactEmail = 'trongdv1999@gmail.com';
 export const donateUrl = '';
 export const donateQr = '/donate-qr.png';
 export const supportEnabled = Boolean(donateUrl || donateQr) && !isAndroidApp;
-export const policyUpdated = '17/11/2026';
+export const policyUpdated = '26/12/2026';

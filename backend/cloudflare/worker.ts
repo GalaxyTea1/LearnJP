@@ -12,6 +12,7 @@ import { supabaseKeepalive, type KeepaliveEnv } from './supabase-keepalive';
 import { handlePush, sendReminders, type PushEnv } from './push';
 import { cleanupSnapshots } from './content-cache';
 import { cleanupErrorLogs, logError, noteError, notedError } from './error-log';
+import { handleClientError } from './client-errors';
 
 /** Runs the tasks side by side; each failure is logged under its name, then the cron run is marked failed. */
 async function runTasks(env: Env, tasks: Record<string, () => Promise<unknown>>) {
@@ -113,6 +114,8 @@ async function respond(request: Request, env: Env, ctx: ExecutionContext): Promi
       if (email) return email;
       const auth = await handleAuth(request, env);
       if (auth) return auth;
+      const clientError = await handleClientError(request, env, env.CF_VERSION_METADATA?.id);
+      if (clientError) return clientError;
       const push = await handlePush(request, env as Env & PushEnv);
       if (push) return push;
       const user = request.headers.has('authorization') ? await authenticate(request, env) : undefined;

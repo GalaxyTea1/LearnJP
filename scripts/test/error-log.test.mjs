@@ -179,3 +179,35 @@ test('cleanup drops errors unseen for 30 days and keeps the newest 500 of each s
   assert.equal(left.filter(f => f.startsWith('b')).length, 500);
   assert.ok(left.includes('b0') && !left.includes('b502'));
 });
+
+test('browser reports: accepted from the app only, checked, limited, and without the address', async () => {
+  await reset();
+  await db.prepare('DELETE FROM auth_rate_limits').run();
+  const send = (body, headers = {}) =>
+    call('/api/v1/client-errors', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Requested-With': 'SumaryJP',
+        'User-Agent': 'TestBrowser/1',
+        'CF-Connecting-IP': '203.0.113.7',
+        ...headers,
+      },
+      body: JSON.stringify(body),
+    });
+  const report = { message: 'TypeError: x is undefined', stack: 'at f (/assets/a.js:1:2)', path: '/learning' };
+  assert.equal((await call('/api/v1/client-errors')).status, 405);
+  assert.equal((await send(report, { 'X-Requested-With': '' })).status, 403);
+  assert.equal((await send({ ...report, path: '/learning?q=secret' })).status, 400);
+  assert.equal((await send({ ...report, userId: 1 })).status, 400);
+  assert.equal((await send({ ...report, stack: 'x'.repeat(9000) })).status, 413);
+  assert.equal((await rows()).length, 0);
+  assert.equal((await send(report)).status, 202);
+  const [row] = await rows();
+  assert.equal(row.source, 'browser');
+  assert.equal(row.user_agent, 'TestBrowser/1');
+  assert.doesNotMatch(JSON.stringify(row), /203\.0\.113\.7/);
+  let last;
+  for (let i = 0; i < 20; i++) last = await send(report);
+  assert.equal(last.status, 429);
+});

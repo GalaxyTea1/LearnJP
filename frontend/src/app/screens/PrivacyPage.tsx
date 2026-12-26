@@ -17,6 +17,12 @@ const sections: { title: string; items: string[] }[] = [
     ],
   },
   {
+    title: 'Khi trang gặp lỗi',
+    items: [
+      'Trình duyệt gửi về máy chủ LearnJP nội dung lỗi kỹ thuật, trang đang mở và loại trình duyệt để chúng tôi sửa lỗi. Báo cáo không kèm tài khoản, email hay địa chỉ IP, và bị xóa sau 30 ngày kể từ lần cuối lỗi xảy ra.',
+    ],
+  },
+  {
     title: 'Dịch vụ bên thứ ba',
     items: [
       'Cloudflare: lưu trữ trang web và cơ sở dữ liệu, đồng thời ghi nhận số liệu truy cập ẩn danh (số lượt xem, trang được xem, quốc gia, loại thiết bị). Số liệu này không dùng cookie và không nhận diện từng người.',
