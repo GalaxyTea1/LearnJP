@@ -1,6 +1,7 @@
 import { signJwt, verifyJwt } from './jwt';
 import { signingKey } from './signing-key';
 import { HttpError, json } from './http';
+import { noteError } from './error-log';
 
 export type AuthUser = { id: number; email: string; username: string; role: string };
 type UserRow = AuthUser & {
@@ -394,6 +395,7 @@ export async function handleAuth(request: Request, env: AuthEnv): Promise<Respon
     headers.set('Set-Cookie', cookieHeader(env, result.refresh));
     return json({ success: true, message: 'Token refreshed successfully', data: result.data }, 200, headers);
   } catch (error) {
+    noteError(request, error);
     return json(
       {
         success: false,

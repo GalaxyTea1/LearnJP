@@ -8,6 +8,7 @@ import { Srs, itemTypes } from './srs';
 import { Learner, gameTypes, kanaTypes, tzOffset } from './learner';
 import { Games } from './games';
 import { isGuardError } from './learning-db';
+import { noteError } from './error-log';
 
 export async function readJsonBody(request: Request) {
   if (request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json')
@@ -98,7 +99,7 @@ export async function handleLearning(request: Request, env: Env, user?: AuthUser
   // Any study write counts toward today's streak; a failed check-in never fails the write itself.
   const studied = async <T>(work: Promise<T>) => {
     const result = await work;
-    await learner.checkin(tz).catch(() => undefined);
+    await learner.checkin(tz).catch(error => noteError(request, error));
     return result;
   };
   let data: unknown,

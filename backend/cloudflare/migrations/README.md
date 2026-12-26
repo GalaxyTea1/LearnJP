@@ -22,3 +22,5 @@ KANJI_DAILY stays allowed by the CHECK, but nothing writes it since the kanji of
 0012_content_snapshots.sql: `content_snapshots`, gzipped durable copies of large public values (word index,
 sitemap, reference lists) so an edge-cache miss reads one row. Optional: without the table the Worker
 works as before, rebuilding them on every miss.
+0013_error_logs.sql: `error_logs`, one row per distinct unexpected error with a count. Apply before deploying: without
+the table errors only go to Workers Logs, and the admin error page and the hourly cleanup fail.

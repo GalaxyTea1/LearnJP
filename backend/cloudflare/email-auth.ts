@@ -1,6 +1,7 @@
 import { z, type Schema } from './validate';
 import { Auth, type AuthEnv, body, consumeLimit, cookieHeader, csrf, validateAuthSettings } from './auth';
 import { HttpError, json } from './http';
+import { noteError } from './error-log';
 
 type EmailEnv = AuthEnv & { EMAIL_AUTH_ENABLED?: string; SUPABASE_URL?: string; SUPABASE_PUBLISHABLE_KEY?: string };
 const prefix = '/api/v1/auth/email/';
@@ -181,6 +182,7 @@ export async function handleEmailAuth(request: Request, env: EmailEnv): Promise<
     headers.set('Set-Cookie', cookieHeader(env, result.refresh));
     return json({ success: true, data: result.data }, 200, headers);
   } catch (error) {
+    noteError(request, error);
     return json(
       { success: false, message: error instanceof HttpError ? error.message : 'Email authentication unavailable' },
       error instanceof HttpError ? error.status : 503,

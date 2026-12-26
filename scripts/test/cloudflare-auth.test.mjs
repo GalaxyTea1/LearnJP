@@ -35,14 +35,18 @@ async function request(path, { method = 'GET', token, cookie, body, headers = {}
   };
   if (token) h.Authorization = 'Bearer ' + token;
   if (cookie) h.Cookie = cookie;
-  return worker.fetch(
+  const pending = [];
+  const response = await worker.fetch(
     new Request(origin + '/api/v1' + path, {
       method,
       headers: h,
       ...(body !== undefined ? { body: typeof body === 'string' ? body : JSON.stringify(body) } : {}),
     }),
     environment,
+    { waitUntil: promise => pending.push(promise) },
   );
+  await Promise.all(pending);
+  return response;
 }
 before(async () => {
   proxy = await getPlatformProxy({
@@ -62,6 +66,7 @@ before(async () => {
     '0006_google_account_link.sql',
     '0007_email_auth.sql',
     '0008_catalog_counts_cache.sql',
+    '0013_error_logs.sql',
   ]) {
     const sql = await readFile(new URL('../../backend/cloudflare/migrations/' + file, import.meta.url), 'utf8');
     await db.batch(unstable_splitSqlQuery(sql).map(s => db.prepare(s)));

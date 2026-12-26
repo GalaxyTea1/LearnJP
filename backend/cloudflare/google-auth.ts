@@ -10,6 +10,7 @@ import {
   validateAuthSettings,
 } from './auth';
 import { HttpError, json } from './http';
+import { noteError } from './error-log';
 
 type GoogleEnv = AuthEnv & { SUPABASE_URL?: string; SUPABASE_PUBLISHABLE_KEY?: string; GOOGLE_AUTH_ENABLED?: string };
 type Attempt = {
@@ -212,6 +213,12 @@ export async function handleGoogleAuth(request: Request, env: GoogleEnv): Promis
         // Log only locally defined stages and HTTP status, never callback URLs,
         // provider payloads, account details, cookies, codes or tokens.
         console.warn('google_callback_failure', JSON.stringify({ stage, providerStatus }));
+        // Earlier stages are a cancelled, expired or reopened sign-in, which is normal.
+        if (processing)
+          noteError(
+            request,
+            new Error(`Google sign-in failed at ${stage} (provider status ${providerStatus ?? 'none'})`),
+          );
         if (row?.status === 'pending')
           await env.DB.prepare("UPDATE oauth_attempts SET status='failed',verifier='' WHERE id=? AND status=?")
             .bind(row.id, processing ? 'exchanging' : 'pending')
@@ -277,6 +284,7 @@ export async function handleGoogleAuth(request: Request, env: GoogleEnv): Promis
     }
     throw new HttpError(404, 'Not found');
   } catch (error) {
+    noteError(request, error);
     return json(
       {
         success: false,

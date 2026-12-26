@@ -6,6 +6,7 @@ import { Content, type Dialogue, type ReferenceItem, type VocabItem } from './co
 import { edgeCache } from './content-cache';
 import { googleSignInEnabled } from './google-auth';
 import { emailSignInEnabled } from './email-auth';
+import { isUnexpected, noteError } from './error-log';
 import type { Row } from './learning-db';
 import hanVietTable from '../../frontend/src/app/data/hanViet.json';
 import { loadMinnaLesson, minnaBookOf, minnaBooks, minnaLessons } from '../../frontend/src/app/data/minna';
@@ -489,7 +490,8 @@ async function referenceItem(kind: Kind, raw: string, content: Content): Promise
       if (!entry) return null;
       item = (await content.items('kanji', new URLSearchParams(), entry.id)).data as Row;
     }
-  } catch {
+  } catch (error) {
+    if (isUnexpected(error)) throw error; // the database failed: not the same as "no such page"
     return null;
   }
   if (!entry) return null;
@@ -721,7 +723,8 @@ async function testPage(id: number, content: Content): Promise<Page | null> {
   let test: Row;
   try {
     test = (await content.templates(new URLSearchParams(), id)) as Row;
-  } catch {
+  } catch (error) {
+    if (isUnexpected(error)) throw error; // the database failed: not the same as "no such page"
     return null;
   }
   const parts = (test.sections as Row[]).map(s => String(s.title).split(' — ')[1] ?? s.title);
@@ -820,7 +823,8 @@ export async function describePage(url: URL, content: Content): Promise<Page> {
             ),
           ],
         };
-      } catch {
+      } catch (error) {
+        if (isUnexpected(error)) throw error;
         return { title: `Không tìm thấy bài học — ${SITE}`, description: '', path, noindex: true, status: 404 };
       }
     }
@@ -1053,7 +1057,8 @@ export async function servePage(request: Request, env: Env, waitUntil: (p: Promi
     page = PAGE_PATHS.test(url.pathname)
       ? await describePage(url, content)
       : await describePage(new URL('/__unknown', url), content);
-  } catch {
+  } catch (error) {
+    noteError(request, error);
     // Content unavailable: serve the plain app shell rather than an error page.
     page = { title: DEFAULT_TITLE, description: '', path: url.pathname };
   }

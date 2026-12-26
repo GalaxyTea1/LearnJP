@@ -1,5 +1,6 @@
 import { json } from './http';
 import { validateAuthSettings } from './auth';
+import { noteError } from './error-log';
 
 // Bounded read-only probes: no scans of account/progress data and no writes.
 const probe = `SELECT
@@ -57,8 +58,9 @@ export async function health(
       ).first();
     }
     ready = Number.isSafeInteger(row?.revision) && Number(row?.revision) >= 0 && row?.content === 1;
-  } catch {
-    /* Never expose SQL, secret values or account information. */
+  } catch (error) {
+    // Logged, but the answer never exposes SQL, secret values or account information.
+    noteError(request, error);
   }
   const response = json(
     {

@@ -23,11 +23,16 @@ test('readiness fails closed for configuration, schema, database and unpublished
       },
     },
   };
-  const get = (overrides = {}, method = 'GET') =>
-    worker.fetch(
+  const get = async (overrides = {}, method = 'GET') => {
+    const pending = [];
+    const response = await worker.fetch(
       new Request('https://staging.test/api/v1/health', { method, headers: { Authorization: 'Bearer stale' } }),
       { ...env, ...overrides },
+      { waitUntil: promise => pending.push(promise) },
     );
+    await Promise.all(pending);
+    return response;
+  };
   const verify = async (status, overrides = {}) => {
     const r = await get(overrides);
     assert.equal(r.status, status);
