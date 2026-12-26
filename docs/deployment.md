@@ -65,6 +65,14 @@ Worker secrets (`JWT_SECRET`, `QUIZ_REVISION_SECRET`) stay in Cloudflare; deploy
 
 Content is imported separately; see [content-pipeline.md](content-pipeline.md).
 
+## Investigating an error
+
+1. Open `/admin`, tab "Nhật ký lỗi": what failed, where, how often and since when.
+2. For one occurrence, copy the `X-Request-Id` header of the failed request (DevTools → Network) and search for it
+   in the Cloudflare dashboard (Workers → the Worker → Logs).
+3. To watch live, or to keep a file: `npx wrangler tail --config wrangler.production.json --format json > errors.log`
+   (`*.log` is not tracked by Git). Workers have no disk, so a log file can only be written on your machine.
+
 ## Backup and restore
 
 - **D1 Time Travel** (free tier): restore to any point in the last 7 days with

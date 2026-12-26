@@ -25,6 +25,7 @@ Browser ── HTTPS ──> Cloudflare Worker (backend/cloudflare/worker.ts)
 | `assessments.ts`                                         | Lesson quizzes and timed mock tests                                         |
 | `admin.ts`, `admin-routes.ts`, `admin-validation.ts`     | Content editing for staff                                                   |
 | `validate.ts`                                            | Small zod-compatible validator (keeps the bundle and cold-start CPU low)    |
+| `error-log.ts`, `client-errors.ts`                       | Unexpected errors from the Worker, the crons and browsers                   |
 | `migrations/`                                            | D1 schema, applied with `wrangler d1 migrations apply`                      |
 
 ### Data model notes
@@ -46,6 +47,20 @@ Course content is identical for every learner, so the Worker caches it with the 
   the cache key, so publishing or editing a lesson takes effect immediately without a purge list.
 - Personal data (progress, status) is read separately and never cached. Admin previews bypass
   the cache, errors are not cached, and a missing version table simply disables caching.
+
+### Error log
+
+Handlers answer their own failures, so they call `noteError(request, error)`, which only remembers the error. The
+Worker entry logs it after the response is ready (`waitUntil`) and adds an `X-Request-Id` header to the answer.
+
+- Every occurrence is one JSON line in Workers Logs. This still works when D1 is what failed.
+- D1 `error_logs` has one row per distinct error with a count. Administrators read it in `/admin`, tab
+  "Nhật ký lỗi", and mark errors as resolved; an error that comes back reopens.
+- 4xx answers are expected and never logged. Text that looks like an email or token is removed, and no account or
+  IP address is stored.
+- Browsers send uncaught errors to `POST /api/v1/client-errors`: public, so it has a strict shape, an 8 KB limit
+  and 20 reports per address in 15 minutes.
+- The hourly cron drops errors unseen for 30 days and keeps the newest 500 of each source.
 
 ## Frontend (`frontend`)
 
